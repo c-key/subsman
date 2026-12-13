@@ -66,6 +66,18 @@ final class Contract
         $this->terms[$date] = $terms;
         ksort($this->terms);
     }
+    public function withdrawScheduledTerms(Day $from, Day $today): void
+    {
+        if ($from->value <= $today->value || $from->value === $this->start->value) {
+            throw new \DomainException('Nur zukünftige Tarifänderungen können zurückgezogen werden.');
+        }
+        if (!isset($this->terms[$from->value])) {
+            throw new \DomainException('Für dieses Datum ist keine Tarifänderung geplant.');
+        }
+        unset($this->terms[$from->value]);
+    }
+
+    /** @return list<Terms> */
     public function conditions(): array { return array_values($this->terms); }
     public function activeOn(Day $day): ?Terms
     {

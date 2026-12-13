@@ -56,6 +56,56 @@ final class ContractWorkflowTest extends TestCase
         self::assertSame([['test@example.org', 'Kündigungsfrist', '2024-03-15']], $sender->messages);
     }
 
+    public function testWithdrawnChangeLeavesCurrentTermsAndRemovesItsReminders(): void
+    {
+        $store = new Sqlite(':memory:');
+        $id = $this->create($store);
+        $save = new SaveContract($store);
+        $today = new Day('2024-03-10');
+        $from = '2024-04-03';
+        $save->changeTerms($id, ['revision'=>1,'from'=>$from,'minor'=>1299,'decision'=>'2024-03-20'], false);
+        $kinds = static fn () => array_column($store->agenda($today), 'kind');
+        self::assertContains('Entscheidungsfrist', $kinds());
+        self::assertContains('Tarifänderung', $kinds());
+
+        $save->withdrawTerms($id, ['revision'=>2,'from'=>$from], $today);
+        $contract = $store->get($id);
+        self::assertNotNull($contract);
+        self::assertCount(1, $contract->conditions());
+        self::assertSame(999, $contract->activeOn(new Day($from))?->price->minor);
+        self::assertNotContains('Entscheidungsfrist', $kinds());
+        self::assertNotContains('Tarifänderung', $kinds());
+        self::assertContains('Kündigungsfrist', $kinds());
+    }
+
+    public function testEffectiveChangeCannotBeWithdrawn(): void
+    {
+        $store = new Sqlite(':memory:');
+        $id = $this->create($store);
+        $save = new SaveContract($store);
+        $save->changeTerms($id, ['revision'=>1,'from'=>'2024-04-01','minor'=>1299], false);
+        $this->expectException(DomainException::class);
+        $save->withdrawTerms($id, ['revision'=>2,'from'=>'2024-04-01'], new Day('2024-04-01'));
+    }
+
+    public function testInitialTermsCannotBeWithdrawnEvenBeforeContractStarts(): void
+    {
+        $store = new Sqlite(':memory:');
+        $id = $this->create($store);
+        $this->expectException(DomainException::class);
+        (new SaveContract($store))->withdrawTerms($id, ['revision'=>1,'from'=>'2024-01-01'], new Day('2023-12-31'));
+    }
+
+    public function testStaleRevisionCannotWithdrawChange(): void
+    {
+        $store = new Sqlite(':memory:');
+        $id = $this->create($store);
+        $save = new SaveContract($store);
+        $save->changeTerms($id, ['revision'=>1,'from'=>'2024-04-01','minor'=>1299], false);
+        $this->expectException(Conflict::class);
+        $save->withdrawTerms($id, ['revision'=>1,'from'=>'2024-04-01'], new Day('2024-03-10'));
+    }
+
     public function testExportCopiesOnlyOneStore(): void
     {
         $store = new Sqlite(':memory:');

@@ -20,7 +20,15 @@
   function newTerms(t){ terms=t ? {...t, correction:true} : {from:overview.today,minor:0,currency:'EUR',tier:'',description:'',decision:''}; }
   function save(){ return run(async()=>{ const id=contract ? contract.id : (await api('contracts','POST',form)).id; if(contract) await api('contracts/'+id,'PUT',form); await refresh(); await load(id); }); }
   function saveTerms(){ return run(async()=>{const id=contract.id;await api('contracts/'+id+'/terms',terms.correction?'PUT':'POST',{...terms,revision:contract.revision});await refresh();await load(id);}); }
-  const price = (minor,currency) => `${Number(minor).toLocaleString('de-DE',{maximumFractionDigits:0})} ${currency}-Untereinheiten`;
+  function withdrawTerms(from) {
+    if (!window.confirm(`Geplante Tarifänderung ab ${from} zurückziehen?`)) return;
+    return run(async()=>{
+      const id=contract.id;
+      await api('contracts/'+id+'/terms','DELETE',{from,revision:contract.revision});
+      await refresh();
+      await load(id);
+    });
+  }
   const formatPrice = (minor,currency) => {const fmt=new Intl.NumberFormat('de-DE',{style:'currency',currency});return fmt.format(minor/10**fmt.resolvedOptions().maximumFractionDigits);};
   onMount(()=>{void run(refresh,true);});
 </script>
@@ -52,7 +60,7 @@
 {:else if contract}
 <section><h2>{contract.name}</h2><p>Nächste Zahlung: {contract.nextPayment ?? '–'} · Kündigen bis: {contract.cancelBy ?? '–'}</p>
 <button disabled={busy} onclick={()=>{terms=null;form={...contract};}}>Vertrag bearbeiten</button> <button disabled={busy} onclick={()=>newTerms(null)}>Tarifänderung erfassen</button> <button disabled={busy} onclick={close}>Schließen</button>
-<h3>Konditionen</h3><ul>{#each contract.terms as t (t.from)}<li><strong>{t.from > overview.today ? 'Geplant ab ' : 'Ab '}{t.from}:</strong> {formatPrice(t.minor,t.currency)} {t.tier}<br>{t.description}{#if t.decision}<br>Entscheidung bis: {t.decision}{/if} <button disabled={busy} onclick={()=>newTerms(t)}>Korrigieren</button></li>{/each}</ul>
+<h3>Konditionen</h3><ul>{#each contract.terms as t (t.from)}<li><strong>{t.from > overview.today ? 'Geplant ab ' : 'Ab '}{t.from}:</strong> {formatPrice(t.minor,t.currency)} {t.tier}<br>{t.description}{#if t.decision}<br>Entscheidung bis: {t.decision}{/if} <button disabled={busy} onclick={()=>newTerms(t)}>Korrigieren</button>{#if t.from > overview.today && t.from !== contract.start} <button type="button" disabled={busy} onclick={()=>withdrawTerms(t.from)}>Zurückziehen</button>{/if}</li>{/each}</ul>
 {#if terms}<form onsubmit={e=>{e.preventDefault();saveTerms();}}><h3>{terms.correction?'Konditionen korrigieren':'Tarifänderung'}</h3>
 <label>Wirksam ab <input type="date" required disabled={terms.correction} bind:value={terms.from}></label>
 <label>Entscheidung bis <input type="date" bind:value={terms.decision}></label>

@@ -47,6 +47,13 @@ final readonly class SaveContract
         $this->repository->save($contract);
     }
 
+    public function withdrawTerms(string $id, array $data, Day $today): void
+    {
+        $contract = $this->load($id, $data);
+        $contract->withdrawScheduledTerms(new Day(self::text($data, 'from')), $today);
+        $this->repository->save($contract);
+    }
+
     private function load(string $id, array $data): Contract
     {
         $contract = $this->repository->get($id) ?? throw new NotFound('Vertrag nicht gefunden.');

@@ -86,6 +86,10 @@ try {
     if ($method === 'POST' && $route === 'contracts') { respond(['id'=>$save->create($data)], 201); }
     if (preg_match('~\Acontracts/([a-f0-9]{32})(/terms)?\z~', $route, $match)) {
         $contractId = $match[1];
+        if (!empty($match[2]) && $method === 'DELETE') {
+            $save->withdrawTerms($contractId, $data, $today);
+            respond(['ok'=>true]);
+        }
         if (!empty($match[2]) && in_array($method, ['POST','PUT'], true)) {
             $save->changeTerms($contractId, $data, $method === 'PUT');
             respond(['ok'=>true]);
