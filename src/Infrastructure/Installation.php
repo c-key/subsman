@@ -2,15 +2,15 @@
 declare(strict_types=1);
 namespace SubsMan\Infrastructure;
 
-use PDO;
+use SubsMan\Application\Port\UserRepository;
 use SubsMan\Domain\ValueObject\Day;
-use SubsMan\Infrastructure\Persistence\SqliteMigrator;
+use SubsMan\Infrastructure\Persistence\{ConnectionFactory, SqliteUserRepository};
 
 final class Installation
 {
     public readonly string $data;
     public readonly \DateTimeZone $zone;
-    public readonly PDO $accounts;
+    public readonly UserRepository $accounts;
     public readonly array $config;
 
     public function __construct()
@@ -26,9 +26,7 @@ final class Installation
         if (PHP_SAPI !== 'cli' && $root && ($this->data === $root || str_starts_with($this->data, rtrim($root, '/') . '/'))) {
             throw new \RuntimeException('Datenverzeichnis liegt im Webroot.');
         }
-        $this->accounts = new PDO('sqlite:' . $this->data . '/accounts.sqlite', options: [PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC]);
-        $this->accounts->exec('PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000');
-        (new SqliteMigrator(__DIR__ . '/../../sql/migrations/accounts'))->migrate($this->accounts);
+        $this->accounts = new SqliteUserRepository(ConnectionFactory::accounts($this->data . '/accounts.sqlite'));
     }
 
     public function today(): Day { return new Day((new \DateTimeImmutable('now', $this->zone))->format('Y-m-d')); }

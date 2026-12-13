@@ -8,16 +8,14 @@ use SubsMan\Application\Exception\Conflict;
 use SubsMan\Application\Port\{ContractReadModel, ContractRepository, ReminderSchedule};
 use SubsMan\Domain\Contract;
 use SubsMan\Domain\ValueObject\{Day, Money, Terms};
-use SubsMan\Infrastructure\Persistence\SqliteMigrator;
+use SubsMan\Infrastructure\Persistence\ConnectionFactory;
 
 final class Sqlite implements ContractRepository, ContractReadModel, ReminderSchedule
 {
     public readonly PDO $db;
     public function __construct(string $file)
     {
-        $this->db = new PDO('sqlite:' . $file, options: [PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC]);
-        $this->db->exec('PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000');
-        (new SqliteMigrator(__DIR__ . '/../../sql/migrations/user'))->migrate($this->db);
+        $this->db = ConnectionFactory::contracts($file);
     }
     public function query(string $sql, array $parameters = []): \PDOStatement
     {

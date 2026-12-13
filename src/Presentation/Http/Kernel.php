@@ -10,7 +10,7 @@ final readonly class Kernel
 
     public function run(): void
     {
-        $session = new Session($this->app);
+        $session = new Session($this->app->accounts, (bool)($this->app->config['allow_http_local'] ?? false));
         $session->start();
         $request = Request::capture();
         if ($request->method === 'POST' && $request->route === 'login') {

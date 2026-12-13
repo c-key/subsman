@@ -14,15 +14,14 @@ if ($command === 'add-user') {
     $password = rtrim((string) fgets(STDIN), "\r\n");
     if (strlen($password)<12 || strlen($password)>72 || str_contains($password, "\0")) { fwrite(STDERR, "Ungültiges Passwort.\n"); exit(1); }
     $id = bin2hex(random_bytes(16));
-    $q = $app->accounts->prepare('INSERT INTO accounts (id,email,hash) VALUES (?,?,?)');
-    $q->execute([$id,$email,password_hash($password,PASSWORD_DEFAULT)]);
+    $app->accounts->add(new \SubsMan\Application\Dto\Account($id, $email), password_hash($password, PASSWORD_DEFAULT));
     echo "Konto angelegt.\n";
     exit;
 }
 if ($command === 'migrate') {
-    $ids = $app->accounts->query('SELECT id FROM accounts ORDER BY id')->fetchAll(PDO::FETCH_COLUMN);
-    foreach ($ids as $id) { $app->store($id); }
-    echo "Kontendatenbank und " . count($ids) . " Nutzer-Datenbanken auf aktuellem Stand.\n";
+    $accounts = $app->accounts->all();
+    foreach ($accounts as $account) { $app->store($account->id); }
+    echo "Kontendatenbank und " . count($accounts) . " Nutzer-Datenbanken auf aktuellem Stand.\n";
     exit;
 }
 if ($command !== 'notify') { fwrite(STDERR, "Befehle: add-user EMAIL | migrate | notify\n"); exit(1); }
@@ -32,9 +31,9 @@ if (!flock($lock, LOCK_EX | LOCK_NB)) { exit; }
 $today = $app->today();
 $sender = new SmtpReminderSender($app->config['smtp']);
 $failed = false;
-foreach ($app->accounts->query('SELECT id,email FROM accounts')->fetchAll() as $user) {
+foreach ($app->accounts->all() as $user) {
     try {
-        (new SendReminders($app->store($user['id']), $sender))->run($user['email'], $today);
-    } catch (Throwable $e) { $failed = true; fwrite(STDERR, 'Erinnerungsfehler für Konto ' . $user['id'] . ' (' . $e::class . ")).\n" ); }
+        (new SendReminders($app->store($user->id), $sender))->run($user->email, $today);
+    } catch (Throwable $e) { $failed = true; fwrite(STDERR, 'Erinnerungsfehler für Konto ' . $user->id . ' (' . $e::class . ").\n"); }
 }
 exit($failed ? 1 : 0);
