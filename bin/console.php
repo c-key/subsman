@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-use Vertragsplaner\Application\SendReminders;
+use Vertragsplaner\Application\UseCase\SendReminders;
 use Vertragsplaner\Infrastructure\{Installation, SmtpReminderSender};
 
 if (PHP_SAPI !== 'cli') { exit(1); }
@@ -19,7 +19,13 @@ if ($command === 'add-user') {
     echo "Konto angelegt.\n";
     exit;
 }
-if ($command !== 'notify') { fwrite(STDERR, "Befehle: add-user EMAIL | notify\n"); exit(1); }
+if ($command === 'migrate') {
+    $ids = $app->accounts->query('SELECT id FROM accounts ORDER BY id')->fetchAll(PDO::FETCH_COLUMN);
+    foreach ($ids as $id) { $app->store($id); }
+    echo "Kontendatenbank und " . count($ids) . " Nutzer-Datenbanken auf aktuellem Stand.\n";
+    exit;
+}
+if ($command !== 'notify') { fwrite(STDERR, "Befehle: add-user EMAIL | migrate | notify\n"); exit(1); }
 $lock = fopen($app->data . '/notify.lock', 'c');
 if (!$lock) { throw new RuntimeException('Cron-Sperre kann nicht geöffnet werden.'); }
 if (!flock($lock, LOCK_EX | LOCK_NB)) { exit; }

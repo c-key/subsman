@@ -30,6 +30,18 @@ Im Browser `http://127.0.0.1:8080` öffnen. Das Konto nutzt die eingegebene Adre
 - SMTP mit TLS in `config.local.php` hinterlegen. In der Hosting-Oberfläche einen wiederkehrenden Aufruf mit PHP-CLI einrichten: `/absoluter/pfad/zu/php /absoluter/pfad/zu/subsman/bin/console.php notify`. Für den Anfang eignet sich ein stündlicher Lauf; Cron-Ausgaben beziehungsweise Fehler überwachen.
 - Konto-Datenbank und alle Nutzerdateien separat sichern. Der Export in der Oberfläche enthält den SQLite-Stand des angemeldeten Kontos, aber keine Konten oder Passwörter. Er ersetzt kein Backup der Installation.
 
+## Datenbankmigrationen
+
+Die zentrale Kontendatenbank und die SQLite-Dateien der einzelnen Nutzer haben getrennte, fortlaufend nummerierte SQL-Migrationen unter `sql/migrations/accounts/` und `sql/migrations/user/`. Jede Datei steht für eine Version; `PRAGMA user_version` speichert den Stand je Datenbank. Ausstehende Schritte laufen je Datenbank in einer gemeinsamen Transaktion. Bei einem Fehler bleiben deren Schema und Versionsnummer unverändert; bereits erfolgreich migrierte andere Datenbanken bleiben auf ihrem neuen Stand.
+
+Die Migration läuft beim Öffnen einer Datenbank. Für ein geplantes Update zuerst alle SQLite-Dateien sichern, Webzugriffe und Cron pausieren, den neuen Programmstand inklusive `sql/` bereitstellen, den Composer-Autoloader mit `composer install` aktualisieren und anschließend explizit migrieren:
+
+```sh
+php bin/console.php migrate
+```
+
+Der Befehl bearbeitet die Kontendatenbank und die Vertragsdatenbanken aller registrierten Konten. Ein wiederholter Aufruf überspringt aktuelle Datenbanken. Neue Schemaänderungen bekommen eine neue SQL-Datei; veröffentlichte Migrationen nicht ändern. Die Migrationen sind nur aufwärts gerichtet; für eine Rückkehr zum alten Programmstand die gesicherten Datenbanken wiederherstellen.
+
 ## Architektur
 
 Frameworkfreie PHP-JSON-API, responsive Svelte-Oberfläche und PDO-SQLite. Schreiboperationen laden einen Vertrag mit sämtlichen Konditionen über das Repository, prüfen Regeln im Aggregat und speichern in einer Transaktion. Für die Vertragsliste gibt es eine direkte SQL-Projektion. Das ist eine schlanke Trennung von Commands und Queries (CQRS), ohne getrennte Datenbanken je Lese- und Schreibmodell, Event Sourcing oder ORM. SQL und SMTP bleiben in der Infrastruktur. Spätere Messenger können den Versandport implementieren.

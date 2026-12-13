@@ -1,30 +1,14 @@
 <?php
 declare(strict_types=1);
-namespace Vertragsplaner\Application;
+namespace Vertragsplaner\Application\UseCase;
 
-use Vertragsplaner\Domain\Day;
-
-final readonly class Reminder
-{
-    public function __construct(public string $key, public string $name, public string $kind, public Day $date, public Day $notifyOn) {}
-}
-
-interface ReminderSchedule
-{
-    /** @return iterable<Reminder> */
-    public function reminders(Day $today): iterable;
-    public function wasSent(string $key): bool;
-    public function markSent(string $key): void;
-}
-
-interface ReminderSender
-{
-    public function send(string $recipient, Reminder $reminder): void;
-}
+use Vertragsplaner\Application\Port\{ReminderSchedule, ReminderSender};
+use Vertragsplaner\Domain\ValueObject\Day;
 
 final readonly class SendReminders
 {
     public function __construct(private ReminderSchedule $schedule, private ReminderSender $sender) {}
+
     public function run(string $recipient, Day $today): int
     {
         $count = 0;

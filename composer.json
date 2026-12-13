@@ -4,6 +4,6 @@
   "type": "project",
   "require": { "php": "^8.4", "ext-pdo": "*", "ext-pdo_sqlite": "*", "phpmailer/phpmailer": "^7.0" },
   "require-dev": { "phpunit/phpunit": "^12.0" },
-  "autoload": { "classmap": ["src/"] },
+  "autoload": { "psr-4": { "Vertragsplaner\\": "src/" } },
   "scripts": { "test": "phpunit" }
 }

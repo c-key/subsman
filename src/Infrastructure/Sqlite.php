@@ -3,8 +3,12 @@ declare(strict_types=1);
 namespace Vertragsplaner\Infrastructure;
 
 use PDO;
-use Vertragsplaner\Application\{Conflict, ContractReadModel, ContractRepository, Reminder, ReminderSchedule};
-use Vertragsplaner\Domain\{Contract, Day, Money, Terms};
+use Vertragsplaner\Application\Dto\Reminder;
+use Vertragsplaner\Application\Exception\Conflict;
+use Vertragsplaner\Application\Port\{ContractReadModel, ContractRepository, ReminderSchedule};
+use Vertragsplaner\Domain\Contract;
+use Vertragsplaner\Domain\ValueObject\{Day, Money, Terms};
+use Vertragsplaner\Infrastructure\Persistence\SqliteMigrator;
 
 final class Sqlite implements ContractRepository, ContractReadModel, ReminderSchedule
 {
@@ -13,12 +17,7 @@ final class Sqlite implements ContractRepository, ContractReadModel, ReminderSch
     {
         $this->db = new PDO('sqlite:' . $file, options: [PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC]);
         $this->db->exec('PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000');
-        if ((int)$this->db->query('PRAGMA user_version')->fetchColumn() === 0) {
-            $this->db->beginTransaction();
-            $this->db->exec(file_get_contents(__DIR__ . '/../../sql/contracts.sql'));
-            $this->db->exec('PRAGMA user_version=1');
-            $this->db->commit();
-        }
+        (new SqliteMigrator(__DIR__ . '/../../sql/migrations/user'))->migrate($this->db);
     }
     public function query(string $sql, array $parameters = []): \PDOStatement
     {

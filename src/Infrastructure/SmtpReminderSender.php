@@ -3,7 +3,8 @@ declare(strict_types=1);
 namespace Vertragsplaner\Infrastructure;
 
 use PHPMailer\PHPMailer\PHPMailer;
-use Vertragsplaner\Application\{Reminder, ReminderSender};
+use Vertragsplaner\Application\Dto\Reminder;
+use Vertragsplaner\Application\Port\ReminderSender;
 
 final readonly class SmtpReminderSender implements ReminderSender
 {

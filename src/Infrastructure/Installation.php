@@ -3,7 +3,8 @@ declare(strict_types=1);
 namespace Vertragsplaner\Infrastructure;
 
 use PDO;
-use Vertragsplaner\Domain\Day;
+use Vertragsplaner\Domain\ValueObject\Day;
+use Vertragsplaner\Infrastructure\Persistence\SqliteMigrator;
 
 final class Installation
 {
@@ -26,7 +27,8 @@ final class Installation
             throw new \RuntimeException('Datenverzeichnis liegt im Webroot.');
         }
         $this->accounts = new PDO('sqlite:' . $this->data . '/accounts.sqlite', options: [PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC]);
-        $this->accounts->exec('PRAGMA busy_timeout=5000; CREATE TABLE IF NOT EXISTS accounts (id TEXT PRIMARY KEY, email TEXT NOT NULL UNIQUE, hash TEXT NOT NULL)');
+        $this->accounts->exec('PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000');
+        (new SqliteMigrator(__DIR__ . '/../../sql/migrations/accounts'))->migrate($this->accounts);
     }
 
     public function today(): Day { return new Day((new \DateTimeImmutable('now', $this->zone))->format('Y-m-d')); }

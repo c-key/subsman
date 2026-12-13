@@ -2,8 +2,11 @@
 declare(strict_types=1);
 
 use PHPUnit\Framework\TestCase;
-use Vertragsplaner\Application\{Conflict, Reminder, ReminderSender, SaveContract, SendReminders};
-use Vertragsplaner\Domain\Day;
+use Vertragsplaner\Application\Dto\Reminder;
+use Vertragsplaner\Application\Exception\Conflict;
+use Vertragsplaner\Application\Port\ReminderSender;
+use Vertragsplaner\Application\UseCase\{SaveContract, SendReminders};
+use Vertragsplaner\Domain\ValueObject\Day;
 use Vertragsplaner\Infrastructure\Sqlite;
 
 final class ContractWorkflowTest extends TestCase

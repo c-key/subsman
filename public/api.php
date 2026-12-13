@@ -1,7 +1,8 @@
 <?php
 declare(strict_types=1);
 
-use Vertragsplaner\Application\{Conflict, NotFound, SaveContract};
+use Vertragsplaner\Application\Exception\{Conflict, NotFound};
+use Vertragsplaner\Application\UseCase\SaveContract;
 use Vertragsplaner\Infrastructure\Installation;
 
 ini_set('display_errors', '0');
@@ -41,7 +42,6 @@ try {
         $password = $data['password'] ?? null;
         if (!is_string($email) || strlen($email)>254 || !is_string($password) || strlen($password)>256 || str_contains($password, "\0")) { respond(['error'=>'Anmeldung fehlgeschlagen.'], 401); }
         $now = time();
-        $app->accounts->exec('CREATE TABLE IF NOT EXISTS login_attempts (ip TEXT PRIMARY KEY, expires INTEGER NOT NULL, attempts INTEGER NOT NULL); CREATE INDEX IF NOT EXISTS login_attempts_expiry ON login_attempts(expires)');
         $clean = $app->accounts->prepare('DELETE FROM login_attempts WHERE expires<=?');
         $clean->execute([$now]);
         $limit = $app->accounts->prepare('INSERT INTO login_attempts (ip,expires,attempts) VALUES (?,?,1) ON CONFLICT(ip) DO UPDATE SET attempts=attempts+1 WHERE attempts<12 RETURNING attempts');

@@ -1,22 +1,11 @@
 <?php
 declare(strict_types=1);
-namespace Vertragsplaner\Application;
+namespace Vertragsplaner\Application\UseCase;
 
-use Vertragsplaner\Domain\{Contract, Day, Money, Terms};
-
-interface ContractRepository
-{
-    public function get(string $id): ?Contract;
-    public function save(Contract $contract): void;
-}
-
-interface ContractReadModel
-{
-    public function overview(Day $today): array;
-}
-
-final class Conflict extends \RuntimeException {}
-final class NotFound extends \RuntimeException {}
+use Vertragsplaner\Application\Exception\{Conflict, NotFound};
+use Vertragsplaner\Application\Port\ContractRepository;
+use Vertragsplaner\Domain\Contract;
+use Vertragsplaner\Domain\ValueObject\{Day, Money, Terms};
 
 final readonly class SaveContract
 {
@@ -70,18 +59,21 @@ final readonly class SaveContract
     {
         return new Terms($from, new Money(self::integer($d, 'minor') ?? throw new \InvalidArgumentException('Betrag fehlt.'), self::text($d, 'currency', 'EUR')), self::text($d, 'tier', ''), self::text($d, 'description', ''), self::day($d, 'decision'));
     }
+
     private static function text(array $d, string $key, ?string $default = null): string
     {
         $value = $d[$key] ?? $default;
         if (!is_string($value)) { throw new \InvalidArgumentException("Ungültiges Feld: $key"); }
         return trim($value);
     }
+
     private static function integer(array $d, string $key): ?int
     {
         $value = $d[$key] ?? null;
         if ($value !== null && !is_int($value)) { throw new \InvalidArgumentException("Ungültiges Feld: $key"); }
         return $value;
     }
+
     private static function day(array $d, string $key): ?Day
     {
         $value = self::text($d, $key, '');

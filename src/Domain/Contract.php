@@ -2,40 +2,7 @@
 declare(strict_types=1);
 namespace Vertragsplaner\Domain;
 
-final readonly class Day implements \Stringable
-{
-    public function __construct(public string $value)
-    {
-        if (!preg_match('/\A([0-9]{4})-([0-9]{2})-([0-9]{2})\z/', $value, $m) || !checkdate((int)$m[2], (int)$m[3], (int)$m[1])) {
-            throw new \InvalidArgumentException('Ungültiges Datum.');
-        }
-    }
-    public function __toString(): string { return $this->value; }
-    public function minus(int $days): self
-    {
-        return new self((new \DateTimeImmutable($this->value, new \DateTimeZone('UTC')))->modify("-$days days")->format('Y-m-d'));
-    }
-}
-
-final readonly class Money
-{
-    public function __construct(public int $minor, public string $currency)
-    {
-        if ($minor < 0 || $minor > 999999999 || !preg_match('/\A[A-Z]{3}\z/', $currency)) {
-            throw new \InvalidArgumentException('Ungültiger Betrag oder Währungscode.');
-        }
-    }
-}
-
-final readonly class Terms
-{
-    public function __construct(public Day $from, public Money $price, public string $tier, public string $description, public ?Day $decision = null)
-    {
-        if (strlen($tier) > 160 || strlen($description) > 4000 || ($decision && $decision->value > $from->value)) {
-            throw new \InvalidArgumentException('Tariftext zu lang oder Entscheidungsfrist nach Wirksamkeit.');
-        }
-    }
-}
+use Vertragsplaner\Domain\ValueObject\{Day, Terms};
 
 final class Contract
 {
