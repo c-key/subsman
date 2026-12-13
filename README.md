@@ -9,7 +9,7 @@ Voraussetzungen: PHP 8.4 oder neuer (PHP 8.x, mit PDO_SQLite und für die Anmeld
 ```sh
 composer install
 npm --prefix frontend install
-npm --prefix frontend run build
+npm --prefix frontend run verify
 cp config.example.php config.local.php
 mkdir -m 700 "$PWD/data"
 ```
@@ -58,6 +58,10 @@ Kündigungs- und Verlängerungsdaten werden explizit erfasst; es werden keine re
 - `styles/`: globale Basisstile; komponentenspezifische Stile können in den jeweiligen Svelte-Dateien bleiben.
 
 Die Feature-Komponenten bekommen Daten und Aktionen von `App.svelte`. Der statische Build für das PHP-Webhosting bleibt unverändert. Nach dem Wechsel des PHP-Namespace auf `SubsMan\` den Composer-Autoloader mit `composer dump-autoload` neu erzeugen, falls die Abhängigkeiten bereits installiert sind.
+
+## Lizenz und Frontend-Prüfung
+
+SubsMan steht unter der MIT-Lizenz (siehe `LICENSE`). Die Svelte-Komponenten verwenden TypeScript. `npm --prefix frontend run verify` prüft die Typen mit `svelte-check` und startet bei Erfolg den Vite-Build. Pico CSS wird lokal eingebunden; ein CDN oder laufender Node-Server ist nicht erforderlich. Die Sprachwahl (Deutsch/Englisch) gilt für die Oberfläche und wird, wenn möglich, im Browser gespeichert. API-Fehlermeldungen und E-Mails sind noch deutsch.
 
 ## Tests
 

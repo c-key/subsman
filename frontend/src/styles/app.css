@@ -1,13 +1,11 @@
-:root { color: #17233a; background: #f2f6fa; font: 1rem/1.5 system-ui, sans-serif; }
-body { margin: 0; }
-main { max-width: 60rem; margin: auto; padding: 1rem; }
-.panel { background: white; border: 1px solid #d8e3ee; border-radius: .75rem; padding: 1rem; margin: 1rem 0; }
-form { max-width: 40rem; }
-nav { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; }
-label { display: block; margin: .65rem 0; }
-input, textarea { display: block; width: 100%; box-sizing: border-box; font: inherit; padding: .45rem; border: 1px solid #8091a6; border-radius: .25rem; }
-button { font: inherit; padding: .35rem .7rem; cursor: pointer; }
-button.text { background: none; border: 0; padding: 0; color: #154893; text-decoration: underline; }
-a { color: #154893; }
-li { margin: .5rem 0; overflow-wrap: anywhere; }
-[role=alert] { padding: .75rem; background: #ffe4e4; }
+main.container { max-width: 64rem; }
+.masthead, .actions { display: flex; align-items: center; flex-wrap: wrap; gap: .75rem; margin-bottom: 1.25rem; }
+.masthead { justify-content: space-between; }
+.masthead select { width: auto; min-width: 8rem; }
+.masthead h1, .masthead select, .actions button { margin: 0; }
+.actions button { width: auto; }
+.panel { background: var(--pico-card-background-color); box-shadow: var(--pico-card-box-shadow); border-radius: var(--pico-border-radius); padding: clamp(.85rem, 3vw, 1.5rem); margin-bottom: 1rem; min-width: 0; overflow-wrap: anywhere; }
+.panel.login { max-width: 26rem; margin: 2rem auto; }
+button.text { background: transparent; padding: 0; border: 0; color: var(--pico-primary); text-decoration: underline; width: auto; text-align: left; }
+[role=alert] { border-inline-start: .25rem solid var(--pico-del-color); padding-inline: .75rem; }
+@media (max-width: 32rem) { .actions > button { width: 100%; } }

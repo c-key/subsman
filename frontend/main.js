@@ -1,3 +1,8 @@
 import { mount } from 'svelte';
+import '@picocss/pico/css/pico.min.css';
+import './src/styles/app.css';
 import App from './App.svelte';
-mount(App,{target:document.getElementById('app')});
+
+const target = document.getElementById('app');
+if (!target) throw new Error('Missing #app');
+mount(App, { target });
