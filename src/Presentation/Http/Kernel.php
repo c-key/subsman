@@ -30,14 +30,14 @@ final readonly class Kernel
             $tmp = tempnam($this->app->data, 'snapshot-');
             if ($tmp === false) { throw new \RuntimeException('Exportdatei nicht verfügbar.'); }
             try {
-                $store->query('VACUUM INTO ?', [$tmp]);
+                $store->exportTo($tmp);
                 header('Content-Type: application/vnd.sqlite3');
                 header('Content-Disposition: attachment; filename="vertraege.sqlite"');
                 readfile($tmp);
             } finally { unlink($tmp); }
             return;
         }
-        $result = (new ContractController($store, $this->app->today()))->dispatch($request);
+        $result = (new ContractController($store->contracts, $store->views, $this->app->today()))->dispatch($request);
         $this->json($result, $request->method === 'POST' && $request->route === 'contracts' ? 201 : 200);
     }
 

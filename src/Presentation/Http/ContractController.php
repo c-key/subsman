@@ -5,11 +5,11 @@ namespace SubsMan\Presentation\Http;
 use SubsMan\Application\Exception\NotFound;
 use SubsMan\Application\UseCase\SaveContract;
 use SubsMan\Domain\ValueObject\Day;
-use SubsMan\Infrastructure\Sqlite;
+use SubsMan\Application\Port\{ContractRepository, ContractReadModel};
 
 final readonly class ContractController
 {
-    public function __construct(private Sqlite $store, private Day $today) {}
+    public function __construct(private ContractRepository $store, private ContractReadModel $views, private Day $today) {}
 
     public function dispatch(Request $request): array
     {
@@ -17,7 +17,7 @@ final readonly class ContractController
         $data = $request->data;
         if ($request->route === 'contracts') {
             return match ($request->method) {
-                'GET' => ['today'=>$this->today->value, 'contracts'=>$this->store->overview($this->today), 'upcoming'=>$this->store->agenda($this->today)],
+                'GET' => ['today'=>$this->today->value, 'contracts'=>$this->views->overview($this->today), 'upcoming'=>$this->views->agenda($this->today)],
                 'POST' => ['id'=>$save->create($data)],
                 default => throw new HttpError(405, 'request.method'),
             };

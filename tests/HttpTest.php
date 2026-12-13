@@ -26,7 +26,8 @@ final class HttpTest extends TestCase
 
     public function testContractEndpointsAndRevision(): void
     {
-        $controller = new ContractController(new Sqlite(':memory:'), new Day('2026-03-01'));
+        $store = new Sqlite(':memory:');
+        $controller = new ContractController($store->contracts, $store->views, new Day('2026-03-01'));
         $send = static fn(string $method, string $path, string $raw = '') => $controller->dispatch(Request::parse($method,$path,self::HEADERS,$raw));
         $created = $send('POST','contracts','{"name":"Test","start":"2026-01-01","minor":1234}');
         $path = 'contracts/' . $created['id'];

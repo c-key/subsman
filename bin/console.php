@@ -33,7 +33,7 @@ $sender = new SmtpReminderSender($app->config['smtp']);
 $failed = false;
 foreach ($app->accounts->all() as $user) {
     try {
-        (new SendReminders($app->store($user->id), $sender))->run($user->email, $today);
+        (new SendReminders($app->store($user->id)->reminders, $sender))->run($user->email, $today);
     } catch (Throwable $e) { $failed = true; fwrite(STDERR, 'Erinnerungsfehler für Konto ' . $user->id . ' (' . $e::class . ").\n"); }
 }
 exit($failed ? 1 : 0);
