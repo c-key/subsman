@@ -19,7 +19,8 @@ export async function api(route, method = 'GET', body) {
   const response = await fetch(apiUrl(route), options);
   const data = await response.json();
   if (!response.ok) {
-    throw Object.assign(new Error(data.error ?? response.statusText), {status: response.status});
+    const code = typeof data?.error?.code === 'string' ? data.error.code : 'unknown';
+    throw Object.assign(new Error(code), {status: response.status, code});
   }
   return data;
 }

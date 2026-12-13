@@ -1,0 +1,60 @@
+<?php
+declare(strict_types=1);
+namespace SubsMan\Presentation\Http;
+
+use SubsMan\Application\Exception\NotFound;
+use SubsMan\Application\UseCase\SaveContract;
+use SubsMan\Domain\ValueObject\Day;
+use SubsMan\Infrastructure\Sqlite;
+
+final readonly class ContractController
+{
+    public function __construct(private Sqlite $store, private Day $today) {}
+
+    public function dispatch(Request $request): array
+    {
+        $save = new SaveContract($this->store);
+        $data = $request->data;
+        if ($request->route === 'contracts') {
+            return match ($request->method) {
+                'GET' => ['today'=>$this->today->value, 'contracts'=>$this->store->overview($this->today), 'upcoming'=>$this->store->agenda($this->today)],
+                'POST' => ['id'=>$save->create($data)],
+                default => throw new HttpError(405, 'request.method'),
+            };
+        }
+        if (!preg_match('~\Acontracts/([a-f0-9]{32})(/terms)?\z~', $request->route, $match)) {
+            throw new HttpError(404, 'request.route');
+        }
+        $id = $match[1];
+        if (isset($match[2])) {
+            match ($request->method) {
+                'DELETE' => $save->withdrawTerms($id, $data, $this->today),
+                'PUT', 'POST' => $save->changeTerms($id, $data, $request->method === 'PUT'),
+                default => throw new HttpError(405, 'request.method'),
+            };
+        } elseif ($request->method === 'GET') {
+            return $this->details($id);
+        } elseif ($request->method === 'PUT') {
+            $save->update($id, $data);
+        } else {
+            throw new HttpError(405, 'request.method');
+        }
+        return ['ok'=>true];
+    }
+
+    private function details(string $id): array
+    {
+        $c = $this->store->get($id) ?? throw new NotFound('Vertrag nicht gefunden.');
+        return [
+            'id'=>$c->id, 'name'=>$c->name, 'start'=>$c->start->value,
+            'payment'=>$c->payment?->value, 'paymentMonths'=>$c->paymentMonths,
+            'renewal'=>$c->renewal?->value, 'cancelBy'=>$c->cancelBy?->value,
+            'ends'=>$c->ends?->value, 'leadDays'=>$c->leadDays, 'revision'=>$c->revision,
+            'nextPayment'=>$c->nextPayment($this->today)?->value,
+            'terms'=>array_map(static fn ($t)=>[
+                'from'=>$t->from->value, 'minor'=>$t->price->minor, 'currency'=>$t->price->currency,
+                'tier'=>$t->tier, 'description'=>$t->description, 'decision'=>$t->decision?->value,
+            ], $c->conditions()),
+        ];
+    }
+}

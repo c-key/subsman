@@ -61,7 +61,7 @@ Die Feature-Komponenten bekommen Daten und Aktionen von `App.svelte`. Der statis
 
 ## Lizenz und Frontend-Prüfung
 
-SubsMan steht unter der MIT-Lizenz (siehe `LICENSE`). Die Svelte-Komponenten verwenden TypeScript. `npm --prefix frontend run verify` prüft die Typen mit `svelte-check` und startet bei Erfolg den Vite-Build. Pico CSS wird lokal eingebunden; ein CDN oder laufender Node-Server ist nicht erforderlich. Die Sprachwahl (Deutsch/Englisch) gilt für die Oberfläche und wird, wenn möglich, im Browser gespeichert. API-Fehlermeldungen und E-Mails sind noch deutsch.
+SubsMan steht unter der MIT-Lizenz (siehe `LICENSE`). Die Svelte-Komponenten verwenden TypeScript. `npm --prefix frontend run verify` prüft die Typen mit `svelte-check` und startet bei Erfolg den Vite-Build. Pico CSS wird lokal eingebunden; ein CDN oder laufender Node-Server ist nicht erforderlich. Die Sprachwahl (Deutsch/Englisch) gilt für die Oberfläche und wird, wenn möglich, im Browser gespeichert. API-Fehler werden über `error.code` auf Deutsch oder Englisch angezeigt. E-Mails sind noch deutsch. Bei der Aktualisierung Frontend und API zusammen ausliefern: Fehler enthalten jetzt ein Objekt statt eines Texts, z. B. `{"error":{"code":"contract.stale"}}` (HTTP 409). Schreibende Anfragen benötigen `Content-Type: application/json`, `X-Vertragsplaner: 1` und ein JSON-Objekt (maximal 32 KiB).
 
 ## Tests
 

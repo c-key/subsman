@@ -1,0 +1,23 @@
+import type { Locale } from '../i18n';
+
+const messages: Record<string, Record<Locale, string>> = {
+  'auth.invalid': {de:'E-Mail oder Passwort stimmt nicht.', en:'Incorrect email or password.'},
+  'auth.required': {de:'Bitte erneut anmelden.', en:'Please sign in again.'},
+  'auth.limit': {de:'Zu viele Anmeldeversuche. Bitte später erneut versuchen.', en:'Too many sign-in attempts. Try again later.'},
+  'contract.not_found': {de:'Vertrag nicht gefunden.', en:'Contract not found.'},
+  'contract.stale': {de:'Der Vertrag wurde inzwischen geändert. Bitte neu laden.', en:'This contract has changed. Please reload it.'},
+  'contract.terms_conflict': {de:'Die Konditionen wurden nicht geändert. Bitte Datum und bestehende Einträge prüfen.', en:'Terms were not changed. Check the date and existing entries.'},
+  'contract.invalid': {de:'Bitte Vertragsdaten, Termine und Beträge prüfen.', en:'Please check contract details, dates and amounts.'},
+  'request.route': {de:'Unbekannter API-Pfad.', en:'Unknown API route.'},
+  'request.method': {de:'Diese Aktion ist nicht erlaubt.', en:'Method not allowed.'},
+  'request.https': {de:'HTTPS erforderlich.', en:'HTTPS is required.'},
+  'request.headers': {de:'Ungültige Anfrage-Header.', en:'Invalid request headers.'},
+  'request.json': {de:'Ungültiges JSON-Objekt.', en:'Invalid JSON object.'},
+  'request.size': {de:'Anfrage zu groß.', en:'Request too large.'},
+  'server.failure': {de:'Interner Serverfehler.', en:'Internal server error.'},
+  'unknown': {de:'Anfrage fehlgeschlagen.', en:'Request failed.'}
+};
+
+export function errorMessage(code: string, language: Locale): string {
+  return (Object.hasOwn(messages, code) ? messages[code] : messages.unknown)[language];
+}

@@ -1,5 +1,6 @@
 <script lang="ts">
   import {onMount} from 'svelte';
+  import {errorMessage} from './src/lib/api/errors';
   import {api, apiUrl} from './src/lib/api/client.js';
   import type {Contract, ContractDraft, Credentials, Overview, Terms, TermsDraft} from './src/lib/api/types';
   import {text, locale, dateLabel, selectLanguage} from './src/lib/i18n';
@@ -25,7 +26,9 @@
     } catch (failure) {
       const unauthorized = failure instanceof Error && 'status' in failure && failure.status === 401;
       if (unauthorized) { overview = null; close(); }
-      if (!initial || !unauthorized) error = failure instanceof Error ? failure.message : $text.failure;
+      if (!initial || !unauthorized) {
+        error = failure instanceof Error && 'code' in failure && typeof failure.code === 'string' ? failure.code : 'unknown';
+      }
     } finally { busy = false; ready = true; }
   }
 
@@ -103,7 +106,7 @@
       <option value="de">Deutsch</option><option value="en">English</option>
     </select>
   </header>
-  {#if error}<p role="alert">{error}</p>{/if}
+  {#if error}<p role="alert">{errorMessage(error, $locale)}</p>{/if}
   {#if !ready}
     <p aria-busy="true">{$text.loading}</p>
   {:else if !overview}
