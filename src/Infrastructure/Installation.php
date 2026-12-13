@@ -1,10 +1,10 @@
 <?php
 declare(strict_types=1);
-namespace Vertragsplaner\Infrastructure;
+namespace SubsMan\Infrastructure;
 
 use PDO;
-use Vertragsplaner\Domain\ValueObject\Day;
-use Vertragsplaner\Infrastructure\Persistence\SqliteMigrator;
+use SubsMan\Domain\ValueObject\Day;
+use SubsMan\Infrastructure\Persistence\SqliteMigrator;
 
 final class Installation
 {

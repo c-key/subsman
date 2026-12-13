@@ -1,8 +1,8 @@
 <?php
 declare(strict_types=1);
-namespace Vertragsplaner\Domain;
+namespace SubsMan\Domain;
 
-use Vertragsplaner\Domain\ValueObject\{Day, Terms};
+use SubsMan\Domain\ValueObject\{Day, Terms};
 
 final class Contract
 {

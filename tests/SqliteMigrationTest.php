@@ -2,8 +2,8 @@
 declare(strict_types=1);
 
 use PHPUnit\Framework\TestCase;
-use Vertragsplaner\Infrastructure\Persistence\SqliteMigrator;
-use Vertragsplaner\Infrastructure\Sqlite;
+use SubsMan\Infrastructure\Persistence\SqliteMigrator;
+use SubsMan\Infrastructure\Sqlite;
 
 final class SqliteMigrationTest extends TestCase
 {

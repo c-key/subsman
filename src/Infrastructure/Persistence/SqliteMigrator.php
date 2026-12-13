@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-namespace Vertragsplaner\Infrastructure\Persistence;
+namespace SubsMan\Infrastructure\Persistence;
 
 use PDO;
 

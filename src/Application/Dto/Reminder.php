@@ -1,8 +1,8 @@
 <?php
 declare(strict_types=1);
-namespace Vertragsplaner\Application\Dto;
+namespace SubsMan\Application\Dto;
 
-use Vertragsplaner\Domain\ValueObject\Day;
+use SubsMan\Domain\ValueObject\Day;
 
 final readonly class Reminder
 {

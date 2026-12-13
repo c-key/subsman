@@ -1,11 +1,11 @@
 <?php
 declare(strict_types=1);
-namespace Vertragsplaner\Application\UseCase;
+namespace SubsMan\Application\UseCase;
 
-use Vertragsplaner\Application\Exception\{Conflict, NotFound};
-use Vertragsplaner\Application\Port\ContractRepository;
-use Vertragsplaner\Domain\Contract;
-use Vertragsplaner\Domain\ValueObject\{Day, Money, Terms};
+use SubsMan\Application\Exception\{Conflict, NotFound};
+use SubsMan\Application\Port\ContractRepository;
+use SubsMan\Domain\Contract;
+use SubsMan\Domain\ValueObject\{Day, Money, Terms};
 
 final readonly class SaveContract
 {

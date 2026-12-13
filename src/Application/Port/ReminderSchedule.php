@@ -1,9 +1,9 @@
 <?php
 declare(strict_types=1);
-namespace Vertragsplaner\Application\Port;
+namespace SubsMan\Application\Port;
 
-use Vertragsplaner\Application\Dto\Reminder;
-use Vertragsplaner\Domain\ValueObject\Day;
+use SubsMan\Application\Dto\Reminder;
+use SubsMan\Domain\ValueObject\Day;
 
 interface ReminderSchedule
 {

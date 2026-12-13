@@ -48,6 +48,17 @@ Frameworkfreie PHP-JSON-API, responsive Svelte-Oberfläche und PDO-SQLite. Schre
 
 Kündigungs- und Verlängerungsdaten werden explizit erfasst; es werden keine rechtlich verbindlichen Fristen berechnet. Geplante Preis- und Tarifänderungen können bis zum Tag vor ihrer Wirksamkeit zurückgezogen werden. Die bisherigen Konditionen gelten dann unverändert weiter. Nachfolgende Cron-Läufe planen für die zurückgezogene Änderung keine Erinnerungen mehr ein. Bereits versendete E-Mails werden nicht zurückgerufen. Wird eine Änderung erneut mit identischem Termin erfasst, unterdrückt ein vorhandener Versandvermerk eine erneute Erinnerung für denselben Termin. Die nächste wiederkehrende Zahlung wird aus erstem Zahlungstermin und Monatsintervall abgeleitet. Bereits protokollierte Erinnerungen werden nicht erneut versendet. SMTP-Versand und SQLite-Protokoll sind nicht atomar: Bei einem Abbruch nach SMTP-Annahme, aber vor dem Speichern, kann die E-Mail erneut versendet werden. Für bereits verstrichene Termine wird nichts nachgeholt.
 
+### Svelte-Frontend
+
+`frontend/index.html` und `frontend/main.js` sind die Vite-Einstiegspunkte. `frontend/App.svelte` koordiniert Sitzung und Ansicht. Die übrigen Teile liegen unter `frontend/src/`:
+
+- `features/auth/`: Anmeldung und deren Formularzustand.
+- `features/contracts/`: Vertragsübersicht, Vertragsdetails, Formulare und Preisformatierung.
+- `lib/api/`: gemeinsamer HTTP-Client für die eigenständige PHP-API.
+- `styles/`: globale Basisstile; komponentenspezifische Stile können in den jeweiligen Svelte-Dateien bleiben.
+
+Die Feature-Komponenten bekommen Daten und Aktionen von `App.svelte`. Der statische Build für das PHP-Webhosting bleibt unverändert. Nach dem Wechsel des PHP-Namespace auf `SubsMan\` den Composer-Autoloader mit `composer dump-autoload` neu erzeugen, falls die Abhängigkeiten bereits installiert sind.
+
 ## Tests
 
 Automatisiert: `composer test`. Zusätzlich als Browser-Abnahme prüfen:

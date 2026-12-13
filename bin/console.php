@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
-use Vertragsplaner\Application\UseCase\SendReminders;
-use Vertragsplaner\Infrastructure\{Installation, SmtpReminderSender};
+use SubsMan\Application\UseCase\SendReminders;
+use SubsMan\Infrastructure\{Installation, SmtpReminderSender};
 
 if (PHP_SAPI !== 'cli') { exit(1); }
 require dirname(__DIR__) . '/vendor/autoload.php';

@@ -1,10 +1,10 @@
 <?php
 declare(strict_types=1);
-namespace Vertragsplaner\Infrastructure;
+namespace SubsMan\Infrastructure;
 
 use PHPMailer\PHPMailer\PHPMailer;
-use Vertragsplaner\Application\Dto\Reminder;
-use Vertragsplaner\Application\Port\ReminderSender;
+use SubsMan\Application\Dto\Reminder;
+use SubsMan\Application\Port\ReminderSender;
 
 final readonly class SmtpReminderSender implements ReminderSender
 {

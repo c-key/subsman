@@ -1,9 +1,9 @@
 <?php
 declare(strict_types=1);
-namespace Vertragsplaner\Application\UseCase;
+namespace SubsMan\Application\UseCase;
 
-use Vertragsplaner\Application\Port\{ReminderSchedule, ReminderSender};
-use Vertragsplaner\Domain\ValueObject\Day;
+use SubsMan\Application\Port\{ReminderSchedule, ReminderSender};
+use SubsMan\Domain\ValueObject\Day;
 
 final readonly class SendReminders
 {

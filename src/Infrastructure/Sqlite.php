@@ -1,14 +1,14 @@
 <?php
 declare(strict_types=1);
-namespace Vertragsplaner\Infrastructure;
+namespace SubsMan\Infrastructure;
 
 use PDO;
-use Vertragsplaner\Application\Dto\Reminder;
-use Vertragsplaner\Application\Exception\Conflict;
-use Vertragsplaner\Application\Port\{ContractReadModel, ContractRepository, ReminderSchedule};
-use Vertragsplaner\Domain\Contract;
-use Vertragsplaner\Domain\ValueObject\{Day, Money, Terms};
-use Vertragsplaner\Infrastructure\Persistence\SqliteMigrator;
+use SubsMan\Application\Dto\Reminder;
+use SubsMan\Application\Exception\Conflict;
+use SubsMan\Application\Port\{ContractReadModel, ContractRepository, ReminderSchedule};
+use SubsMan\Domain\Contract;
+use SubsMan\Domain\ValueObject\{Day, Money, Terms};
+use SubsMan\Infrastructure\Persistence\SqliteMigrator;
 
 final class Sqlite implements ContractRepository, ContractReadModel, ReminderSchedule
 {

@@ -1,9 +1,9 @@
 <?php
 declare(strict_types=1);
 
-use Vertragsplaner\Application\Exception\{Conflict, NotFound};
-use Vertragsplaner\Application\UseCase\SaveContract;
-use Vertragsplaner\Infrastructure\Installation;
+use SubsMan\Application\Exception\{Conflict, NotFound};
+use SubsMan\Application\UseCase\SaveContract;
+use SubsMan\Infrastructure\Installation;
 
 ini_set('display_errors', '0');
 header('Cache-Control: no-store');

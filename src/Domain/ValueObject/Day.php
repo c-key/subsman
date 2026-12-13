@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-namespace Vertragsplaner\Domain\ValueObject;
+namespace SubsMan\Domain\ValueObject;
 
 final readonly class Day implements \Stringable
 {

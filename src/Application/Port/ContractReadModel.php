@@ -1,8 +1,8 @@
 <?php
 declare(strict_types=1);
-namespace Vertragsplaner\Application\Port;
+namespace SubsMan\Application\Port;
 
-use Vertragsplaner\Domain\ValueObject\Day;
+use SubsMan\Domain\ValueObject\Day;
 
 interface ContractReadModel
 {
