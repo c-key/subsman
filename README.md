@@ -1,3 +1,49 @@
-# Vertragsplaner
+# SubsMan
 
-Eigenständiges Open-Source-Projekt, nicht Teil von hazuri-local.
+Selbst gehosteter Vertragsplaner für getrennte Konten: Zahlungen, Kündigungsfristen, Verlängerungen sowie angekündigte Preis- und Tarifänderungen. **Entwicklungsstand, noch keine getestete V1.**
+
+## Lokal ausprobieren
+
+Voraussetzungen: PHP 8.4 oder neuer (PHP 8.x, mit PDO_SQLite und für die Anmeldung SQLite ≥ 3.35), Composer, Node.js ≥ 22.12 zum Bauen des Frontends und optional ein SMTP-Konto für den Versandtest.
+
+```sh
+composer install
+npm --prefix frontend install
+npm --prefix frontend run build
+cp config.example.php config.local.php
+mkdir -m 700 "$PWD/data"
+```
+
+In `config.local.php` den absoluten Pfad zum Datenverzeichnis und für einen lokalen HTTP-Test `allow_http_local` auf `true` setzen. Dann:
+
+```sh
+php bin/console.php add-user person@example.org
+php -S 127.0.0.1:8080 -t public
+```
+
+Im Browser `http://127.0.0.1:8080` öffnen. Das Konto nutzt die eingegebene Adresse auch für Erinnerungen. Für Tests ein zweites Konto anlegen.
+
+## PHP-Webhosting
+
+- Nur `public/` als öffentliches Webverzeichnis konfigurieren. Konfiguration, SQLite-Dateien, Quellcode und `vendor/` gehören außerhalb des Webroots. Das Datenverzeichnis muss für Web-PHP und CLI beschreibbar sein. HTTPS aktivieren und `allow_http_local` ausgeschaltet lassen.
+- Svelte lokal bauen und die erzeugten Dateien unter `public/` mit ausliefern; Node.js ist auf dem Webhosting nicht erforderlich. Composer-Abhängigkeiten für die PHP-Version des Zielsystems bereitstellen (im Betrieb ohne Entwicklungsabhängigkeiten).
+- SMTP mit TLS in `config.local.php` hinterlegen. In der Hosting-Oberfläche einen wiederkehrenden Aufruf mit PHP-CLI einrichten: `/absoluter/pfad/zu/php /absoluter/pfad/zu/subsman/bin/console.php notify`. Für den Anfang eignet sich ein stündlicher Lauf; Cron-Ausgaben beziehungsweise Fehler überwachen.
+- Konto-Datenbank und alle Nutzerdateien separat sichern. Der Export in der Oberfläche enthält den SQLite-Stand des angemeldeten Kontos, aber keine Konten oder Passwörter. Er ersetzt kein Backup der Installation.
+
+## Architektur
+
+Frameworkfreie PHP-JSON-API, responsive Svelte-Oberfläche und PDO-SQLite. Schreiboperationen laden einen Vertrag mit sämtlichen Konditionen über das Repository, prüfen Regeln im Aggregat und speichern in einer Transaktion. Für die Vertragsliste gibt es eine direkte SQL-Projektion. Das ist eine schlanke Trennung von Commands und Queries (CQRS), ohne getrennte Datenbanken je Lese- und Schreibmodell, Event Sourcing oder ORM. SQL und SMTP bleiben in der Infrastruktur. Spätere Messenger können den Versandport implementieren.
+
+Kündigungs- und Verlängerungsdaten werden explizit erfasst; es werden keine rechtlich verbindlichen Fristen berechnet. Die nächste wiederkehrende Zahlung wird aus erstem Zahlungstermin und Monatsintervall abgeleitet. Bereits protokollierte Erinnerungen werden nicht erneut versendet. SMTP-Versand und SQLite-Protokoll sind nicht atomar: Bei einem Abbruch nach SMTP-Annahme, aber vor dem Speichern, kann die E-Mail erneut versendet werden. Für bereits verstrichene Termine wird nichts nachgeholt.
+
+## Tests
+
+Automatisiert: `composer test`. Zusätzlich als Browser-Abnahme prüfen:
+
+1. Zwei Konten anlegen und prüfen, dass das zweite weder in der Liste noch per API-ID auf den Vertrag des ersten zugreifen kann.
+2. Vertrag mit Monatsturnus ab dem 31. und eine spätere Preisänderung anlegen. Preise vor und ab Wirksamkeit, Konditionshistorie und die getrennten Termine kontrollieren.
+3. Den SQLite-Export prüfen: Er enthält die Vertragsdaten dieses Kontos, nicht die zentrale Kontenliste.
+4. Einen bevorstehenden Termin mit bereits begonnenem Erinnerungsfenster anlegen. Den Versandjob zweimal ausführen und genau eine E-Mail für denselben Termin erwarten.
+5. Formulare und Übersicht auf einem schmalen Bildschirm prüfen.
+
+Nicht Teil der ersten Version: Prepaid/Guthaben, gemeinsame Verträge, Messenger, Offline-Bearbeitung und Synchronisation.

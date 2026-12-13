@@ -71,8 +71,8 @@ final class Sqlite implements ContractRepository, ContractReadModel, ReminderSch
         foreach ($this->query('SELECT id FROM contracts ORDER BY id')->fetchAll(PDO::FETCH_COLUMN) as $id) {
             $c = $this->get($id);
             if (!$c || ($c->ends && $c->ends->value < $today->value)) { continue; }
-            $add = static function (string $kind, ?Day $date, string $suffix = '') use (&$events, $c, $today, $includePast): void {
-                if (!$date || (!$includePast && $date->value < $today->value) || ($c->ends && $date->value > $c->ends->value)) { return; }
+            $add = static function (string $kind, ?Day $date, string $suffix = '') use (&$events, $c, $today): void {
+                if (!$date || $date->value < $today->value || ($c->ends && $date->value > $c->ends->value)) { return; }
                 $events[] = ['id'=>$c->id,'name'=>$c->name,'kind'=>$kind,'date'=>$date->value,'notify'=>$date->minus($c->leadDays)->value,'key'=>implode(':', [$c->id,$kind,$date->value,$suffix])];
             };
             $add('Zahlung', $c->nextPayment($today));
@@ -88,6 +88,8 @@ final class Sqlite implements ContractRepository, ContractReadModel, ReminderSch
     }
     public function overview(Day $today): array
     {
-        return $this->query('SELECT c.id,c.name,c.start,c.ends,c.cancel_by,c.renewal,t.minor,t.currency,t.tier FROM contracts c LEFT JOIN terms t ON t.contract_id=c.id AND t.starts=(SELECT MAX(starts) FROM terms WHERE contract_id=c.id AND starts<=?) AND (c.ends IS NULL OR c.ends>=?) ORDER BY c.name COLLATE NOCASE,c.id', [$today->value,$today->value])->fetchAll();
+        $sql = file_get_contents(__DIR__ . '/../../sql/contract-overview.sql');
+        if ($sql === false) { throw new \RuntimeException('SQL für die Vertragsübersicht fehlt.'); }
+        return $this->query($sql, ['today' => $today->value])->fetchAll();
     }
 }
