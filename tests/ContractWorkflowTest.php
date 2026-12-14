@@ -80,6 +80,37 @@ final class ContractWorkflowTest extends TestCase
         }
     }
 
+    public function testRetryAfterPartialDeliveryOnlySendsOutstandingReminder(): void
+    {
+        $this->save->create(['name'=>'Mobil', 'start'=>'2024-01-01', 'minor'=>499, 'cancelBy'=>'2024-03-16']);
+        $today = new Day('2024-03-10');
+        $sender = new class implements ReminderSender {
+            public array $delivered = [];
+            public bool $offlineForMobile = true;
+
+            public function send(string $recipient, Reminder $reminder): void
+            {
+                if ($this->offlineForMobile && $reminder->name === 'Mobil') {
+                    throw new RuntimeException('Testausfall');
+                }
+                $this->delivered[] = $reminder->name;
+            }
+        };
+        try {
+            (new SendReminders($this->store->reminders, $sender))->run('test@example.org', $today);
+            self::fail('Versandfehler wurde verschluckt.');
+        } catch (RuntimeException $error) {
+            self::assertSame('Testausfall', $error->getMessage());
+        }
+        self::assertSame(['Internet'], $sender->delivered);
+
+        $sender->offlineForMobile = false;
+        $retry = new SendReminders($this->store->reminders, $sender);
+        self::assertSame(1, $retry->run('test@example.org', $today));
+        self::assertSame(0, $retry->run('test@example.org', $today));
+        self::assertSame(['Internet', 'Mobil'], $sender->delivered);
+    }
+
     public function testRepeatedReminderRunDoesNotResend(): void
     {
         $sender = new class implements ReminderSender {
