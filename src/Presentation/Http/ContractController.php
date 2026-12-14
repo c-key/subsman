@@ -2,7 +2,8 @@
 declare(strict_types=1);
 namespace SubsMan\Presentation\Http;
 
-use SubsMan\Application\Exception\NotFound;
+use SubsMan\Application\Contract\WithdrawTermsChange\{WithdrawTermsChangeCommand, WithdrawTermsChangeHandler};
+use SubsMan\Application\Exception\{Conflict, NotFound};
 use SubsMan\Application\UseCase\SaveContract;
 use SubsMan\Domain\ValueObject\Day;
 use SubsMan\Application\Port\{ContractRepository, ContractReadModel};
@@ -28,7 +29,7 @@ final readonly class ContractController
         $id = $match[1];
         if (isset($match[2])) {
             match ($request->method) {
-                'DELETE' => $save->withdrawTerms($id, $data, $this->today),
+                'DELETE' => $this->withdraw($id, $data),
                 'PUT', 'POST' => $save->changeTerms($id, $data, $request->method === 'PUT'),
                 default => throw new HttpError(405, 'request.method'),
             };
@@ -40,6 +41,14 @@ final readonly class ContractController
             throw new HttpError(405, 'request.method');
         }
         return ['ok'=>true];
+    }
+
+    private function withdraw(string $id, array $data): void
+    {
+        if (!is_int($data['revision'] ?? null)) { throw new Conflict('Revision fehlt.'); }
+        if (!is_string($data['from'] ?? null)) { throw new \InvalidArgumentException('Datum fehlt.'); }
+        $command = new WithdrawTermsChangeCommand($id, $data['revision'], new Day(trim($data['from'])));
+        (new WithdrawTermsChangeHandler($this->store, $this->today))->handle($command);
     }
 
     private function details(string $id): array

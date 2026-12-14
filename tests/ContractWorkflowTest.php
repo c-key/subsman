@@ -1,7 +1,9 @@
 <?php
 declare(strict_types=1);
 
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
+use SubsMan\Application\Contract\WithdrawTermsChange\{WithdrawTermsChangeCommand, WithdrawTermsChangeHandler};
 use SubsMan\Application\Dto\Reminder;
 use SubsMan\Application\Exception\Conflict;
 use SubsMan\Application\Port\ReminderSender;
@@ -9,6 +11,7 @@ use SubsMan\Application\UseCase\{SaveContract, SendReminders};
 use SubsMan\Domain\ValueObject\Day;
 use SubsMan\Infrastructure\Sqlite;
 
+#[Group('classic')]
 final class ContractWorkflowTest extends TestCase
 {
     private Sqlite $store;
@@ -98,7 +101,8 @@ final class ContractWorkflowTest extends TestCase
         $kinds = fn () => array_column($this->store->views->agenda($today), 'kind');
         self::assertContains('Entscheidungsfrist', $kinds());
         self::assertContains('Tarifänderung', $kinds());
-        $this->save->withdrawTerms($this->id, ['revision'=>2,'from'=>$from], $today);
+        (new WithdrawTermsChangeHandler($this->store->contracts, $today))
+            ->handle(new WithdrawTermsChangeCommand($this->id, 2, new Day($from)));
         $contract = $this->store->contracts->get($this->id);
         self::assertNotNull($contract);
         self::assertCount(1, $contract->conditions());
@@ -112,20 +116,26 @@ final class ContractWorkflowTest extends TestCase
     {
         $this->save->changeTerms($this->id, ['revision'=>1,'from'=>'2024-04-01','minor'=>1299], false);
         $this->expectException(DomainException::class);
-        $this->save->withdrawTerms($this->id, ['revision'=>2,'from'=>'2024-04-01'], new Day('2024-04-01'));
+        $this->withdraw(2, '2024-04-01', '2024-04-01');
     }
 
     public function testInitialTermsCannotBeWithdrawnEvenBeforeContractStarts(): void
     {
         $this->expectException(DomainException::class);
-        $this->save->withdrawTerms($this->id, ['revision'=>1,'from'=>'2024-01-01'], new Day('2023-12-31'));
+        $this->withdraw(1, '2024-01-01', '2023-12-31');
     }
 
     public function testStaleRevisionCannotWithdrawChange(): void
     {
         $this->save->changeTerms($this->id, ['revision'=>1,'from'=>'2024-04-01','minor'=>1299], false);
         $this->expectException(Conflict::class);
-        $this->save->withdrawTerms($this->id, ['revision'=>1,'from'=>'2024-04-01'], new Day('2024-03-10'));
+        $this->withdraw(1, '2024-04-01', '2024-03-10');
+    }
+
+    private function withdraw(int $revision, string $from, string $today): void
+    {
+        (new WithdrawTermsChangeHandler($this->store->contracts, new Day($today)))
+            ->handle(new WithdrawTermsChangeCommand($this->id, $revision, new Day($from)));
     }
 
     public function testExportCopiesOnlyOneStore(): void

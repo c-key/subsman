@@ -65,6 +65,8 @@ SubsMan steht unter der MIT-Lizenz (siehe `LICENSE`). Die Svelte-Komponenten ver
 
 ## Tests
 
+Die [projektweite Teststrategie](docs/testing.md) kombiniert Classic (Detroit) für Zustand und Ergebnisse mit London (Mockist) für Interaktionen an den Ports.
+
 Automatisiert: `composer test`. Zusätzlich als Browser-Abnahme prüfen:
 
 1. Zwei Konten anlegen und prüfen, dass das zweite weder in der Liste noch per API-ID auf den Vertrag des ersten zugreifen kann.
