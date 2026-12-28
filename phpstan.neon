@@ -4,3 +4,4 @@ parameters:
         - src
         - bin
         - public
+        - tools

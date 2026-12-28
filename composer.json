@@ -27,6 +27,7 @@
     "autoload-dev": {"psr-4": {"SubsMan\\Tests\\": "tests/Support/"}},
     "config": {"allow-plugins": {"infection/extension-installer": false}, "optimize-autoloader": true, "sort-packages": true},
     "scripts": {
+        "bundle": ["Composer\\Config::disableProcessTimeout", "@php tools/bundle.php"],
         "test": "phpunit",
         "test:coverage": "phpunit --coverage-text --coverage-html build/coverage/html --coverage-cobertura build/coverage/cobertura.xml",
         "quality:audit": "@composer audit --locked",

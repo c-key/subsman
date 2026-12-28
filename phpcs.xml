@@ -4,6 +4,7 @@
     <file>src</file>
     <file>public</file>
     <file>bin</file>
+    <file>tools</file>
     <arg name="extensions" value="php"/>
     <rule ref="Generic.Metrics.CyclomaticComplexity">
         <properties><property name="complexity" value="10"/><property name="absoluteComplexity" value="10"/></properties>

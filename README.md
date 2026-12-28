@@ -2,7 +2,7 @@
 
 Selbst gehosteter Vertragsplaner für getrennte Konten: Zahlungen, Kündigungsfristen, Verlängerungen und der Verlauf von Anbietern, Tarifen und Preisen. **V1-Kandidat, Abnahme mit echtem SMTP-Postfach und Zielhosting steht aus.**
 
-[V1-Umfang und Abnahme](docs/v1.md) · [Architektur und API](docs/architecture.md) · [Entwicklung und Werkzeuge](docs/development.md) · [Teststrategie](docs/testing.md)
+[V1-Umfang und Abnahme](docs/v1.md) · [Architektur und API](docs/architecture.md) · [Entwicklung und Werkzeuge](docs/development.md) · [Teststrategie](docs/testing.md) · [Shared-Hoster](docs/hosting.md)
 
 ## Lokal ausprobieren
 
@@ -30,7 +30,7 @@ Die Umgebungsvariable `SUBSMAN_CONFIG` kann auf eine andere Konfigurationsdatei 
 ## Bedienung in Kürze
 
 - **Konto:** Das Menü oben rechts zeigt, wer angemeldet ist, und enthält den SQLite-Export und die Abmeldung.
-- **Design:** Unter „Meine Daten“ wählt man Farben und Icons für das eigene Konto. Den Standard für die Anmeldeseite und neue Konten legt `design` in `config.local.php` fest. Wie man ein eigenes Design anlegt, steht unter [Architektur](docs/architecture.md).
+- **Design:** Unter „Meine Daten“ wählt man Farben und Icons für das eigene Konto. Den Standard für die Anmeldeseite und neue Konten legt `design` in `config.local.php` fest. Eigene Designs baut man mit dem [Design-Editor](docs/development.md#design-editor).
 - **Verträge:** farbige Karten mit Suche, Sortierung, Filter und Summen. Ein Vertrag lässt sich pausieren, klonen und löschen.
 - **Konditionen:** Jede Zeile zeigt, von wann bis wann welcher Anbieter, Tarif und Preis galt. Künftige Änderungen lassen sich planen und bis zum Tag vor ihrer Wirksamkeit zurückziehen.
 - **Zahlungen:** Fällige Zahlungen bestätigt man einzeln oder lässt sie automatisch als bezahlt annehmen. Zu jeder Zahlung gehören Betrag und bezahlter Zeitraum.
@@ -42,11 +42,11 @@ Die Umgebungsvariable `SUBSMAN_CONFIG` kann auf eine andere Konfigurationsdatei 
 
 ## PHP-Webhosting
 
-- Nur `public/` als öffentliches Webverzeichnis einrichten. Konfiguration, SQLite-Dateien, Quellcode und `vendor/` gehören nicht in den Webroot. Web-PHP und CLI müssen in das Datenverzeichnis schreiben können. HTTPS aktivieren, `allow_http_local` ausgeschaltet lassen.
-- Frontend lokal bauen und `public/index.html` und `public/assets/` mit ausliefern. Der Hoster braucht kein Node.js. Vor einem Release `public/assets/` leeren, weil der Build ältere Dateien liegen lässt.
-- Abhängigkeiten mit `composer install --no-dev` für die PHP-Version des Zielsystems bereitstellen.
+`composer bundle` stellt alles zusammen, was der Hoster braucht, und legt es als Ordner und Zip unter `build/release/` ab. Tests, Entwicklungspakete und lokale Daten bleiben draußen. Die [Anleitung für Shared-Hoster](docs/hosting.md) beschreibt Hochladen, Einrichten und Aktualisieren, auch ohne SSH.
+
+- Nur `public/` als öffentliches Webverzeichnis einrichten. Konfiguration, SQLite-Dateien, Quellcode und `vendor/` gehören nicht in den Webroot.
 - `public/.htaccess` setzt bei Apache mit `mod_headers` den Schutz gegen Einbettung in fremde Seiten. Bei nginx die drei Header in der Serverkonfiguration setzen.
-- Für den Versand `mail_transport` auf `smtp` stellen und SMTP mit TLS in `config.local.php` eintragen. In der Hosting-Oberfläche einen stündlichen Aufruf einrichten: `/absoluter/pfad/zu/php /absoluter/pfad/zu/subsman/bin/console.php notify`. Der Befehl endet bei Fehlern mit Code 1.
+- `notify` endet bei Fehlern mit Code 1.
 - Kontendatenbank und alle Nutzerdateien separat sichern. Der Export in der Oberfläche enthält nur die Vertragsdaten des angemeldeten Kontos und ersetzt kein Backup der Installation.
 
 ## Datenbankmigrationen
