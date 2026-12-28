@@ -17,7 +17,8 @@
   --pico-primary-inverse: var(--on-accent);
 }
 /* Wide enough for five cards, all other pages stay narrow for readable lines. */
-.container { max-width: 96rem; }
+/* Pico drops the padding from 576 pixels on, so the page would touch the edge of the window. */
+.container { --edge: clamp(1rem, 3vw, 2rem); max-width: calc(96rem + 2 * var(--edge)); padding-inline: var(--edge); }
 .narrow { max-width: 64rem; margin-inline: auto; }
 .masthead, .settings, .actions, .tabs, .heading { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem .75rem; }
 .masthead, .heading { justify-content: space-between; }

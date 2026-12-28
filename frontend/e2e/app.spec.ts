@@ -495,8 +495,10 @@ test('contracts are filtered by several values and chips remove them', async ({p
   const names = page.locator('.cards h3');
   await expect(names).toHaveText(['Serien', 'Server', 'Sport']);
   const columns = () => page.locator('.cards').first().evaluate(list => getComputedStyle(list).gridTemplateColumns.split(' ').length);
-  for (const [width, count] of [[1100, 3], [1920, 5], [3440, 5]]) {
+  for (const [width, count] of [[700, 2], [1100, 3], [1536, 4], [1920, 5], [3440, 5]]) {
     await page.setViewportSize({width, height: 900});
+    const list = (await page.locator('.cards').first().boundingBox())!;
+    expect(Math.min(list.x, width - list.x - list.width)).toBeGreaterThanOrEqual(16);
     expect(await columns()).toBe(count);
   }
   const button = page.getByRole('button', {name: 'Filtern'});
