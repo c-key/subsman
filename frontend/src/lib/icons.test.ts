@@ -23,7 +23,7 @@ test.each(['de', 'en'] as const)('labels are unique (%s)', locale => {
 
 test('search looks at labels and groups in the chosen language', () => {
   expect(findIcons('', 'de').size).toBe(all.length);
-  expect([...findIcons(' KATZE ', 'de')]).toEqual(['cat-face', 'black-cat', 'cat']);
-  expect(findIcons('Katze', 'en').size).toBe(0);
+  expect([...findIcons(' HUND ', 'de')]).toEqual(['dog', 'guide-dog', 'seal', 'service-dog']);
+  expect(findIcons('Handschuhe', 'en').size).toBe(0);
   expect([...findIcons('trinken', 'de')]).toContain('pizza');
 });
