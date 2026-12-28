@@ -81,6 +81,37 @@ final class PaymentHistoryTest extends TestCase
         self::assertSame(['2026-01-15', '2026-02-15'], $this->due($path));
     }
 
+    public function testAutomaticPaymentsAreKeptWhenOnlyTheTrackingChanges(): void
+    {
+        $path = $this->create(['trackedFrom'=>'2026-01-01', 'tracking'=>'auto']);
+        $this->api->call('PUT', $path, ['revision'=>1, 'tracking'=>'manual'] + self::MONTHLY);
+        self::assertSame(['2026-03-01', '2026-02-01', '2026-01-01'], $this->due($path, 'payments'));
+        self::assertSame([], $this->due($path));
+    }
+
+    public function testAutomaticPaymentsAreKeptWhenOnlyTheScheduleChanges(): void
+    {
+        $path = $this->create(['trackedFrom'=>'2026-01-01', 'tracking'=>'auto']);
+        $this->api->call('PUT', $path, ['revision'=>1, 'tracking'=>'auto', 'payment'=>'2026-01-15'] + self::MONTHLY);
+        $due = $this->due($path, 'payments');
+        self::assertSame(['2026-01-01', '2026-02-01', '2026-03-01'], array_values(array_intersect(['2026-01-01', '2026-02-01', '2026-03-01'], $due)));
+    }
+
+    public function testRenamingStoresNoAutomaticPayments(): void
+    {
+        $path = $this->create(['trackedFrom'=>'2026-01-01', 'tracking'=>'auto']);
+        $this->api->call('PUT', $path, ['revision'=>1, 'tracking'=>'auto', 'name'=>'Radio'] + self::MONTHLY);
+        self::assertSame([], $this->store->payments->all());
+        self::assertSame(['2026-03-01', '2026-02-01', '2026-01-01'], $this->due($path, 'payments'));
+    }
+
+    public function testEnteredPeriodReplacesTheCalculatedOne(): void
+    {
+        $path = $this->create(['trackedFrom'=>'2026-03-01']);
+        $this->api->call('PUT', $path . '/payments', ['revision'=>1, 'due'=>'2026-03-01', 'coveredUntil'=>'2026-04-15']);
+        self::assertSame(['2026-04-15'], array_column($this->api->call('GET', $path)['payments'], 'coveredUntil'));
+    }
+
     public function testPauseStopsPaymentsAndResumeRecordsThemAsSkipped(): void
     {
         $path = $this->create(['trackedFrom'=>'2026-03-01']);
