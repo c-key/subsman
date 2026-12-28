@@ -1,0 +1,70 @@
+import type {Locale} from './i18n';
+
+/** Fluent Emoji by Microsoft, MIT, see THIRD-PARTY-NOTICES.md. The stored name is the file name. */
+const files = import.meta.glob<string>('../assets/fluent-emoji/*.svg', {eager: true, query: '?url&no-inline', import: 'default'});
+const urls = new Map(Object.entries(files).map(([path, url]) => [path.slice(path.lastIndexOf('/') + 1, -4), url]));
+
+/** In the order of the picker: payment, home, media, technology, insurance and health, mobility, daily life. */
+export const icons: Record<string, Record<Locale, string>> = {
+  'credit-card': {de: 'Kreditkarte', en: 'Credit card'},
+  'bank': {de: 'Bank', en: 'Bank'},
+  'euro-banknote': {de: 'Bargeld', en: 'Cash'},
+  'money-bag': {de: 'Geldsack', en: 'Money bag'},
+  'coin': {de: 'Münze', en: 'Coin'},
+  'receipt': {de: 'Rechnung', en: 'Invoice'},
+  'counterclockwise-arrows-button': {de: 'Dauerauftrag', en: 'Standing order'},
+  'mobile-phone': {de: 'Handy', en: 'Mobile phone'},
+  'envelope': {de: 'Brief', en: 'Letter'},
+  'wrapped-gift': {de: 'Geschenk', en: 'Gift'},
+  'shopping-cart': {de: 'Einkaufswagen', en: 'Shopping cart'},
+  'shopping-bags': {de: 'Einkaufstaschen', en: 'Shopping bags'},
+  'house': {de: 'Haus', en: 'House'},
+  'key': {de: 'Schlüssel', en: 'Key'},
+  'electric-plug': {de: 'Stecker', en: 'Electric plug'},
+  'high-voltage': {de: 'Strom', en: 'Electricity'},
+  'droplet': {de: 'Wasser', en: 'Water'},
+  'fire': {de: 'Feuer', en: 'Fire'},
+  'wastebasket': {de: 'Müll', en: 'Waste'},
+  'hammer-and-wrench': {de: 'Werkzeug', en: 'Tools'},
+  'seedling': {de: 'Pflanze', en: 'Plant'},
+  'television': {de: 'Fernseher', en: 'Television'},
+  'clapper-board': {de: 'Film', en: 'Film'},
+  'musical-note': {de: 'Musik', en: 'Music'},
+  'headphone': {de: 'Kopfhörer', en: 'Headphones'},
+  'video-game': {de: 'Videospiel', en: 'Video game'},
+  'newspaper': {de: 'Zeitung', en: 'Newspaper'},
+  'books': {de: 'Bücher', en: 'Books'},
+  'camera': {de: 'Kamera', en: 'Camera'},
+  'star': {de: 'Stern', en: 'Star'},
+  'telephone': {de: 'Telefon', en: 'Telephone'},
+  'satellite-antenna': {de: 'Antenne', en: 'Antenna'},
+  'globe-showing-europe-africa': {de: 'Weltkugel', en: 'Globe'},
+  'laptop': {de: 'Laptop', en: 'Laptop'},
+  'floppy-disk': {de: 'Software', en: 'Software'},
+  'cloud': {de: 'Cloud', en: 'Cloud'},
+  'locked': {de: 'Schloss', en: 'Lock'},
+  'shield': {de: 'Schild', en: 'Shield'},
+  'umbrella': {de: 'Regenschirm', en: 'Umbrella'},
+  'balance-scale': {de: 'Waage', en: 'Scales'},
+  'hospital': {de: 'Krankenhaus', en: 'Hospital'},
+  'pill': {de: 'Medikament', en: 'Medicine'},
+  'red-heart': {de: 'Herz', en: 'Heart'},
+  'soccer-ball': {de: 'Sport', en: 'Sport'},
+  'automobile': {de: 'Auto', en: 'Car'},
+  'fuel-pump': {de: 'Zapfsäule', en: 'Fuel pump'},
+  'bicycle': {de: 'Fahrrad', en: 'Bicycle'},
+  'train': {de: 'Bahn', en: 'Train'},
+  'airplane': {de: 'Flugzeug', en: 'Airplane'},
+  'graduation-cap': {de: 'Bildung', en: 'Education'},
+  'briefcase': {de: 'Beruf', en: 'Work'},
+  'baby-bottle': {de: 'Baby', en: 'Baby'},
+  'teddy-bear': {de: 'Teddy', en: 'Teddy bear'},
+  'dog-face': {de: 'Haustier', en: 'Pet'},
+  'fork-and-knife': {de: 'Essen', en: 'Food'},
+  'hot-beverage': {de: 'Heißgetränk', en: 'Hot drink'},
+  't-shirt': {de: 'Kleidung', en: 'Clothing'},
+};
+
+/** Undefined for unknown names, for example from a newer version. */
+export const iconUrl = (name: string | undefined): string | undefined => name ? urls.get(name) : undefined;
+export const iconFiles = (): string[] => [...urls.keys()];

@@ -1,5 +1,6 @@
 export type Credentials = {login: string; password: string};
-export type Account = {name: string; email: string};
+export type Account = {username: string; email: string};
+export type AccountChange = Account & {newPassword: string; currentPassword: string};
 export type Unit = 'day' | 'week' | 'month' | 'year';
 export type Cycle = {count: number; unit: Unit};
 export type State = 'active' | 'upcoming' | 'suspended' | 'ended';
@@ -33,5 +34,8 @@ export interface Card extends Pick<Labels, 'category' | 'profile' | 'paymentMeth
   nextPayment: string | null; nextDeadline: string | null; nextRenewal: string | null; yearlyMinor: number | null;
   open: Array<Pick<OpenPayment, 'due' | 'minor' | 'currency'>>;
 }
+/** Appearance of a profile, `image` is a data URL or empty. */
+export interface Profile {name: string; color: string; image: string}
+export interface EntryIcon {kind: 'category' | 'paymentMethod'; name: string; icon: string}
 export interface AgendaEvent {id: string; key: string; name: string; kind: string; date: string}
-export interface Overview {today: string; contracts: Card[]; upcoming: AgendaEvent[]}
+export interface Overview {today: string; contracts: Card[]; providers: string[]; profiles: Profile[]; icons: EntryIcon[]; upcoming: AgendaEvent[]}

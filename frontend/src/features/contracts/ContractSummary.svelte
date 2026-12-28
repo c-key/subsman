@@ -1,13 +1,16 @@
 <script lang="ts">
-  import type {Contract} from '../../lib/api/types';
+  import type {Contract, EntryIcon as Icon, Profile} from '../../lib/api/types';
   import {cycleLabel, dateLabel, locale, spanLabel, text} from '../../lib/i18n';
   import {focusHeading} from '../../lib/focus';
 
+  import EntryIcon from '../../lib/components/EntryIcon.svelte';
+  import ProfileBadge from '../../lib/components/ProfileBadge.svelte';
+
   interface Props {
-    contract: Contract; busy: boolean;
+    contract: Contract; profiles: Profile[]; icons: Icon[]; busy: boolean;
     onClose: () => void; onEdit: () => void; onClone: () => void; onSuspend: () => void; onRemove: () => void;
   }
-  let {contract, busy, onClose, onEdit, onClone, onSuspend, onRemove}: Props = $props();
+  let {contract, profiles, icons, busy, onClose, onEdit, onClone, onSuspend, onRemove}: Props = $props();
   const facts = $derived([
     [$text.nextPayment, contract.nextPayment && `${dateLabel(contract.nextPayment, $locale)}`],
     [$text.nextDeadline, contract.nextDeadline && dateLabel(contract.nextDeadline, $locale)],
@@ -17,9 +20,6 @@
     [$text.fields.start, dateLabel(contract.start, $locale)],
     [$text.fields.ends, contract.ends && dateLabel(contract.ends, $locale)],
     [$text.fields.paymentEvery, contract.payment && cycleLabel(contract.terms.at(-1)?.every ?? null, $locale)],
-    [$text.fields.paymentMethod, contract.paymentMethod],
-    [$text.fields.category, contract.category],
-    [$text.fields.profile, contract.profile],
     [$text.fields.tracking, $text.tracking[contract.tracking]],
     [$text.reminder, contract.reminders ? `${contract.leadDays} ${$text.fields.leadDays}` : '–'],
   ].filter(([, value]) => value));
@@ -29,6 +29,10 @@
   <h2 {@attach focusHeading}>{contract.name} {#if contract.state !== 'active'}<mark>{$text.states[contract.state]}</mark>{/if}</h2>
   <dl class="facts">
     {#each facts as [label, value] (label)}<div><dt>{label}</dt><dd>{value}</dd></div>{/each}
+    {#each ['category', 'paymentMethod'] as const as kind}
+      {#if contract[kind]}<div><dt>{$text.fields[kind]}</dt><dd class="entry"><EntryIcon {kind} name={contract[kind]} {icons} />{contract[kind]}</dd></div>{/if}
+    {/each}
+    {#if contract.profile}<div><dt>{$text.fields.profile}</dt><dd><ProfileBadge name={contract.profile} {profiles} /></dd></div>{/if}
   </dl>
   {#if contract.link}<p><a href={contract.link} target="_blank" rel="noopener noreferrer">{contract.link}</a></p>{/if}
   {#if contract.notes}<p class="prose">{contract.notes}</p>{/if}

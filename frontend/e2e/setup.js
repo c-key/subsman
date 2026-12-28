@@ -8,4 +8,5 @@ export const env = {...process.env, SUBSMAN_CONFIG: resolve(root, 'build/e2e/con
 export const accounts = {
   first: {email: 'first@example.org', username: 'Erika', password: 'only-for-e2e-tests-1'},
   second: {email: 'second@example.org', username: '', password: 'only-for-e2e-tests-2'},
+  third: {email: 'third@example.org', username: '', password: 'only-for-e2e-tests-3'},
 };

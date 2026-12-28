@@ -11,8 +11,8 @@ final class SqliteMigrationTest extends TestCase
     public function testFreshUserDatabaseIsMigrated(): void
     {
         $store = new Sqlite(':memory:');
-        self::assertSame(2, (int) $store->db->query('PRAGMA user_version')->fetchColumn());
-        self::assertSame(['contracts', 'deliveries', 'payments', 'terms'], $store->db->query("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name")->fetchAll(PDO::FETCH_COLUMN));
+        self::assertSame(4, (int) $store->db->query('PRAGMA user_version')->fetchColumn());
+        self::assertSame(['contracts', 'deliveries', 'icons', 'payments', 'profiles', 'terms'], $store->db->query("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name")->fetchAll(PDO::FETCH_COLUMN));
     }
 
     public function testExistingAccountsAndLoginLimitsSurviveUpgradeAndRerun(): void

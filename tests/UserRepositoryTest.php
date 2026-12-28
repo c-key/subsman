@@ -26,17 +26,7 @@ final class UserRepositoryTest extends TestCase
         $users->add(new Account('c', 'three@example.org'), 'third-hash');
         self::assertSame('a', $users->findLogin(' anna ')?->id);
         self::assertSame('a', $users->findLogin('one@example.org')?->id);
-        self::assertTrue($users->rename('TWO@example.org', 'Bernd'));
-        self::assertSame('Bernd', $users->get('b')?->username);
-        self::assertFalse($users->rename('missing@example.org', 'Clara'));
-        $this->expectException(PDOException::class);
-        $users->rename('two@example.org', 'ANNA');
-    }
-
-    public function testUsernameCannotLookLikeAnEmailAddress(): void
-    {
-        $this->expectException(InvalidArgumentException::class);
-        new Account('a', 'one@example.org', 'two@example.org');
+        self::assertNull($users->findLogin('two'));
     }
 
     public function testAttemptsExpirePerAddress(): void

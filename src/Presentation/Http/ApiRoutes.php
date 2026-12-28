@@ -3,7 +3,7 @@ declare(strict_types=1);
 namespace SubsMan\Presentation\Http;
 
 use League\Route\Router;
-use SubsMan\Application\Port\{ContractRepository, PaymentRepository};
+use SubsMan\Application\Port\{ContractRepository, LabelRepository, PaymentRepository};
 use SubsMan\Application\Query\ContractViews;
 use SubsMan\Domain\ValueObject\Day;
 
@@ -12,10 +12,11 @@ final class ApiRoutes
 {
     private const string CONTRACT = '/contracts/{id:[a-f0-9]{32}}';
 
-    public static function router(ContractRepository $contracts, PaymentRepository $payments, ContractViews $views, Day $today): Router
+    public static function router(ContractRepository $contracts, PaymentRepository $payments, LabelRepository $labels, ContractViews $views, Day $today): Router
     {
-        $contract = new ContractController($contracts, $payments, $views, $today);
+        $contract = new ContractController($contracts, $payments, $labels, $views, $today);
         $payment = new PaymentController($contracts, $payments, $today);
+        $label = new LabelController($labels);
         $router = new Router();
         $router->map('GET', '/contracts', $contract->index(...));
         $router->map('POST', '/contracts', $contract->create(...));
@@ -28,6 +29,9 @@ final class ApiRoutes
         $router->map('DELETE', self::CONTRACT . '/terms', $contract->withdrawTerms(...));
         $router->map('PUT', self::CONTRACT . '/payments', $payment->record(...));
         $router->map('DELETE', self::CONTRACT . '/payments', $payment->reopen(...));
+        $router->map('PUT', '/labels', $label->rename(...));
+        $router->map('PUT', '/icons', $label->saveIcon(...));
+        $router->map('PUT', '/profiles', $label->saveProfile(...));
         return $router;
     }
 }

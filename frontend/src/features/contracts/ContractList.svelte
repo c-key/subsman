@@ -1,18 +1,21 @@
 <script lang="ts">
-  import type {Card} from '../../lib/api/types';
+  import type {Card, EntryIcon as Icon, Profile} from '../../lib/api/types';
   import {cycleLabel, dateLabel, fill, locale, text} from '../../lib/i18n';
   import {formatPrice} from '../../lib/money';
+  import EntryIcon from '../../lib/components/EntryIcon.svelte';
+  import ProfileBadge from '../../lib/components/ProfileBadge.svelte';
   import Totals from '../../lib/components/Totals.svelte';
   import {filterCards, groupings, labelsOf, noFilters, sortCards, sortings, totals, unassigned, type Filters, type Sorting} from './list';
 
   interface Props {
-    cards: Card[]; busy: boolean; filters: Filters; sorting: Sorting; descending: boolean;
+    cards: Card[]; profiles: Profile[]; icons: Icon[]; busy: boolean; filters: Filters; sorting: Sorting; descending: boolean;
     onOpen: (id: string) => void; onPaid: (card: Card, due: string) => void;
   }
-  let {cards, busy, filters = $bindable(), sorting = $bindable(), descending = $bindable(), onOpen, onPaid}: Props = $props();
+  let {cards, profiles, icons, busy, filters = $bindable(), sorting = $bindable(), descending = $bindable(), onOpen, onPaid}: Props = $props();
   const states = ['current', 'open', 'suspended', 'upcoming', 'ended', 'all'] as const;
   const visible = $derived(sortCards(filterCards(cards, filters), sorting, descending));
-  const labels = (card: Card) => [card.provider, card.tier, card.category, card.profile, card.paymentMethod].filter(Boolean).join(' · ');
+  const labels = (card: Card) => [card.provider, card.tier].filter(Boolean).join(' · ');
+  const iconKinds = ['category', 'paymentMethod'] as const;
 </script>
 <section aria-label={$text.contracts}>
   {#if !cards.length}<p>{$text.empty}</p>{:else}
@@ -50,6 +53,10 @@
           </div>
           <div class="heading"><span>{labels(card)}</span>
             {#if card.minor !== null}<small>{cycleLabel(card.paymentEvery, $locale)}</small>{/if}</div>
+          {#if card.category || card.paymentMethod}
+            <div class="entries">{#each iconKinds as kind}{#if card[kind]}<span class="entry"><EntryIcon {kind} name={card[kind]} {icons} />{card[kind]}</span>{/if}{/each}</div>
+          {/if}
+          {#if card.profile}<div><ProfileBadge name={card.profile} {profiles} /></div>{/if}
           <small>
             {#if card.state !== 'active'}<mark>{$text.states[card.state]}</mark>{/if}
             {#if card.nextPayment}{$text.nextPayment}: {dateLabel(card.nextPayment, $locale)}{/if}

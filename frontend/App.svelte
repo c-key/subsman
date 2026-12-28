@@ -2,11 +2,12 @@
   import {onMount} from 'svelte';
   import {errorMessage} from './src/lib/api/errors';
   import {api} from './src/lib/api/client.js';
-  import type {Account, Card, Contract, Credentials, OpenPayment, Overview, Payment, Terms} from './src/lib/api/types';
+  import type {Account, AccountChange, Card, Contract, Credentials, EntryIcon, OpenPayment, Overview, Payment, Profile, Terms} from './src/lib/api/types';
   import {dateLabel, fill, locale, selectLanguage, text} from './src/lib/i18n';
   import {amountText, parseAmount} from './src/lib/money';
   import {selectTheme, theme} from './src/lib/theme';
   import AccountMenu from './src/lib/components/AccountMenu.svelte';
+  import AccountForm from './src/features/account/AccountForm.svelte';
   import Agenda from './src/features/agenda/Agenda.svelte';
   import LoginForm from './src/features/auth/LoginForm.svelte';
   import ContractForm from './src/features/contracts/ContractForm.svelte';
@@ -14,17 +15,19 @@
   import ContractSummary from './src/features/contracts/ContractSummary.svelte';
   import PaymentHistory from './src/features/contracts/PaymentHistory.svelte';
   import TermsHistory from './src/features/contracts/TermsHistory.svelte';
+  import LabelManager from './src/features/labels/LabelManager.svelte';
   import Statistics from './src/features/statistics/Statistics.svelte';
   import {changeDraft, cloneDraft, contractPayload, editDraft, emptyContract, termsDraft, termsPayload,
     type ContractDraft, type PaymentDraft, type TermsDraft} from './src/features/contracts/drafts';
-  import {labelsOf, noFilters, type Sorting} from './src/features/contracts/list';
+  import {noFilters, type Grouping, type Sorting} from './src/features/contracts/list';
 
   const views = ['contracts', 'agenda', 'statistics'] as const;
   type Failure = {code: string; field: string};
 
   let account = $state<Account | null>(null);
   let overview = $state<Overview | null>(null);
-  let view = $state<typeof views[number]>('contracts');
+  let view = $state<typeof views[number] | 'account' | 'labels'>('contracts');
+  let saved = $state(false);
   let contract = $state<Contract | null>(null);
   let form = $state<ContractDraft | null>(null);
   let terms = $state<TermsDraft | null>(null);
@@ -40,6 +43,7 @@
     if (busy) return;
     busy = true;
     failure = null;
+    saved = false;
     try {
       await task();
     } catch (cause) {
@@ -58,7 +62,7 @@
   }
   function close() { contract = null; form = null; terms = null; payment = null; }
   function open(id: string) { return run(() => load(id)); }
-  function show(next: typeof view) { close(); failure = null; view = next; }
+  function show(next: typeof view) { close(); failure = null; saved = false; view = next; }
   function invalid(field: string) { failure = {code: 'contract.invalid', field}; }
 
   /** Sends a change of the opened contract and shows the stored result. */
@@ -74,8 +78,29 @@
   function login(credentials: Credentials) {
     return run(async () => { await api('login', 'POST', credentials); await enter(); });
   }
+  function saveAccount(fields: AccountChange, repeated: string) {
+    if (fields.newPassword !== repeated) { saved = false; failure = {code: 'account.mismatch', field: ''}; return; }
+    return run(async () => {
+      await api('account', 'PUT', fields);
+      account = await api<Account>('account');
+      saved = true;
+    });
+  }
+  async function saveLabel(kind: Grouping, from: string, to: string, look: Profile | EntryIcon | null) {
+    let done = false;
+    await run(async () => {
+      // The appearance moves along with the name, so a failed rename can simply be repeated.
+      if (look) await api('icon' in look ? 'icons' : 'profiles', 'PUT', look);
+      if (to !== from) await api('labels', 'PUT', {kind, from, to});
+      // A filter for the old name would hide every contract.
+      if (filters[kind] === from) filters[kind] = to;
+      await refresh();
+      done = true;
+    });
+    return done;
+  }
   function logout() {
-    return run(async () => { await api('logout', 'POST'); overview = null; filters = noFilters(); close(); });
+    return run(async () => { await api('logout', 'POST'); overview = null; filters = noFilters(); show('contracts'); });
   }
   function reload() {
     return run(async () => { await refresh(); if (contract) await load(contract.id); });
@@ -158,7 +183,7 @@
       {#each Object.entries($text.themes) as [value, label]}<option {value}>{label}</option>{/each}
     </select>
   </div>
-  {#if overview && account}<AccountMenu {account} {busy} onLogout={logout} />{/if}
+  {#if overview && account}<AccountMenu {account} {busy} onAccount={() => show('account')} onLabels={() => show('labels')} onLogout={logout} />{/if}
 </header>
 <main class="container">
   {#if overview}
@@ -172,7 +197,7 @@
   {#snippet alert()}{#if failure}
     <p role="alert">{errorMessage(failure.code, $locale)}
       {#if failure.field}<strong>{$text.fields[failure.field] ?? failure.field}</strong>{/if}
-      {#if failure.code === 'contract.stale'}<button class="text" type="button" onclick={reload}>{$text.reload}</button>{/if}</p>
+      {#if ['contract.stale', 'label.missing'].includes(failure.code)}<button class="text" type="button" onclick={reload}>{$text.reload}</button>{/if}</p>
   {/if}{/snippet}
   {#if !form}{@render alert()}{/if}
   {#if !ready}
@@ -180,21 +205,25 @@
   {:else if !overview}
     <LoginForm {busy} onLogin={login} />
   {:else if contract}
-    <ContractSummary {contract} {busy} onClose={close} onClone={clone} onRemove={remove}
+    <ContractSummary {contract} profiles={overview.profiles} icons={overview.icons} {busy} onClose={close} onClone={clone} onRemove={remove}
       onEdit={() => { if (contract) form = editDraft($state.snapshot(contract)); }}
       onSuspend={() => change('POST', contract?.suspendedOn ? '/resume' : '/suspend')} />
-    <TermsHistory {contract} today={overview.today} {busy} providers={labelsOf(overview.contracts, 'provider')} bind:draft={terms}
+    <TermsHistory {contract} today={overview.today} {busy} providers={overview.providers} bind:draft={terms}
       onEdit={editTerms} onWithdraw={withdrawTerms} onSave={saveTerms} onCancel={() => { terms = null; }} />
     <PaymentHistory {contract} {busy} bind:draft={payment}
       onEdit={editPayment} onReopen={reopenPayment} onSave={savePayment} onCancel={() => { payment = null; }} />
+  {:else if view === 'account' && account}
+    <AccountForm {account} {busy} {saved} onSave={saveAccount} />
+  {:else if view === 'labels'}
+    <LabelManager {overview} {busy} onSave={saveLabel} onImageError={() => { failure = {code: 'label.image', field: ''}; }} />
   {:else if view === 'agenda'}
     <Agenda {overview} {busy} onOpen={open} onPaid={quickPaid} />
   {:else if view === 'statistics'}
     <Statistics cards={overview.contracts} />
   {:else}
-    <ContractList cards={overview.contracts} {busy} bind:filters bind:sorting bind:descending onOpen={open} onPaid={quickPaid} />
+    <ContractList cards={overview.contracts} profiles={overview.profiles} icons={overview.icons} {busy} bind:filters bind:sorting bind:descending onOpen={open} onPaid={quickPaid} />
   {/if}
   {#if overview && form}
-    <ContractForm bind:draft={form} cards={overview.contracts} editing={!!contract} {busy} {alert} onSave={saveContract} onCancel={() => { form = null; failure = null; }} />
+    <ContractForm bind:draft={form} cards={overview.contracts} providers={overview.providers} editing={!!contract} {busy} {alert} onSave={saveContract} onCancel={() => { form = null; failure = null; }} />
   {/if}
 </main>

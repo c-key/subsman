@@ -32,21 +32,39 @@ final readonly class Session
     public function login(array $data, string $address): void
     {
         [$login, $password] = self::credentials($data);
-        if (!$this->users->reserveAttempt($address, time())) { throw new HttpError(429, 'auth.limit'); }
+        $this->limitAttempts($address);
         $user = $this->users->findLogin($login);
         $valid = password_verify($password, $user->hash ?? self::UNKNOWN_HASH);
         if (!$valid || !$user) { throw new HttpError(401, 'auth.invalid'); }
         if (password_needs_rehash($user->hash, PASSWORD_DEFAULT)) {
             $this->users->changeHash($user->id, password_hash($password, PASSWORD_DEFAULT));
         }
+        $this->renew($user->id);
+    }
+
+    public function limitAttempts(string $address): void
+    {
+        if (!$this->users->reserveAttempt($address, time())) { throw new HttpError(429, 'auth.limit'); }
+    }
+
+    /** Binds the session to the current password. Sessions started with an earlier one end. */
+    public function renew(string $id): void
+    {
         if (!session_regenerate_id(true)) { throw new \RuntimeException('Session-ID nicht erneuert.'); }
-        $_SESSION = ['id' => $user->id, 'seen' => time()];
+        $_SESSION = ['id' => $id, 'seen' => time(), 'key' => $this->key($id)];
+    }
+
+    private function key(string $id): string
+    {
+        $user = $this->users->credentials($id) ?? throw new HttpError(401, 'auth.required');
+        return hash('sha256', $user->hash);
     }
 
     public function accountId(): string
     {
         $id = $_SESSION['id'] ?? null;
-        if (!is_string($id) || time() - (int)($_SESSION['seen'] ?? 0) > self::IDLE_SECONDS) {
+        $expired = time() - (int)($_SESSION['seen'] ?? 0) > self::IDLE_SECONDS;
+        if (!is_string($id) || $expired || !hash_equals($this->key($id), (string)($_SESSION['key'] ?? ''))) {
             $_SESSION = [];
             throw new HttpError(401, 'auth.required');
         }

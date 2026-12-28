@@ -15,6 +15,11 @@ const test = base.extend({
   },
 });
 
+// All tests share one address, so its login limit starts anew for each of them.
+test.beforeEach(() => {
+  execFileSync(php, ['-r', '(new PDO("sqlite:" . $argv[1]))->exec("DELETE FROM login_attempts");', resolve(data, 'accounts.sqlite')], {cwd: root, env});
+});
+
 const today = new Date().toLocaleDateString('sv', {timeZone: 'Europe/Berlin'});
 const shift = (days: number) => new Date(Date.parse(today) + days * 86_400_000).toISOString().slice(0, 10);
 
@@ -122,6 +127,123 @@ test('the menu shows the account and offers export and sign-out', async ({page})
   await login(page, {...accounts.first, username: ''});
 });
 
+test('previous entries are offered', async ({page}) => {
+  await login(page);
+  await create(page, 'Internet', async dialog => {
+    await dialog.getByLabel('Anbieter', {exact: true}).fill('Netz AG');
+    await dialog.getByLabel('Zahlungsart', {exact: true}).fill('Lastschrift');
+    await dialog.getByLabel('Kategorie', {exact: true}).fill('Technik');
+    await dialog.getByLabel('Profil', {exact: true}).fill('Familie');
+  });
+  await page.getByRole('button', {name: 'Neuer Vertrag'}).click();
+  const dialog = page.getByRole('dialog', {name: 'Neuer Vertrag'});
+  for (const [field, entry] of [['Zahlungsart', 'Lastschrift'], ['Kategorie', 'Technik'], ['Profil', 'Familie']]) {
+    await dialog.getByRole('combobox', {name: field}).click();
+    await dialog.getByRole('option', {name: entry, exact: true}).click();
+    await expect(dialog.getByRole('combobox', {name: field})).toHaveValue(entry);
+    await expect(dialog.getByRole('listbox')).toHaveCount(0);
+  }
+  const provider = dialog.getByRole('combobox', {name: 'Anbieter'});
+  await provider.click();
+  await page.keyboard.press('Escape');
+  await expect(dialog.getByRole('listbox')).toHaveCount(0);
+  await provider.pressSequentially('netz');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await expect(provider).toHaveValue('Netz AG');
+  page.once('dialog', question => question.accept());
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+});
+
+test('account data and password can be changed', async ({page, browser}) => {
+  const other = await browser.newContext();
+  const elsewhere = await other.newPage();
+  await login(elsewhere, accounts.third);
+  await login(page, accounts.third);
+  await page.getByRole('button', {name: /^Menü/}).click();
+  await page.getByRole('button', {name: 'Meine Daten'}).click();
+  const save = page.getByRole('button', {name: 'Speichern'});
+
+  await page.getByLabel('Benutzername').fill('erika');
+  await page.getByLabel('Aktuelles Passwort').fill('falsch');
+  await save.click();
+  await expect(page.getByRole('alert')).toContainText('Aktuelles Passwort');
+  await page.getByLabel('Aktuelles Passwort').fill(accounts.third.password);
+  await save.click();
+  await expect(page.getByRole('alert')).toContainText('vergeben');
+
+  const changed = {email: 'neu@example.org', username: 'Dritte', password: 'only-for-e2e-tests-4'};
+  await page.getByLabel('Benutzername').fill(changed.username);
+  await page.getByLabel('E-Mail').fill(changed.email);
+  await page.getByLabel('Neues Passwort', {exact: true}).fill(changed.password);
+  await page.getByLabel('Neues Passwort wiederholen').fill('vertippt-vertippt');
+  await save.click();
+  await expect(page.getByRole('alert')).toContainText('stimmen nicht überein');
+  await page.getByLabel('Neues Passwort wiederholen').fill(changed.password);
+  await save.click();
+  await expect(page.getByRole('status')).toContainText('gespeichert');
+  await expect(page.getByLabel('Aktuelles Passwort')).toHaveValue('');
+  await expect(page.getByRole('button', {name: 'Menü: Dritte'})).toBeVisible();
+
+  await page.reload();
+  await expect(page.getByRole('button', {name: 'Neuer Vertrag'})).toBeVisible();
+  await elsewhere.reload();
+  await expect(elsewhere.getByLabel('Passwort')).toBeVisible();
+  await login(elsewhere, changed);
+  await other.close();
+});
+
+test('entries can be renamed and merged and get icons, profiles get a colour and a picture', async ({page}) => {
+  await login(page);
+  const labels = {provider: 'Anbieter', category: 'Kategorie', profile: 'Profil'};
+  for (const [name, provider, category, profile] of [['Tagblatt', 'Verlag', 'Medein', 'Erna'], ['Magazin', 'Verlag GmbH', 'Lesen', 'Erna']]) {
+    await create(page, name, async dialog => {
+      await dialog.getByLabel(labels.provider, {exact: true}).fill(provider);
+      await dialog.getByLabel(labels.category, {exact: true}).fill(category);
+      await dialog.getByLabel(labels.profile, {exact: true}).fill(profile);
+    });
+  }
+  await page.getByRole('button', {name: /^Menü/}).click();
+  await page.getByRole('button', {name: 'Einträge verwalten'}).click();
+  const group = (name: string) => page.getByRole('region', {name, exact: true});
+
+  await group('Kategorien').getByRole('button', {name: 'Bearbeiten: Medein'}).click();
+  await group('Kategorien').getByLabel('Name').fill('Medien');
+  await group('Kategorien').getByRole('radio', {name: 'Zeitung'}).check();
+  await group('Kategorien').getByRole('button', {name: 'Speichern'}).click();
+  await expect(group('Kategorien').getByText('Medien', {exact: true})).toBeVisible();
+  await expect(group('Kategorien').getByText('Medein')).toHaveCount(0);
+
+  await group('Anbieter').getByRole('button', {name: 'Bearbeiten: Verlag', exact: true}).click();
+  await group('Anbieter').getByLabel('Name').fill('Verlag GmbH');
+  page.once('dialog', question => question.accept());
+  await group('Anbieter').getByRole('button', {name: 'Speichern'}).click();
+  await expect(group('Anbieter').getByText('Verlag', {exact: true})).toHaveCount(0);
+
+  const profiles = group('Profile');
+  await profiles.getByRole('button', {name: 'Bearbeiten: Erna'}).click();
+  await profiles.getByLabel('Bild').setInputFiles({name: 'kaputt.png', mimeType: 'image/png', buffer: Buffer.from('kein Bild')});
+  await expect(page.getByRole('alert')).toContainText('Bild lässt sich nicht lesen');
+  await profiles.getByLabel('Name').fill('Erna Muster');
+  await profiles.getByLabel('Farbe').fill('#c2185b');
+  await profiles.getByLabel('Bild').setInputFiles({name: 'foto.png', mimeType: 'image/png', buffer: await page.screenshot()});
+  await expect(profiles.getByRole('img', {name: 'Vorschau'})).toBeVisible();
+  await profiles.getByRole('button', {name: 'Speichern'}).click();
+  await expect(profiles.getByText('Erna Muster')).toBeVisible();
+
+  await page.getByRole('button', {name: 'Verträge', exact: true}).click();
+  const card = page.getByRole('listitem').filter({hasText: 'Tagblatt'});
+  await expect(card).toContainText('Verlag GmbH');
+  await expect(card.locator('.entry')).toHaveText('Medien');
+  await expect(card.locator('.entry img')).toHaveJSProperty('complete', true);
+  await expect(card.locator('.entry img')).not.toHaveJSProperty('naturalWidth', 0);
+  await expect(card.locator('.badge img')).toHaveJSProperty('naturalWidth', 96);
+  await page.getByRole('button', {name: 'Tagblatt', exact: true}).click();
+  await expect(page.locator('.facts .badge')).toContainText('Erna Muster');
+  await expect(page.locator('.facts .badge img')).toHaveCSS('border-color', 'rgb(194, 24, 91)');
+});
+
 test('payments are confirmed, adjusted and reopened', async ({page}) => {
   await login(page);
   await create(page, 'Zeitung', async dialog => {
@@ -134,7 +256,7 @@ test('payments are confirmed, adjusted and reopened', async ({page}) => {
   await expect(history.getByRole('row')).toHaveCount(3);
   await page.getByRole('button', {name: 'Zurück zur Übersicht'}).click();
   await page.getByRole('button', {name: /Als bezahlt markieren: Zeitung/}).click();
-  await expect(page.getByText(/1 offen/)).toBeVisible();
+  await expect(page.getByRole('listitem').filter({hasText: 'Zeitung'})).toContainText('1 offen');
   await page.getByRole('button', {name: 'Zeitung', exact: true}).click();
 
   await history.getByRole('button', {name: 'Als bezahlt markieren'}).click();

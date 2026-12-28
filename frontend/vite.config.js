@@ -1,3 +1,4 @@
+import {readFileSync} from 'node:fs';
 import {svelte} from '@sveltejs/vite-plugin-svelte';
 import {defineConfig} from 'vite';
 
@@ -10,9 +11,17 @@ const csp = {
   transformIndexHtml: () => [{tag: 'meta', attrs: {'http-equiv': 'Content-Security-Policy', content: policy}, injectTo: /** @type {const} */ ('head-prepend')}],
 };
 
+const notices = {
+  name: 'notices', apply: /** @type {const} */ ('build'),
+  /** @this {import('vite').Rollup.PluginContext} */
+  generateBundle() {
+    this.emitFile({type: 'asset', fileName: 'assets/third-party-notices.txt', source: readFileSync(new URL('../THIRD-PARTY-NOTICES.md', import.meta.url), 'utf8')});
+  },
+};
+
 export default defineConfig({
   base: './',
-  plugins: [svelte(), csp],
+  plugins: [svelte(), csp, notices],
   build: {outDir: '../public', emptyOutDir: false},
   server: {proxy: {'/api.php': 'http://127.0.0.1:8080'}},
 });

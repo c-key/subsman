@@ -10,10 +10,10 @@
   import {labelsOf} from './list';
 
   interface Props {
-    draft: ContractDraft; cards: Card[]; editing: boolean; busy: boolean; alert: Snippet;
+    draft: ContractDraft; cards: Card[]; providers: string[]; editing: boolean; busy: boolean; alert: Snippet;
     onSave: () => void; onCancel: () => void;
   }
-  let {draft = $bindable(), cards, editing, busy, alert, onSave, onCancel}: Props = $props();
+  let {draft = $bindable(), cards, providers, editing, busy, alert, onSave, onCancel}: Props = $props();
 
   const untouched = JSON.stringify($state.snapshot(draft));
 
@@ -47,7 +47,7 @@
   <fieldset>
     <legend>{$text.terms}</legend>
     {#if editing}<p><small>{$text.priceHint}</small></p>
-    {:else}<TermsFields bind:draft={draft.terms} providers={labelsOf(cards, 'provider')} />{/if}
+    {:else}<TermsFields bind:draft={draft.terms} {providers} />{/if}
   </fieldset>
   <fieldset>
     <legend>{$text.billing}</legend>

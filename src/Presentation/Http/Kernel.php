@@ -5,6 +5,7 @@ namespace SubsMan\Presentation\Http;
 use Nyholm\Psr7\{Response, Stream};
 use Psr\Http\Message\{ResponseInterface, ServerRequestInterface};
 use Psr\Http\Server\RequestHandlerInterface;
+use SubsMan\Application\Account\ChangeAccountHandler;
 use SubsMan\Infrastructure\{Installation, Sqlite};
 
 final readonly class Kernel implements RequestHandlerInterface
@@ -27,11 +28,17 @@ final readonly class Kernel implements RequestHandlerInterface
             $session->logout();
             return JsonResponse::ok();
         }
+        if ($action === 'PUT /account') {
+            $session->limitAttempts($request->getServerParams()['REMOTE_ADDR'] ?? '');
+            (new ChangeAccountHandler($this->app->accounts))->handle(AccountInput::change($id, $request));
+            $session->renew($id);
+            return JsonResponse::ok();
+        }
         session_write_close();
         $account = $this->app->accounts->get($id) ?? throw new HttpError(401, 'auth.required');
         $store = $this->app->store($id);
-        $router = ApiRoutes::router($store->contracts, $store->payments, $store->views, $this->app->today());
-        $router->map('GET', '/account', static fn(): ResponseInterface => JsonResponse::of(['name' => $account->username ?? $account->email, 'email' => $account->email]));
+        $router = ApiRoutes::router($store->contracts, $store->payments, $store->labels, $store->views, $this->app->today());
+        $router->map('GET', '/account', static fn(): ResponseInterface => JsonResponse::of(['username' => $account->username ?? '', 'email' => $account->email]));
         $router->map('GET', '/export', fn(): ResponseInterface => $this->export($store));
         return $router->dispatch($request);
     }

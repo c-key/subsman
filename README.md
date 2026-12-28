@@ -23,7 +23,7 @@ php bin/console.php add-user person@example.org Erika
 php -S 127.0.0.1:8080 -t public
 ```
 
-Im Browser `http://127.0.0.1:8080` öffnen. Die Anmeldung geht mit Benutzername oder E-Mail-Adresse. Der Benutzername ist freiwillig und lässt sich später mit `php bin/console.php set-username person@example.org Erika` setzen oder ändern. Erinnerungen gehen an die Adresse des Kontos. Mit `'mail_transport' => 'file'` schreibt `php bin/console.php notify` sie als Dateien nach `<data>/mail-outbox`, ohne etwas zu verschicken.
+Im Browser `http://127.0.0.1:8080` öffnen. Die Anmeldung geht mit Benutzername oder E-Mail-Adresse. Der Benutzername ist freiwillig und lässt sich später setzen oder ändern: im Browser unter „Meine Daten“ oder mit `php bin/console.php set-username person@example.org Erika`. Unter „Meine Daten“ ändert man auch E-Mail-Adresse und Passwort. Tippfehler bei Anbietern, Zahlungsarten, Kategorien und Profilen lassen sich im Menü unter „Einträge verwalten“ für alle Verträge auf einmal beheben. Dort bekommen Kategorien und Zahlungsarten auch ein Icon, Profile eine Farbe und ein Bild. Erinnerungen gehen an die Adresse des Kontos. Mit `'mail_transport' => 'file'` schreibt `php bin/console.php notify` sie als Dateien nach `<data>/mail-outbox`, ohne etwas zu verschicken.
 
 Die Umgebungsvariable `SUBSMAN_CONFIG` kann auf eine andere Konfigurationsdatei zeigen. Die Browsertests nutzen das für ihre Wegwerf-Installation.
 
@@ -55,7 +55,7 @@ Die Migration läuft beim Öffnen einer Datenbank. Für ein geplantes Update all
 php bin/console.php migrate
 ```
 
-Migration `accounts/003` ergänzt den Benutzernamen, vorhandene Konten bleiben ohne. Migration `user/002` übernimmt vorhandene Verträge und deren Monatsturnus. Die Zahlungshistorie beginnt für sie am Tag der Migration, damit keine alten Zahlungen als überfällig erscheinen.
+Migration `accounts/003` ergänzt den Benutzernamen, vorhandene Konten bleiben ohne. Die Migrationen `user/003` und `user/004` legen Tabellen für das Aussehen von Profilen und für Icons an. Migration `user/002` übernimmt vorhandene Verträge und deren Monatsturnus. Die Zahlungshistorie beginnt für sie am Tag der Migration, damit keine alten Zahlungen als überfällig erscheinen.
 
 Migrationen gehen nur aufwärts. Für eine Rückkehr zum alten Programmstand die gesicherten Datenbanken wiederherstellen. Veröffentlichte Migrationen nicht ändern, sondern eine neue Datei anlegen.
 
@@ -65,4 +65,4 @@ SubsMan erinnert an Zahlungen, Kündigungsfristen, Verlängerungen, Tarifänderu
 
 ## Lizenz
 
-MIT, siehe [LICENSE](LICENSE).
+MIT, siehe [LICENSE](LICENSE). Lizenzen fremder Bestandteile, auch der Icons, stehen in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).

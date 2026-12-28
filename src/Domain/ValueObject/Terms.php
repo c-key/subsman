@@ -16,7 +16,7 @@ final readonly class Terms
         public ?Billing $billing = null,
         public string $provider = '',
     ) {
-        if (mb_strlen($provider) > 80) { throw new InvalidValue('provider', 'Text zu lang.'); }
+        if (mb_strlen($provider) > Labels::MAX_LENGTH) { throw new InvalidValue('provider', 'Text zu lang.'); }
         if (mb_strlen($tier) > 160) { throw new InvalidValue('tier', 'Text zu lang.'); }
         if (mb_strlen($description) > 4000) { throw new InvalidValue('description', 'Text zu lang.'); }
         if ($decision && $from->isBefore($decision)) { throw new InvalidValue('decision', 'Entscheidungsfrist nach Wirksamkeit.'); }

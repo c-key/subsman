@@ -71,7 +71,9 @@ final class HttpTest extends TestCase
         $terms = $this->api->call('GET', "contracts/$id")['terms'];
         self::assertSame([['2025-01-01', '2025-12-31', 'Alt', 900], ['2026-01-01', null, 'Neu', 1000]],
             array_map(static fn(array $t): array => [$t['from'], $t['until'], $t['provider'], $t['minor']], $terms));
-        self::assertSame('Neu', $this->api->call('GET', 'contracts')['contracts'][0]['provider']);
+        $overview = $this->api->call('GET', 'contracts');
+        self::assertSame('Neu', $overview['contracts'][0]['provider']);
+        self::assertSame(['Alt', 'Neu'], $overview['providers']);
     }
 
     /** @return iterable<string, array{string, mixed}> */

@@ -10,8 +10,9 @@ interface UserRepository
     /** @return list<Account> */
     public function all(): array;
     public function get(string $id): ?Account;
-    /** @return bool false for an unknown email address */
-    public function rename(string $email, string $username): bool;
+    /** @param string|null $hash null keeps the password */
+    public function update(Account $account, ?string $hash = null): void;
+    public function credentials(string $id): ?LoginRecord;
     /** @param string $login email address or username */
     public function findLogin(string $login): ?LoginRecord;
     public function changeHash(string $id, string $hash): void;

@@ -3,7 +3,14 @@ import type {Cycle, Unit} from './api/types';
 
 export type Locale = 'de' | 'en';
 const de = {
-  language: 'Sprache', theme: 'Darstellung', loading: 'Lädt …', login: 'Anmelden', loginName: 'Benutzername oder E-Mail', menu: 'Menü', signedInAs: 'Angemeldet als', password: 'Passwort', logout: 'Abmelden',
+  language: 'Sprache', theme: 'Darstellung', loading: 'Lädt …', login: 'Anmelden', loginName: 'Benutzername oder E-Mail', menu: 'Menü', signedInAs: 'Angemeldet als',
+  myData: 'Meine Daten', signIn: 'Anmeldung und Erinnerungen', changePassword: 'Passwort ändern', repeatPassword: 'Neues Passwort wiederholen', accountSaved: 'Deine Daten sind gespeichert.',
+  usernameHint: '2 bis 40 Zeichen: Buchstaben ohne Umlaute, Ziffern, Punkt, Binde- und Unterstrich. Leer lassen, um nur die E-Mail zu nutzen.',
+  emailHint: 'An diese Adresse gehen auch die Erinnerungen.', passwordHint: 'Mindestens 12 Zeichen. Leer lassen, um es zu behalten. Andere Geräte werden abgemeldet.',
+  currentPasswordHint: 'Zur Bestätigung jeder Änderung.', knownValues: 'Bisherige Einträge: {field}',
+  labels: 'Einträge verwalten', labelsHint: 'Ein neuer Name gilt in allen Verträgen, auch in früheren Zeiträumen. Gibt es ihn schon, werden beide Einträge zusammengeführt.',
+  labelKinds: {provider: 'Anbieter', paymentMethod: 'Zahlungsarten', category: 'Kategorien', profile: 'Profile'}, noLabels: 'Noch keine Einträge.',
+  confirmMerge: '„{to}“ gibt es schon. „{from}“ damit zusammenführen? Das lässt sich nicht rückgängig machen.', preview: 'Vorschau', removeImage: 'Bild entfernen', icon: 'Icon', noIcon: 'Kein Icon', password: 'Passwort', logout: 'Abmelden',
   views: 'Ansichten', contracts: 'Verträge', agenda: 'Termine', statistics: 'Auswertung', create: 'Neuer Vertrag', edit: 'Bearbeiten',
   editTitle: 'Vertrag bearbeiten', exportDb: 'SQLite exportieren', save: 'Speichern', cancel: 'Abbrechen', back: 'Zurück zur Übersicht', reload: 'Neu laden',
   clone: 'Klonen', copySuffix: '(Kopie)', suspend: 'Pausieren', resume: 'Fortsetzen', remove: 'Löschen',
@@ -11,10 +18,11 @@ const de = {
   confirmDiscard: 'Eingaben verwerfen?', confirmReopen: 'Zahlung vom {date} wieder als offen führen?',
   basics: 'Vertrag', terms: 'Konditionen', billing: 'Zahlung', renewalAndNotice: 'Verlängerung und Kündigung', reminder: 'Erinnerung', assignment: 'Einordnung',
   fields: {
+    username: 'Benutzername', email: 'E-Mail', newPassword: 'Neues Passwort', currentPassword: 'Aktuelles Passwort',
     name: 'Name', start: 'Beginn', ends: 'Vertragsende', provider: 'Anbieter', tier: 'Tarif', description: 'Leistung', minor: 'Betrag', currency: 'Währung',
     payment: 'Erster Zahlungstermin', paymentEvery: 'Zahlungsturnus', paymentMethod: 'Zahlungsart', tracking: 'Zahlungen erfassen', trackedFrom: 'Zahlungen erfassen ab',
     renewal: 'Nächste Verlängerung am', renewalEvery: 'Verlängert sich jeweils um', notice: 'Kündigungsfrist', cancelBy: 'Kündigen bis (abweichend)',
-    leadDays: 'Tage vorher', reminders: 'Per E-Mail erinnern', category: 'Kategorie', profile: 'Profil', color: 'Farbe', notes: 'Notiz', link: 'Link',
+    leadDays: 'Tage vorher', reminders: 'Per E-Mail erinnern', category: 'Kategorie', profile: 'Profil', color: 'Farbe', image: 'Bild', notes: 'Notiz', link: 'Link',
     from: 'Gilt ab', decision: 'Entscheidung bis', billingFrom: 'Neuer erster Zahlungstermin', billingEvery: 'Neuer Zahlungsturnus',
     due: 'Fällig am', status: 'Status', paidOn: 'Bezahlt am', coveredUntil: 'Bezahlt bis', note: 'Notiz',
   } as Record<string, string>,
@@ -39,7 +47,14 @@ const de = {
   events: {Zahlung: 'Zahlung', Kündigungsfrist: 'Kündigen bis', Verlängerung: 'Verlängerung', Tarifänderung: 'Neue Konditionen', Entscheidungsfrist: 'Entscheidung bis'} as Record<string, string>,
 };
 const en: typeof de = {
-  language: 'Language', theme: 'Appearance', loading: 'Loading …', login: 'Sign in', loginName: 'Username or email', menu: 'Menu', signedInAs: 'Signed in as', password: 'Password', logout: 'Sign out',
+  language: 'Language', theme: 'Appearance', loading: 'Loading …', login: 'Sign in', loginName: 'Username or email', menu: 'Menu', signedInAs: 'Signed in as',
+  myData: 'My data', signIn: 'Sign-in and reminders', changePassword: 'Change password', repeatPassword: 'Repeat new password', accountSaved: 'Your data has been saved.',
+  usernameHint: '2 to 40 characters: a-z, digits, dot, hyphen and underscore. Leave empty to use the email address only.',
+  emailHint: 'Reminders are sent to this address, too.', passwordHint: 'At least 12 characters. Leave empty to keep it. Other devices are signed out.',
+  currentPasswordHint: 'Confirms every change.', knownValues: 'Previous entries: {field}',
+  labels: 'Manage entries', labelsHint: 'A new name applies to all contracts, including earlier periods. If it already exists, both entries are merged.',
+  labelKinds: {provider: 'Providers', paymentMethod: 'Payment methods', category: 'Categories', profile: 'Profiles'}, noLabels: 'No entries yet.',
+  confirmMerge: '“{to}” already exists. Merge “{from}” into it? This cannot be undone.', preview: 'Preview', removeImage: 'Remove picture', icon: 'Icon', noIcon: 'No icon', password: 'Password', logout: 'Sign out',
   views: 'Views', contracts: 'Contracts', agenda: 'Schedule', statistics: 'Statistics', create: 'New contract', edit: 'Edit',
   editTitle: 'Edit contract', exportDb: 'Export SQLite', save: 'Save', cancel: 'Cancel', back: 'Back to overview', reload: 'Reload',
   clone: 'Clone', copySuffix: '(copy)', suspend: 'Pause', resume: 'Resume', remove: 'Delete',
@@ -47,10 +62,11 @@ const en: typeof de = {
   confirmDiscard: 'Discard your input?', confirmReopen: 'Mark the payment of {date} as open again?',
   basics: 'Contract', terms: 'Terms', billing: 'Payment', renewalAndNotice: 'Renewal and cancellation', reminder: 'Reminder', assignment: 'Organisation',
   fields: {
+    username: 'Username', email: 'Email', newPassword: 'New password', currentPassword: 'Current password',
     name: 'Name', start: 'Start date', ends: 'End date', provider: 'Provider', tier: 'Plan', description: 'Benefits', minor: 'Amount', currency: 'Currency',
     payment: 'First payment date', paymentEvery: 'Billing cycle', paymentMethod: 'Payment method', tracking: 'Payment tracking', trackedFrom: 'Track payments from',
     renewal: 'Next renewal on', renewalEvery: 'Renews for', notice: 'Notice period', cancelBy: 'Cancel by (override)',
-    leadDays: 'Days in advance', reminders: 'Remind by email', category: 'Category', profile: 'Profile', color: 'Colour', notes: 'Notes', link: 'Link',
+    leadDays: 'Days in advance', reminders: 'Remind by email', category: 'Category', profile: 'Profile', color: 'Colour', image: 'Picture', notes: 'Notes', link: 'Link',
     from: 'Effective from', decision: 'Decide by', billingFrom: 'New first payment date', billingEvery: 'New billing cycle',
     due: 'Due on', status: 'Status', paidOn: 'Paid on', coveredUntil: 'Paid until', note: 'Note',
   },

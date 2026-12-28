@@ -1,0 +1,125 @@
+<?php
+declare(strict_types=1);
+
+use PHPUnit\Framework\Attributes\{DataProvider, Group};
+use PHPUnit\Framework\TestCase;
+use SubsMan\Domain\ValueObject\Day;
+use SubsMan\Infrastructure\Sqlite;
+use SubsMan\Presentation\Http\HttpError;
+use SubsMan\Tests\Api;
+
+#[Group('classic')]
+final class LabelTest extends TestCase
+{
+    /** One white pixel. */
+    private const string PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8/5+hHgAHggJ/PchI7wAAAABJRU5ErkJggg==';
+    private Api $api;
+
+    protected function setUp(): void { $this->api = new Api(new Sqlite(':memory:'), new Day('2026-03-01')); }
+
+    private function rename(string $kind, string $from, string $to): void
+    {
+        $this->api->call('PUT', 'labels', ['kind' => $kind, 'from' => $from, 'to' => $to]);
+    }
+
+    private function failure(callable $request): HttpError
+    {
+        try { $request(); } catch (Throwable $cause) { return HttpError::fromException($cause); }
+        self::fail('Anfrage wurde angenommen.');
+    }
+
+    /** @return iterable<array{string}> */
+    public static function contractLabels(): iterable { yield ['category']; yield ['profile']; yield ['paymentMethod']; }
+
+    #[DataProvider('contractLabels')]
+    public function testRenameChangesOnlyMatchingContractsAndFields(string $kind): void
+    {
+        $all = ['category' => 'Tippfeler', 'profile' => 'Tippfeler', 'paymentMethod' => 'Tippfeler'];
+        $id = $this->api->create(['name' => 'A', 'start' => '2026-01-01', 'minor' => 1] + $all);
+        $other = $this->api->create(['name' => 'B', 'start' => '2026-01-01', 'minor' => 1, $kind => 'Andere']);
+        $this->rename($kind, 'Tippfeler', 'Tippfehler');
+        $changed = $this->api->call('GET', "contracts/$id");
+        self::assertEquals([$kind => 'Tippfehler'] + $all, array_intersect_key($changed, $all));
+        self::assertSame(2, $changed['revision']);
+        self::assertSame(['Andere', 1], [$this->api->call('GET', "contracts/$other")[$kind], $this->api->call('GET', "contracts/$other")['revision']]);
+    }
+
+    public function testProviderIsRenamedInAllPeriodsAndMergesWithExistingName(): void
+    {
+        $id = $this->api->create(['name' => 'A', 'start' => '2025-01-01', 'minor' => 1, 'provider' => 'Netz']);
+        $this->api->call('POST', "contracts/$id/terms", ['revision' => 1, 'from' => '2026-01-01', 'minor' => 2, 'provider' => 'Netz AG']);
+        $this->rename('provider', 'Netz', 'Netz AG');
+        self::assertSame(['Netz AG', 'Netz AG'], array_column($this->api->call('GET', "contracts/$id")['terms'], 'provider'));
+        self::assertSame(['Netz AG'], $this->api->call('GET', 'contracts')['providers']);
+        self::assertSame(3, $this->api->call('GET', "contracts/$id")['revision']);
+    }
+
+    public function testFormOpenedBeforeTheRenameCannotRestoreTheOldName(): void
+    {
+        $id = $this->api->create(['name' => 'A', 'start' => '2026-01-01', 'minor' => 1, 'category' => 'Medein']);
+        $this->rename('category', 'Medein', 'Medien');
+        $error = $this->failure(fn() => $this->api->call('PUT', "contracts/$id", ['revision' => 1, 'name' => 'A', 'category' => 'Medein']));
+        self::assertSame('contract.stale', $error->key);
+    }
+
+    public function testInvalidRenamesAreRejected(): void
+    {
+        $this->api->create(['name' => 'A', 'start' => '2026-01-01', 'minor' => 1, 'category' => 'Medien']);
+        self::assertSame('category', $this->failure(fn() => $this->rename('category', 'Medien', ' '))->field);
+        self::assertSame('category', $this->failure(fn() => $this->rename('category', 'Medien', str_repeat('ä', 81)))->field);
+        self::assertSame('from', $this->failure(fn() => $this->rename('category', '', 'Neu'))->field);
+        self::assertSame('kind', $this->failure(fn() => $this->rename('name', 'A', 'B'))->field);
+        self::assertSame('label.missing', $this->failure(fn() => $this->rename('category', 'Unbekannt', 'Neu'))->key);
+    }
+
+    public function testAppearanceFollowsTheProfileAndTheTargetWinsWhenMerging(): void
+    {
+        foreach (['Erika', 'Max'] as $name) { $this->api->create(['name' => $name, 'start' => '2026-01-01', 'minor' => 1, 'profile' => $name]); }
+        $this->api->call('PUT', 'profiles', ['name' => 'Erika', 'color' => '#AA0000', 'image' => self::PNG]);
+        $this->rename('profile', 'Erika', 'Familie');
+        $moved = ['name' => 'Familie', 'color' => '#aa0000', 'image' => self::PNG];
+        self::assertSame([$moved], $this->api->call('GET', 'contracts')['profiles']);
+        $this->api->call('PUT', 'profiles', ['name' => 'Max', 'color' => '#00aa00']);
+        $this->rename('profile', 'Max', 'Familie');
+        self::assertSame([$moved], $this->api->call('GET', 'contracts')['profiles']);
+    }
+
+    public function testIconFollowsTheRenamedEntryOfItsKindAndCanBeRemoved(): void
+    {
+        $this->api->create(['name' => 'A', 'start' => '2026-01-01', 'minor' => 1, 'category' => 'Bank', 'paymentMethod' => 'Bank']);
+        foreach (['category', 'paymentMethod'] as $kind) { $this->api->call('PUT', 'icons', ['kind' => $kind, 'name' => 'Bank', 'icon' => 'bank']); }
+        $this->rename('paymentMethod', 'Bank', 'Lastschrift');
+        $category = ['kind' => 'category', 'name' => 'Bank', 'icon' => 'bank'];
+        self::assertSame([$category, ['kind' => 'paymentMethod', 'name' => 'Lastschrift', 'icon' => 'bank']], $this->api->call('GET', 'contracts')['icons']);
+        $this->api->call('PUT', 'icons', ['kind' => 'paymentMethod', 'name' => 'Lastschrift', 'icon' => '']);
+        self::assertSame([$category], $this->api->call('GET', 'contracts')['icons']);
+    }
+
+    public function testInvalidIconsAreRejected(): void
+    {
+        $valid = ['kind' => 'category', 'name' => 'Medien', 'icon' => 'bank'];
+        foreach ([['icon', '../bank', 'icon'], ['kind', 'provider', 'kind'], ['name', '', 'category']] as [$key, $value, $field]) {
+            self::assertSame($field, $this->failure(fn() => $this->api->call('PUT', 'icons', [$key => $value] + $valid))->field);
+        }
+    }
+
+    /** @return iterable<string, array{string, string}> */
+    public static function invalidAppearance(): iterable
+    {
+        yield 'css in color' => ['color', 'red;}'];
+        yield 'svg with script' => ['image', 'data:image/svg+xml;base64,' . base64_encode('<svg onload="alert(1)"/>')];
+        yield 'remote image' => ['image', 'https://example.org/a.png'];
+        yield 'text as png' => ['image', 'data:image/png;base64,' . base64_encode('no image')];
+        yield 'wrong type' => ['image', str_replace('png', 'jpeg', self::PNG)];
+        yield 'too large' => ['image', 'data:image/png;base64,' . str_repeat('A', 24000)];
+        yield 'no name' => ['profile', ''];
+    }
+
+    #[DataProvider('invalidAppearance')]
+    public function testInvalidAppearanceIsRejected(string $field, string $value): void
+    {
+        $body = [$field === 'profile' ? 'name' : $field => $value] + ['name' => 'Erika', 'color' => '#aa0000', 'image' => ''];
+        self::assertSame($field, $this->failure(fn() => $this->api->call('PUT', 'profiles', $body))->field);
+        self::assertSame([], $this->api->call('GET', 'contracts')['profiles']);
+    }
+}

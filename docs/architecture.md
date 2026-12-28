@@ -28,7 +28,7 @@ Keine Vertragsdaten, Request-Bodies, Kennwörter oder SMTP-Konfiguration loggen.
 
 Schreibzugriffe auf vorhandene Verträge brauchen die gelesene ganzzahlige Revision. Bei einem Konflikt neu laden, nicht blind wiederholen. Revision und Historie werden in einer Transaktion gespeichert.
 
-`ContractViews` liefert Liste, Agenda und Details aus dem Aggregat. Eine eigene SQL-Projektion gäbe es nur mit einer zweiten Kalenderlogik. Eine Datenbank je Konto, kein ORM, kein Event Sourcing. Das Konto kommt immer aus der Sitzung, nie aus einem Vertragsfeld.
+`ContractViews` liefert Liste, Agenda und Details aus dem Aggregat. Eine eigene SQL-Projektion gäbe es nur mit einer zweiten Kalenderlogik. Eine Datenbank je Konto, kein ORM, kein Event Sourcing. Das Konto kommt immer aus der Sitzung, nie aus einem Vertragsfeld. Die Sitzung hängt am Passwort-Hash: Nach einem Passwortwechsel sind andere Geräte abgemeldet. Anmeldungen und Änderungen am Konto teilen sich ein Limit von zwölf Versuchen in zehn Minuten je IP-Adresse.
 
 ## A3: HTTP-Schnittstelle
 
@@ -37,17 +37,24 @@ PSR-7-Nachrichten (Nyholm), ein PSR-15-Handler als `Kernel` und league/route fü
 | Methode und Pfad | Zweck |
 | --- | --- |
 | `POST login`, `POST logout` | Sitzung, 12 Stunden Leerlauf. `login` ist Benutzername oder E-Mail |
-| `GET account` | Name und E-Mail des angemeldeten Kontos |
-| `GET contracts`, `POST contracts` | Liste mit Agenda, Anlage mit ersten Konditionen |
+| `GET account`, `PUT account` | Benutzername und E-Mail des angemeldeten Kontos, ändern mit `currentPassword`, `newPassword` ist leer oder das neue Passwort |
+| `GET contracts`, `POST contracts` | Liste mit Agenda und allen bisherigen Anbietern (`providers`) und dem Aussehen der Einträge (`profiles`, `icons`), Anlage mit ersten Konditionen |
 | `GET`, `PUT`, `DELETE contracts/{id}` | Details, Stammdaten ändern, löschen |
 | `POST contracts/{id}/suspend`, `…/resume` | pausieren, fortsetzen |
 | `POST`, `PUT`, `DELETE contracts/{id}/terms` | Konditionen planen, berichtigen, zurückziehen |
 | `PUT`, `DELETE contracts/{id}/payments` | Zahlung eintragen, wieder öffnen |
+| `PUT labels` | Eintrag umbenennen: `kind` (`provider`, `paymentMethod`, `category`, `profile`), `from`, `to`. Ein vorhandener Zielname führt beide zusammen |
+| `PUT icons` | Icon einer Kategorie oder Zahlungsart: `kind`, `name`, `icon`, leer zum Entfernen |
+| `PUT profiles` | Farbe und Bild eines Profils |
 | `GET export` | SQLite-Datei des Kontos |
 
 Schreibende Anfragen brauchen `Content-Type: application/json`, `X-Vertragsplaner: 1` und ein JSON-Objekt mit höchstens 32 KiB. Beträge stehen als ganze Zahl in der kleinsten Einheit (`minor`), Intervalle als `{"count": 3, "unit": "month"}` mit `day`, `week`, `month` oder `year`. Gegenüber dem früheren Entwicklungsstand ersetzt `paymentEvery` das Feld `paymentMonths`.
 
 Fehler haben die Form `{"error":{"code":"contract.stale"}}`. Bei ungültigen Eingaben nennt `field` das Feld, wenn es bekannt ist. Die Oberfläche übersetzt den Code. Frontend und API zusammen ausliefern.
+
+Anbieter, Zahlungsart, Kategorie und Profil sind Texte am Vertrag, keine eigenen Datensätze. Umbenennen ist deshalb ein SQL-Update in einer Transaktion. Es erhöht die Revision jedes betroffenen Vertrags, damit ein noch offenes Formular den alten Namen nicht zurückschreibt. Profilbilder verkleinert der Browser auf 96 × 96 Pixel. Der Server nimmt nur PNG, JPEG und WebP bis 24.000 Zeichen als Data-URL an und prüft den Inhalt. SVG ist ausgeschlossen, weil es Skripte enthalten kann.
+
+Die Icons sind Fluent Emoji von Microsoft (MIT) und liegen als einzelne Dateien im Repo. Gespeichert ist nur der Dateiname. Neue Icons brauchen eine Datei unter `frontend/src/assets/fluent-emoji` und einen Namen in `frontend/src/lib/icons.ts`, ein Test vergleicht beides. Logos von Zahlungsdiensten fehlen, weil sie Marken sind.
 
 Erwartete Fachfehler sind Exceptions, die `HttpError` in Statuscodes übersetzt. Ein eigener `Result`-Typ nach Hazuri ist zurückgestellt: Alle Aufrufer brechen bei einem Konflikt ab, ein zweiter Rückgabeweg brächte hier nur mehr Code.
 
@@ -59,6 +66,6 @@ Der Schlüssel `Vertrag:Art:Datum:Zusatz` wird erst nach erfolgreichem Versand m
 
 ## A5: Oberfläche
 
-Svelte 5 mit TypeScript, Vite und lokalem Pico CSS, kein CDN. `App.svelte` koordiniert Sitzung und Ansicht. Unter `frontend/src/features/` liegen `auth`, `contracts`, `agenda` und `statistics`, unter `frontend/src/lib/` API-Client, Texte, Beträge und gemeinsame Komponenten. Sprache und Thema speichert der Browser. Anlegen, Bearbeiten und Klonen öffnen dasselbe Formular als modalen Dialog. Die Farben stehen als Variablen am Anfang von `styles/app.css`: Orange für Aktionen im dunklen Thema, Blau im hellen, Grün für bezahlte Zahlungen, Rot zum Löschen.
+Svelte 5 mit TypeScript, Vite und lokalem Pico CSS, kein CDN. `App.svelte` koordiniert Sitzung und Ansicht. Unter `frontend/src/features/` liegen `account`, `auth`, `labels`, `contracts`, `agenda` und `statistics`, unter `frontend/src/lib/` API-Client, Texte, Beträge und gemeinsame Komponenten. Sprache und Thema speichert der Browser. Anlegen, Bearbeiten und Klonen öffnen dasselbe Formular als modalen Dialog. Die Farben stehen als Variablen am Anfang von `styles/app.css`: Orange für Aktionen im dunklen Thema, Blau im hellen, Grün für bezahlte Zahlungen, Rot zum Löschen.
 
 Der Build schreibt eine Content Security Policy ohne Inline-Skripte in die Seite. `frame-ancestors` wirkt nur als Header, deshalb steht es in `public/.htaccess`.

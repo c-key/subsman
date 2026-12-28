@@ -22,7 +22,7 @@ Beide Teststile gehören zur Entwicklung. Die zu prüfende Aussage entscheidet �
 | `frontend/src/**/*.test.ts` | Beträge, Filter, Sortierung, Summen, Gruppen der Agenda, Umwandlung der Formulare |
 | `frontend/e2e/` | Abläufe im Browser gegen eine Wegwerf-Installation unter `build/e2e` |
 
-Die Browsertests decken ab: Anlage bis Löschen mit Konditionshistorie, Zahlungen, Trennung zweier Konten mit fremder Vertrags-ID und Export, veraltete Revision, Dialog mit angefangenen Eingaben, Kontomenü, Sprache, Thema, 360 Pixel Breite, zweimaliges `notify` mit Datei-Adapter und Verstöße gegen die Content Security Policy.
+Die Browsertests decken ab: Anlage bis Löschen mit Konditionshistorie, Zahlungen, Trennung zweier Konten mit fremder Vertrags-ID und Export, veraltete Revision, Dialog mit angefangenen Eingaben, Auswahl bisheriger Einträge, Umbenennen und Zusammenführen, Icons, Farbe und Bild je Profil, Kontomenü, geänderte Kontodaten mit Abmeldung anderer Geräte, Sprache, Thema, 360 Pixel Breite, zweimaliges `notify` mit Datei-Adapter und Verstöße gegen die Content Security Policy.
 
 Nicht automatisch geprüft: SMTP-Zustellung, Apache mit `.htaccess`, Cron und HTTPS auf dem Zielhosting. Die Schritte dafür stehen in der [Abnahme](v1.md#stand-der-freigabe).
 

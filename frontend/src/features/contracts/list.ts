@@ -1,4 +1,5 @@
 import type {Card} from '../../lib/api/types';
+import {compareNames} from '../../lib/sort';
 
 export const groupings = ['category', 'profile', 'paymentMethod', 'provider'] as const;
 export type Grouping = typeof groupings[number];
@@ -11,7 +12,7 @@ export const unassigned = '\n';
 export const noFilters = (): Filters => ({search: '', state: 'current', category: '', profile: '', paymentMethod: '', provider: ''});
 
 export function labelsOf(cards: Card[], key: Grouping): string[] {
-  return [...new Set(cards.map(c => c[key]).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+  return [...new Set(cards.map(c => c[key]).filter(Boolean))].sort(compareNames);
 }
 
 function matchesState(card: Card, state: string): boolean {
@@ -35,11 +36,11 @@ export function sortCards(cards: Card[], by: Sorting, descending: boolean): Card
   const value = (c: Card): string | number | null => by === 'price' ? c.yearlyMinor : c[by] || null;
   return cards.toSorted((a, b) => {
     const [x, y] = [value(a), value(b)];
-    if (x === null || y === null) return x === y ? a.name.localeCompare(b.name) : x === null ? 1 : -1;
+    if (x === null || y === null) return x === y ? compareNames(a.name, b.name) : x === null ? 1 : -1;
     const currency = by === 'price' ? (a.currency ?? '').localeCompare(b.currency ?? '') : 0;
     if (currency) return currency;
-    const order = typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y));
-    return (descending ? -order : order) || a.name.localeCompare(b.name);
+    const order = typeof x === 'number' && typeof y === 'number' ? x - y : compareNames(String(x), String(y));
+    return (descending ? -order : order) || compareNames(a.name, b.name);
   });
 }
 
