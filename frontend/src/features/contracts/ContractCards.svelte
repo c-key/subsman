@@ -12,7 +12,7 @@
 </script>
 <ul class="cards">
   {#each cards as card (card.id)}
-    <li class={['tinted', {muted: card.state !== 'active'}]} style:--tint={card.color}>
+    <li class={['tinted', {resting: card.state === 'suspended', muted: card.state === 'upcoming' || card.state === 'ended'}]} style:--tint={card.color}>
       <div class="heading">
         <h3><button class="text cover" type="button" disabled={busy} onclick={() => onOpen(card.id)}>{card.name}</button></h3>
         <strong>{card.minor !== null && card.currency ? formatPrice(card.minor, card.currency, $locale) : '–'}</strong>

@@ -30,6 +30,13 @@ h1, h2, h3, h4 { margin-bottom: .5rem; }
 .panel.login { max-width: 26rem; margin: 2rem auto; }
 .inset { border: 1px solid var(--pico-muted-border-color); border-radius: var(--pico-border-radius); padding: 1rem; margin-block: .75rem 1rem; }
 .tinted { border-inline-start: .4rem solid var(--tint); background: color-mix(in srgb, var(--tint) 16%, var(--pico-card-background-color)); }
+/* Paused contracts: grey instead of the contract's colour, weaker but readable text. */
+.resting { --rest: light-dark(#e3e6eb, #272d37); --link: light-dark(#3f6480, #c9a582); color: light-dark(#535a66, #a9b2bf); }
+.cards .resting { background: repeating-linear-gradient(-45deg, var(--rest) 0 .5rem, light-dark(#eef0f3, #1f242d) .5rem 1rem); border: 1px dashed light-dark(#8b94a3, #66707f); border-inline-start: .4rem solid; box-shadow: none; }
+.cards .resting, .contracts tbody .resting { border-inline-start-color: color-mix(in srgb, var(--tint) 45%, var(--rest)); }
+.resting :is(td, strong, small, h3), .resting td::before { color: inherit; }
+.resting button.text:not(.cover) { color: var(--link); }
+.resting :is(.icon, .badge img) { opacity: .7; }
 form > fieldset > legend { font-weight: 600; margin-bottom: .5rem; }
 form > fieldset { margin-bottom: 1.25rem; }
 .name-row { display: grid; grid-template-columns: 1fr 5rem; gap: 1rem; }
@@ -72,7 +79,11 @@ form > fieldset { margin-bottom: 1.25rem; }
 .wide { overflow-x: auto; }
 .contracts { font-size: .9rem; }
 .contracts :is(th, td) { background: transparent; padding: .5rem; white-space: normal; }
-.contracts tbody td { border-bottom-color: var(--pico-background-color); border-bottom-width: 3px; }
+.contracts tbody tr { border-inline-start: .4rem solid var(--tint); background: var(--pico-card-background-color); }
+.contracts tbody tr:nth-child(even) { background: color-mix(in srgb, var(--pico-primary) 11%, var(--pico-card-background-color)); }
+.contracts tbody .resting { background: var(--rest); }
+.contracts tbody .resting:nth-child(even) { --rest: light-dark(#d5dae1, #323946); background: var(--rest); }
+.contracts tbody td { border-bottom: 0; }
 .contracts th > .text { margin-inline-end: .25rem; font-weight: 600; }
 .contracts .positive { width: auto; margin: 0; padding: .15rem .6rem; white-space: nowrap; }
 .paused { display: inline-flex; vertical-align: middle; padding: .2rem; border-radius: var(--pico-border-radius); }
@@ -190,6 +201,7 @@ h2:focus { outline: none; }
   .tabs > :last-child { flex-basis: 100%; }
   .stacked thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .stacked tr { display: block; border-bottom: 1px solid var(--pico-muted-border-color); padding-block: .5rem; }
+  .stacked.contracts tr { padding-inline: .75rem; }
   .stacked td { display: grid; grid-template-columns: 7rem 1fr; border: 0; padding: .15rem 0; }
   .stacked td > * { grid-column: 2; justify-self: start; }
   .stacked td::before { content: attr(data-label); color: var(--pico-muted-color); font-size: .85rem; font-weight: 400; }

@@ -33,7 +33,7 @@
     </tr></thead>
     <tbody>
       {#each cards as card (card.id)}
-        <tr class="tinted" style:--tint={card.color}>
+        <tr class={{resting: card.state === 'suspended'}} style:--tint={card.color}>
           <td data-label={$text.fields.name}>
             <span><button class="text" type="button" disabled={busy} onclick={() => onOpen(card.id)}>{card.name}</button><StateMark state={card.state} /></span>
             {#if planOf(card)}<small>{planOf(card)}</small>{/if}</td>
