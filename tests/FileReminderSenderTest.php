@@ -33,4 +33,13 @@ final class FileReminderSenderTest extends TestCase
         $this->expectException(RuntimeException::class);
         ReminderSenderFactory::create(['mail_transport'=>'pigeon'], '');
     }
+
+    /** The port is closed: a connection attempt would fail with a different error. */
+    public function testSmtpWithoutEncryptionIsRefusedBeforeConnecting(): void
+    {
+        $day = new Day('2026-12-24');
+        $sender = new SmtpReminderSender(['host' => '127.0.0.1', 'port' => 1, 'username' => 'test', 'password' => 'test', 'from' => 'test@example.org', 'security' => '']);
+        $this->expectExceptionObject(new RuntimeException('SMTP-TLS fehlt.'));
+        $sender->send('test@example.org', new Reminder('k', 'A', 'Zahlung', $day, $day));
+    }
 }

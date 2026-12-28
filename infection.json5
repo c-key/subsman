@@ -2,6 +2,8 @@
     // Dates, renewals and revision checks: a wrong comparison here goes unnoticed in the interface.
     "source": {"directories": ["src/Domain", "src/Application"]},
     "mutators": {"@default": true},
+    // Tests in processes of their own are slow and would be counted as timeouts.
+    "testFrameworkOptions": "--exclude-group=process",
     "logs": {"text": "build/infection.txt", "summary": "build/infection-summary.txt"},
     "tmpDir": "build/infection"
 }
