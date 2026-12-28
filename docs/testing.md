@@ -18,11 +18,14 @@ Beide Teststile gehören zur Entwicklung. Die zu prüfende Aussage entscheidet �
 
 | Ort | Inhalt |
 | --- | --- |
-| `tests/` | Kalender, Konditionen, Zahlungen, Migrationen, Konten, Versand und die HTTP-Schnittstelle über den `Kernel` |
+| `tests/` | Kalender, Konditionen, Zahlungen, Grenzwerte, Migrationen, Konten, Versand und die HTTP-Schnittstelle über den `Kernel` |
 | `frontend/src/**/*.test.ts` | Beträge, Filter, Sortierung, Summen, Reihen und Zeiträume der Diagramme, Budgetnutzung, Gruppen der Agenda, Wochen des Monatskalenders, Umwandlung der Formulare, Icons, Variablen und Kontraste der Designs |
-| `frontend/e2e/` | Abläufe im Browser gegen eine Wegwerf-Installation unter `build/e2e` |
+| `frontend/e2e/` | Abläufe im Browser gegen eine Wegwerf-Installation unter `build/e2e`, der Design-Editor gegen den Entwicklungsserver |
+| `frontend/designer/*.test.ts` | Lesen, Schreiben und Speichern von Designs, Prüfung der SVG-Dateien |
 
 Die Browsertests decken ab: Anlage bis Löschen mit Konditionshistorie, Zahlungen, Trennung zweier Konten mit fremder Vertrags-ID und Export, veraltete Revision, Suche nach Betrag und Einträgen, Filter mit mehreren Werten, Dialog mit angefangenen Eingaben, Auswahl bisheriger Einträge, Umbenennen, Zusammenführen, Anlegen und Löschen, Tabellenansicht und Design je Konto, pausierte Verträge, Preisleiste, Diagramme mit Einzelheiten und Zeitraum, Budgets, Umschalten zwischen Terminliste und Monatskalender, Kalenderabo ohne Sitzung samt Erneuern und Beenden, Icons, Farbe und Bild je Profil, Kontomenü, geänderte Kontodaten mit Abmeldung anderer Geräte, Sprache, Thema, 360 Pixel Breite, zweimaliges `notify` mit Datei-Adapter und Verstöße gegen die Content Security Policy.
+
+PHPUnit scheitert auch bei Warnungen und Hinweisen von PHP. Beim letzten Mutationslauf blieben Änderungen übrig, die nur Meldungstexte, ungenutzte Standardwerte oder gleichwertigen Code betreffen.
 
 Nicht automatisch geprüft: SMTP-Zustellung, das Abo in einem echten Kalenderprogramm, Apache mit `.htaccess`, Cron und HTTPS auf dem Zielhosting. Die Schritte dafür stehen in der [Abnahme](v1.md#stand-der-freigabe).
 

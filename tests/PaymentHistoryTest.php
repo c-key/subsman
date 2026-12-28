@@ -75,6 +75,7 @@ final class PaymentHistoryTest extends TestCase
         $path = $this->create(['trackedFrom'=>'2026-01-01', 'tracking'=>'auto']);
         $automatic = ['2026-03-01', '2026-02-01', '2026-01-01'];
         self::assertSame($automatic, $this->due($path, 'payments'));
+        self::assertSame([true, true, true], array_column($this->api->call('GET', $path)['payments'], 'automatic'));
         self::assertSame([], $this->due($path));
         $this->api->call('PUT', $path, ['revision'=>1, 'tracking'=>'manual', 'payment'=>'2026-01-15'] + self::MONTHLY);
         self::assertSame($automatic, $this->due($path, 'payments'));

@@ -76,6 +76,10 @@ final class LabelTest extends TestCase
         self::assertSame('category', $this->failure(fn() => $this->rename('category', 'Medien', str_repeat('ä', 81)))->field);
         self::assertSame('from', $this->failure(fn() => $this->rename('category', '', 'Neu'))->field);
         self::assertSame('kind', $this->failure(fn() => $this->rename('name', 'A', 'B'))->field);
+        $longest = str_repeat('ä', 80);
+        $this->rename('category', 'Medien', $longest);
+        $this->rename('category', $longest, $longest);
+        self::assertSame($longest, $this->api->call('GET', 'contracts')['contracts'][0]['category']);
         self::assertSame('label.missing', $this->failure(fn() => $this->rename('category', 'Unbekannt', 'Neu'))->key);
     }
 
