@@ -16,6 +16,7 @@
 *.log
 
 # Dependencies, generated assets, and caches
+/build/
 /vendor/
 **/node_modules/
 /public/assets/

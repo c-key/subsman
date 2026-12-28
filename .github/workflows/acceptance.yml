@@ -1,0 +1,31 @@
+name: Acceptance
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  php:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          extensions: mbstring, pdo_sqlite
+          coverage: xdebug
+          tools: composer:v2
+      - run: composer validate && composer install --no-interaction --prefer-dist --no-plugins --no-scripts
+      - run: XDEBUG_MODE=coverage composer test:coverage
+      - uses: actions/upload-artifact@v4
+        with:
+          name: php-coverage
+          path: build/coverage/
+          if-no-files-found: error
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm --prefix frontend install
+      - run: npm --prefix frontend run verify

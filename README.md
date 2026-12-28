@@ -2,9 +2,11 @@
 
 Selbst gehosteter Vertragsplaner für getrennte Konten: Zahlungen, Kündigungsfristen, Verlängerungen sowie angekündigte Preis- und Tarifänderungen. **Entwicklungsstand, noch keine getestete V1.**
 
+[V1-Plan und Abnahme](docs/v1.md) · [Architektur und Entscheidungen](docs/architecture.md) · [Entwicklung und Hazuri-Abgleich](docs/development.md) · [Teststrategie](docs/testing.md)
+
 ## Lokal ausprobieren
 
-Voraussetzungen: PHP 8.4 oder neuer (PHP 8.x, mit PDO_SQLite und für die Anmeldung SQLite ≥ 3.35), Composer, Node.js ≥ 22.12 zum Bauen des Frontends und optional ein SMTP-Konto für den Versandtest.
+Voraussetzungen: PHP 8.5.x oder 8.6.x (mit mbstring, PDO_SQLite und für die Anmeldung SQLite ≥ 3.35), Composer, Node.js ≥ 22.12 zum Bauen des Frontends und optional ein SMTP-Konto für den Versandtest.
 
 ```sh
 composer install
