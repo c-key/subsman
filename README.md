@@ -34,7 +34,9 @@ Die Umgebungsvariable `SUBSMAN_CONFIG` kann auf eine andere Konfigurationsdatei 
 - **Konditionen:** Jede Zeile zeigt, von wann bis wann welcher Anbieter, Tarif und Preis galt. Künftige Änderungen lassen sich planen und bis zum Tag vor ihrer Wirksamkeit zurückziehen.
 - **Zahlungen:** Fällige Zahlungen bestätigt man einzeln oder lässt sie automatisch als bezahlt annehmen. Zu jeder Zahlung gehören Betrag und bezahlter Zeitraum.
 - **Fristen:** Aus Verlängerungstermin, Verlängerungsdauer und Kündigungsfrist berechnet SubsMan den letzten Kündigungstag. Ein eingetragenes Datum hat für die nächste Verlängerung Vorrang. Maßgeblich ist der Vertrag, die Berechnung ist keine Rechtsberatung.
-- **Auswertung:** Kosten je Währung nach Kategorie, Profil, Zahlungsart oder Anbieter. Währungen werden nicht umgerechnet. Ein Jahr zählt 365 Tage, Monatswerte sind ein Zwölftel davon.
+- **Auswertung:** Anteile je Währung nach Kategorie, Profil, Zahlungsart oder Anbieter, Zahlungen je Monat für die letzten und nächsten zwölf Monate, Verlauf der laufenden Kosten und teuerste Verträge. Währungen werden nicht umgerechnet. Ein Jahr zählt 365 Tage, Monatswerte sind ein Zwölftel davon.
+- **Budgets:** Unter „Auswertung“ legt man Monatsbeträge für alle Verträge oder einzelne Kategorien fest, je Währung getrennt. Verglichen werden die laufenden Kosten pro Monat, eine Jahreszahlung zählt mit einem Zwölftel.
+- **Kalender:** Unter „Termine“ lässt sich eine iCal-Datei herunterladen oder eine Abo-Adresse erstellen. Wer die Adresse kennt, sieht Vertragsnamen und Termine, aber keine Beträge. Ein Kalenderdienst im Internet erhält diese Daten ebenfalls. Der Kalenderdienst muss die Installation erreichen können. Eine neue Adresse macht die alte ungültig, „Abo beenden“ schaltet sie ab. Ein neues Passwort ändert daran nichts.
 
 ## PHP-Webhosting
 
@@ -55,7 +57,7 @@ Die Migration läuft beim Öffnen einer Datenbank. Für ein geplantes Update all
 php bin/console.php migrate
 ```
 
-Migration `accounts/003` ergänzt den Benutzernamen, vorhandene Konten bleiben ohne. Die Migrationen `user/003` und `user/004` legen Tabellen für das Aussehen von Profilen und für Icons an, `user/005` die Liste der Einträge und die Listenansicht. Migration `user/002` übernimmt vorhandene Verträge und deren Monatsturnus. Die Zahlungshistorie beginnt für sie am Tag der Migration, damit keine alten Zahlungen als überfällig erscheinen.
+Migration `accounts/003` ergänzt den Benutzernamen, vorhandene Konten bleiben ohne. Die Migrationen `user/003` und `user/004` legen Tabellen für das Aussehen von Profilen und für Icons an, `user/005` die Liste der Einträge und die Listenansicht, `user/006` die Budgets. `accounts/004` ergänzt den Schlüssel für das Kalenderabo. Migration `user/002` übernimmt vorhandene Verträge und deren Monatsturnus. Die Zahlungshistorie beginnt für sie am Tag der Migration, damit keine alten Zahlungen als überfällig erscheinen.
 
 Migrationen gehen nur aufwärts. Für eine Rückkehr zum alten Programmstand die gesicherten Datenbanken wiederherstellen. Veröffentlichte Migrationen nicht ändern, sondern eine neue Datei anlegen.
 

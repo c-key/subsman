@@ -11,7 +11,7 @@ use SubsMan\Application\Contract\PaymentLedger;
 use SubsMan\Application\Contract\UpdateContract\{UpdateContractCommand, UpdateContractHandler};
 use SubsMan\Application\Contract\WithdrawTermsChange\{WithdrawTermsChangeCommand, WithdrawTermsChangeHandler};
 use SubsMan\Application\Exception\NotFound;
-use SubsMan\Application\Port\{ContractRepository, LabelRepository, PaymentRepository, PreferenceRepository};
+use SubsMan\Application\Port\{BudgetRepository, ContractRepository, LabelRepository, PaymentRepository, PreferenceRepository};
 use SubsMan\Application\Query\ContractViews;
 use SubsMan\Domain\ValueObject\Day;
 
@@ -22,6 +22,7 @@ final readonly class ContractController
         private PaymentRepository $payments,
         private LabelRepository $labels,
         private PreferenceRepository $preferences,
+        private BudgetRepository $budgets,
         private ContractViews $views,
         private Day $today,
     ) {}
@@ -32,6 +33,7 @@ final readonly class ContractController
             'today' => $this->today->value,
             'contracts' => $this->views->overview($this->today),
             'layout' => $this->preferences->layout(),
+            'budgets' => BudgetController::output($this->budgets),
             'labels' => $this->labels->all(),
             'profiles' => $this->labels->profiles(),
             'icons' => $this->labels->icons(),

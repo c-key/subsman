@@ -1,0 +1,64 @@
+import type {Budget, Card, Costs} from '../../lib/api/types';
+import {totals, type Grouping} from '../contracts/list';
+
+/** Months before and after the current one that the server delivers. */
+export const reach = 11;
+/** Series with their own colour, all further ones share the last. */
+export const colors = 7;
+export type Series = {labels: string[]; color: number; rest: boolean};
+export type Part = {color: number; minor: number};
+export type Column = {month: string; minor: number; parts: Part[]};
+
+/** Months as "2026-12", relative to the month of `today`. */
+export function months(today: string, first: number, last: number): string[] {
+  const [year, month] = today.split('-').map(Number);
+  return Array.from({length: last - first + 1}, (_, i) => new Date(Date.UTC(year, month - 1 + first + i, 1)).toISOString().slice(0, 7));
+}
+
+/** Labels of a grouping by cost. The order also covers contracts that only appear in payments. */
+export function series(cards: Card[], costs: Costs | null, currency: string, by: Grouping): Series[] {
+  const sums = new Map<string, number>();
+  const add = (label: string, minor: number) => sums.set(label, (sums.get(label) ?? 0) + minor);
+  const labels = new Map(cards.map(c => [c.id, c[by]]));
+  for (const card of cards) if (card.currency === currency && card.yearlyMinor !== null) add(card[by], card.yearlyMinor);
+  const recurring = new Set(sums.keys());
+  for (const {id, currency: paidIn, minor} of costs?.payments ?? []) {
+    const label = labels.get(id) ?? '';
+    if (paidIn === currency && !recurring.has(label)) add(label, minor);
+  }
+  const ordered = [...sums].sort(([a, x], [b, y]) => Number(recurring.has(b)) - Number(recurring.has(a)) || y - x).map(([label]) => label);
+  const own = ordered.length > colors + 1 ? ordered.slice(0, colors) : ordered;
+  const others = ordered.slice(own.length);
+  return [...own.map((label, color) => ({labels: [label], color, rest: false})), ...(others.length ? [{labels: others, color: colors, rest: true}] : [])];
+}
+
+export function columns(range: string[], cards: Card[], costs: Costs, currency: string, by: Grouping, groups: Series[]): Column[] {
+  const labels = new Map(cards.map(c => [c.id, c[by]]));
+  return range.map(month => {
+    const paid = costs.payments.filter(p => p.month === month && p.currency === currency);
+    const parts = groups.map(({labels: names, color}) => ({color, minor: paid.filter(p => names.includes(labels.get(p.id) ?? '')).reduce((sum, p) => sum + p.minor, 0)}));
+    return {month, minor: paid.reduce((sum, p) => sum + p.minor, 0), parts: parts.filter(p => p.minor)};
+  });
+}
+
+/** Recurring cost per month for every month of the range, 0 where nothing runs. */
+export function monthlyTrend(range: string[], costs: Costs, currency: string): number[] {
+  return range.map(month => Math.round((costs.trend.find(t => t.month === month && t.currency === currency)?.yearlyMinor ?? 0) / 12));
+}
+
+/** Smallest of 1, 2, 2.5, 5 or 10 times a power of ten that is not below the value. */
+export function axisMax(value: number): number {
+  if (value <= 0) return 1;
+  const power = 10 ** Math.floor(Math.log10(value));
+  return (([1, 2, 2.5, 5].find(step => step * power >= value)) ?? 10) * power;
+}
+
+export type Usage = Budget & {used: number; percent: number};
+/** Compares each budget with the recurring cost per month at today's prices. */
+export function usage(budgets: Budget[], cards: Card[]): Usage[] {
+  return budgets.map(budget => {
+    const relevant = cards.filter(c => c.currency === budget.currency && (!budget.category || c.category === budget.category));
+    const used = Math.round((totals(relevant)[0]?.yearly ?? 0) / 12);
+    return {...budget, used, percent: used * 100 / budget.minor};
+  });
+}

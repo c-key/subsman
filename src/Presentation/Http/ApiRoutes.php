@@ -3,8 +3,9 @@ declare(strict_types=1);
 namespace SubsMan\Presentation\Http;
 
 use League\Route\Router;
-use SubsMan\Application\Port\{ContractRepository, LabelRepository, PaymentRepository, PreferenceRepository};
-use SubsMan\Application\Query\ContractViews;
+use Psr\Http\Message\ResponseInterface;
+use SubsMan\Application\Port\{BudgetRepository, ContractRepository, LabelRepository, PaymentRepository, PreferenceRepository};
+use SubsMan\Application\Query\{ContractViews, CostViews};
 use SubsMan\Domain\ValueObject\Day;
 
 /** Routes for the data of one signed-in account. */
@@ -17,13 +18,16 @@ final class ApiRoutes
         PaymentRepository $payments,
         LabelRepository $labels,
         PreferenceRepository $preferences,
+        BudgetRepository $budgets,
         ContractViews $views,
+        CostViews $costs,
         Day $today,
     ): Router
     {
-        $contract = new ContractController($contracts, $payments, $labels, $preferences, $views, $today);
+        $contract = new ContractController($contracts, $payments, $labels, $preferences, $budgets, $views, $today);
         $payment = new PaymentController($contracts, $payments, $today);
         $label = new LabelController($labels);
+        $budget = new BudgetController($budgets);
         $router = new Router();
         $router->map('GET', '/contracts', $contract->index(...));
         $router->map('POST', '/contracts', $contract->create(...));
@@ -42,6 +46,9 @@ final class ApiRoutes
         $router->map('PUT', '/icons', $label->saveIcon(...));
         $router->map('PUT', '/profiles', $label->saveProfile(...));
         $router->map('PUT', '/preferences', (new PreferenceController($preferences))->save(...));
+        $router->map('PUT', '/budgets', $budget->save(...));
+        $router->map('DELETE', '/budgets', $budget->remove(...));
+        $router->map('GET', '/statistics', static fn(): ResponseInterface => JsonResponse::of(['payments' => $costs->payments($today), 'trend' => $costs->trend($today)]));
         return $router;
     }
 }

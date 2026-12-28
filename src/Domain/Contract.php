@@ -129,7 +129,7 @@ final class Contract
     /** Recurring cost per year in minor units; null while nothing recurring is charged. */
     public function yearlyMinor(Day $today): ?int
     {
-        if ($this->suspendedOn) { return null; }
+        if ($this->suspendedOn && !$today->isBefore($this->suspendedOn)) { return null; }
         $period = $this->periodOn($today);
         $cycle = $period?->billing?->cycle;
         return $period && $cycle ? (int)round((float)$period->terms->price->minor * $cycle->timesPerYear()) : null;

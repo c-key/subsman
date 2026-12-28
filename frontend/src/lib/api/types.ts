@@ -1,5 +1,6 @@
 export type Credentials = {login: string; password: string};
 export type Account = {username: string; email: string};
+export type SignedIn = Account & {calendar: boolean};
 export type AccountChange = Account & {newPassword: string; currentPassword: string};
 export type Unit = 'day' | 'week' | 'month' | 'year';
 export type Cycle = {count: number; unit: Unit};
@@ -40,5 +41,12 @@ export interface EntryIcon {kind: 'category' | 'paymentMethod'; name: string; ic
 export interface AgendaEvent {id: string; key: string; name: string; kind: string; date: string}
 /** Managed entry, `contracts` counts the contracts using it in any period. */
 export interface Entry {kind: 'provider' | 'category' | 'paymentMethod' | 'profile'; name: string; contracts: number}
+/** Monthly limit, an empty category means all contracts. */
+export interface Budget {category: string; currency: string; minor: number}
+/** Payments per contract and month, and recurring cost per year at the end of each month. */
+export interface Costs {
+  payments: {id: string; month: string; currency: string; minor: number}[];
+  trend: {month: string; currency: string; yearlyMinor: number}[];
+}
 export type Layout = 'cards' | 'table';
-export interface Overview {today: string; layout: Layout; contracts: Card[]; labels: Entry[]; profiles: Profile[]; icons: EntryIcon[]; upcoming: AgendaEvent[]}
+export interface Overview {today: string; layout: Layout; contracts: Card[]; budgets: Budget[]; labels: Entry[]; profiles: Profile[]; icons: EntryIcon[]; upcoming: AgendaEvent[]}

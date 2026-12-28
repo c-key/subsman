@@ -30,7 +30,7 @@ final readonly class SqliteLabelRepository implements LabelRepository
     {
         return $this->sql->transaction(function () use ($label): bool {
             if (!$this->replace($label->kind, $label->name, '')) { return false; }
-            $this->dropAppearance($label->kind, $label->name);
+            $this->dropBelongings($label->kind, $label->name);
             return true;
         });
     }
@@ -41,7 +41,7 @@ final readonly class SqliteLabelRepository implements LabelRepository
         return $this->sql->transaction(function () use ($kind, $from, $to): bool {
             if (!$this->replace($kind, $from, $to)) { return false; }
             $this->sql->execute('labels/add', [$kind->value, $to]);
-            $this->moveAppearance($kind, ['from' => $from, 'to' => $to]);
+            $this->moveBelongings($kind, ['from' => $from, 'to' => $to]);
             return true;
         });
     }
@@ -61,18 +61,20 @@ final readonly class SqliteLabelRepository implements LabelRepository
     }
 
     /**
-     * When both entries have an appearance, the target keeps its own.
+     * When both entries have an appearance or a budget, the target keeps its own.
      * @param array{from: string, to: string} $names
      */
-    private function moveAppearance(LabelKind $kind, array $names): void
+    private function moveBelongings(LabelKind $kind, array $names): void
     {
+        if ($kind === LabelKind::Category) { $this->sql->execute('budgets/move', $names); }
         if ($kind === LabelKind::Profile) { $this->sql->execute('labels/move-profile', $names); }
         else { $this->sql->execute('labels/move-icon', ['kind' => $kind->value] + $names); }
-        $this->dropAppearance($kind, $names['from']);
+        $this->dropBelongings($kind, $names['from']);
     }
 
-    private function dropAppearance(LabelKind $kind, string $name): void
+    private function dropBelongings(LabelKind $kind, string $name): void
     {
+        if ($kind === LabelKind::Category) { $this->sql->execute('budgets/drop-category', [$name]); }
         if ($kind === LabelKind::Profile) { $this->sql->execute('labels/drop-profile', [$name]); }
         else { $this->sql->execute('labels/drop-icon', [$kind->value, $name]); }
     }

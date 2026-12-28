@@ -11,8 +11,8 @@ final class SqliteMigrationTest extends TestCase
     public function testFreshUserDatabaseIsMigrated(): void
     {
         $store = new Sqlite(':memory:');
-        self::assertSame(5, (int) $store->db->query('PRAGMA user_version')->fetchColumn());
-        self::assertSame(['contracts', 'deliveries', 'icons', 'labels', 'payments', 'preferences', 'profiles', 'terms'], $store->db->query("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name")->fetchAll(PDO::FETCH_COLUMN));
+        self::assertSame(6, (int) $store->db->query('PRAGMA user_version')->fetchColumn());
+        self::assertSame(['budgets', 'contracts', 'deliveries', 'icons', 'labels', 'payments', 'preferences', 'profiles', 'terms'], $store->db->query("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name")->fetchAll(PDO::FETCH_COLUMN));
     }
 
     public function testExistingAccountsAndLoginLimitsSurviveUpgradeAndRerun(): void
@@ -25,7 +25,7 @@ final class SqliteMigrationTest extends TestCase
         $migrator = new SqliteMigrator(__DIR__ . '/../sql/migrations/accounts');
         $migrator->migrate($db);
         $migrator->migrate($db);
-        self::assertSame(3, (int) $db->query('PRAGMA user_version')->fetchColumn());
+        self::assertSame(4, (int) $db->query('PRAGMA user_version')->fetchColumn());
         self::assertSame('test@example.org', $db->query('SELECT email FROM accounts')->fetchColumn());
         self::assertSame(3, (int) $db->query('SELECT attempts FROM login_attempts')->fetchColumn());
         self::assertSame('login_attempts_expiry', $db->query("SELECT name FROM sqlite_master WHERE name='login_attempts_expiry'")->fetchColumn());

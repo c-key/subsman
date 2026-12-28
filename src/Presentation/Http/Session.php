@@ -15,8 +15,7 @@ final readonly class Session
     /** @param array<array-key, mixed> $server */
     public function start(array $server): void
     {
-        $secure = !in_array($server['HTTPS'] ?? '', ['', 'off', '0'], true);
-        if (!$secure && !$this->allowLocalHttp) { throw new HttpError(400, 'request.https'); }
+        $secure = $this->requireHttps($server);
         ini_set('session.use_strict_mode', '1');
         ini_set('session.use_only_cookies', '1');
         ini_set('session.gc_maxlifetime', (string)self::IDLE_SECONDS);
@@ -26,6 +25,17 @@ final readonly class Session
             'path' => rtrim(str_replace('\\', '/', dirname((string)$server['SCRIPT_NAME'])), '/') . '/',
         ]);
         if (!session_start()) { throw new \RuntimeException('Session nicht verfügbar.'); }
+    }
+
+    /**
+     * @param array<array-key, mixed> $server
+     * @return bool false for permitted local HTTP
+     */
+    public function requireHttps(array $server): bool
+    {
+        $secure = !in_array($server['HTTPS'] ?? '', ['', 'off', '0'], true);
+        if (!$secure && !$this->allowLocalHttp) { throw new HttpError(400, 'request.https'); }
+        return $secure;
     }
 
     /** @param array<array-key, mixed> $data */

@@ -2,13 +2,14 @@
   import {onMount} from 'svelte';
   import {errorMessage} from './src/lib/api/errors';
   import {api} from './src/lib/api/client.js';
-  import type {Account, AccountChange, Card, Contract, Credentials, EntryIcon, Layout, OpenPayment, Overview, Payment, Profile, Terms} from './src/lib/api/types';
+  import type {AccountChange, Budget, Card, Contract, Costs, Credentials, EntryIcon, Layout, OpenPayment, Overview, Payment, Profile, SignedIn, Terms} from './src/lib/api/types';
   import {dateLabel, fill, locale, selectLanguage, text, usesLabel} from './src/lib/i18n';
   import {amountText, parseAmount} from './src/lib/money';
   import {selectTheme, theme} from './src/lib/theme';
   import AccountMenu from './src/lib/components/AccountMenu.svelte';
   import AccountForm from './src/features/account/AccountForm.svelte';
   import Agenda from './src/features/agenda/Agenda.svelte';
+  import CalendarAccess from './src/features/agenda/CalendarAccess.svelte';
   import LoginForm from './src/features/auth/LoginForm.svelte';
   import ContractForm from './src/features/contracts/ContractForm.svelte';
   import ContractList from './src/features/contracts/ContractList.svelte';
@@ -24,8 +25,10 @@
   const views = ['contracts', 'agenda', 'statistics'] as const;
   type Failure = {code: string; field: string};
 
-  let account = $state<Account | null>(null);
+  let account = $state<SignedIn | null>(null);
   let overview = $state<Overview | null>(null);
+  let costs = $state<Costs | null>(null);
+  let calendarKey = $state('');
   let view = $state<typeof views[number] | 'account' | 'labels'>('contracts');
   let saved = $state(false);
   let contract = $state<Contract | null>(null);
@@ -54,7 +57,7 @@
   }
 
   async function refresh() { overview = await api<Overview>('contracts'); }
-  async function enter() { account = await api<Account>('account'); await refresh(); }
+  async function enter() { account = await api<SignedIn>('account'); await refresh(); }
   async function load(id: string) {
     const loaded = await api<Contract>('contracts/' + id);
     close();
@@ -62,7 +65,16 @@
   }
   function close() { contract = null; form = null; terms = null; payment = null; }
   function open(id: string) { return run(() => load(id)); }
-  function show(next: typeof view) { close(); failure = null; saved = false; view = next; }
+  function show(next: typeof view) {
+    close();
+    failure = null;
+    saved = false;
+    // The address is shown only once, right after it was created.
+    calendarKey = '';
+    view = next;
+    if (next === 'statistics') return run(loadCosts);
+  }
+  async function loadCosts() { costs = await api<Costs>('statistics'); }
   function invalid(field: string) { failure = {code: 'contract.invalid', field}; }
 
   /** Sends a change of the opened contract and shows the stored result. */
@@ -84,7 +96,7 @@
     if (fields.newPassword !== repeated) { saved = false; failure = {code: 'account.mismatch', field: ''}; return; }
     return run(async () => {
       await api('account', 'PUT', fields);
-      account = await api<Account>('account');
+      account = await api<SignedIn>('account');
       saved = true;
     });
   }
@@ -108,11 +120,38 @@
       // The number of contracts must be current before anyone confirms.
       await refresh();
       const count = overview?.labels.find(l => l.kind === kind && l.name === name)?.contracts ?? 0;
-      const question = count ? fill($text.confirmDeleteUsed, {name, uses: usesLabel(count, $locale)}) : fill($text.confirmDelete, {name});
+      const limited = kind === 'category' && overview?.budgets.some(b => b.category === name);
+      const question = (count ? fill($text.confirmDeleteUsed, {name, uses: usesLabel(count, $locale)}) : fill($text.confirmDelete, {name}))
+        + (limited ? ' ' + $text.confirmDeleteBudget : '');
       if (!window.confirm(question)) return;
       await api('labels', 'DELETE', {kind, name});
       if (filters[kind] === name) filters[kind] = '';
       await refresh();
+    });
+  }
+  async function saveBudget(budget: Budget) {
+    let done = false;
+    await run(async () => { await api('budgets', 'PUT', budget); await refresh(); done = true; });
+    return done;
+  }
+  function removeBudget({category, currency}: Budget) {
+    if (!window.confirm(fill($text.confirmBudget, {name: `${category || $text.allContracts}, ${currency}`}))) return;
+    return run(async () => { await api('budgets', 'DELETE', {category, currency}); await refresh(); });
+  }
+  function createCalendar() {
+    if (account?.calendar && !window.confirm($text.confirmCalendarRenew)) return;
+    return run(async () => {
+      const {key} = await api<{key: string}>('calendar', 'POST');
+      calendarKey = key;
+      if (account) account.calendar = true;
+    });
+  }
+  function revokeCalendar() {
+    if (!window.confirm($text.confirmCalendarRevoke)) return;
+    return run(async () => {
+      await api('calendar', 'DELETE');
+      calendarKey = '';
+      if (account) account.calendar = false;
     });
   }
   function saveLayout(layout: Layout) {
@@ -122,10 +161,10 @@
     });
   }
   function logout() {
-    return run(async () => { await api('logout', 'POST'); overview = null; filters = noFilters(); show('contracts'); });
+    return run(async () => { await api('logout', 'POST'); overview = null; costs = null; filters = noFilters(); show('contracts'); });
   }
   function reload() {
-    return run(async () => { await refresh(); if (contract) await load(contract.id); });
+    return run(async () => { await refresh(); if (contract) await load(contract.id); if (view === 'statistics') await loadCosts(); });
   }
 
   function newContract() {
@@ -239,9 +278,11 @@
   {:else if view === 'labels'}
     <LabelManager {overview} {busy} onSave={saveLabel} onRemove={removeLabel} onProblem={(code) => { failure = {code, field: ''}; }} />
   {:else if view === 'agenda'}
-    <Agenda {overview} {busy} onOpen={open} onPaid={quickPaid} />
+    <Agenda {overview} {busy} onOpen={open} onPaid={quickPaid}>
+      <CalendarAccess active={!!account?.calendar} {calendarKey} {busy} onCreate={createCalendar} onRevoke={revokeCalendar} />
+    </Agenda>
   {:else if view === 'statistics'}
-    <Statistics cards={overview.contracts} />
+    <Statistics {overview} {costs} {busy} onOpen={open} onSaveBudget={saveBudget} onRemoveBudget={removeBudget} onInvalid={invalid} />
   {:else}
     <ContractList cards={overview.contracts} profiles={overview.profiles} icons={overview.icons} {busy} layout={overview.layout} bind:filters bind:sorting bind:descending onOpen={open} onPaid={quickPaid} onLayout={saveLayout} />
   {/if}

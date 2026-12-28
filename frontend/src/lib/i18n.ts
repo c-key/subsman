@@ -45,7 +45,17 @@ const de = {
   groupBy: 'Gruppieren nach', empty: 'Noch keine Verträge.', noMatch: 'Kein Vertrag passt zu diesen Filtern.', noPrice: 'Kein aktueller Preis',
   perMonth: 'pro Monat', perYear: 'pro Jahr', openCount: '{count} offen', shown: '{count} Verträge',
   overdue: 'Offene Zahlungen', next30: 'In den nächsten 30 Tagen', next90: 'In den nächsten 90 Tagen', later: 'Später', emptyAgenda: 'Keine anstehenden Termine.',
-  statisticsHint: 'Laufende Verträge mit heutigem Preis. Einmalige Zahlungen und pausierte Verträge zählen nicht mit. Währungen werden nicht umgerechnet.',
+  statisticsHint: 'Summen, Anteile und Budgets: laufende Verträge mit heutigem Preis, ohne einmalige Zahlungen und pausierte Verträge. Zahlungen je Monat: erfasste Beträge, sonst der Preis am Fälligkeitstag, auch einmalige. Währungen werden nicht umgerechnet.',
+  runningContracts: 'Laufende Verträge', perDay: 'Pro Tag', peakMonth: 'Teuerster Monat (nächste 12)', shares: 'Anteile', mostExpensive: 'Teuerste Verträge',
+  paymentsByMonth: 'Zahlungen je Monat', chartPeriods: {last: 'Letzte 12 Monate', next: 'Nächste 12 Monate'}, values: 'Werte anzeigen',
+  costTrend: 'Laufende Kosten pro Monat', costTrendHint: 'Alle Turnusse auf den Monat umgerechnet, Stand am Monatsende. Gestrichelt: geplante Entwicklung.', budgetLine: 'Rot: dein Gesamtbudget.',
+  budgets: 'Budgets', budget: 'Budget', budgetFor: 'Gilt für', allContracts: 'Alle Verträge', budgetAmount: 'Betrag pro Monat', noBudgets: 'Noch kein Budget festgelegt.',
+  budgetUsed: '{used} von {limit} pro Monat', budgetLeft: '{amount} frei', budgetOver: '{amount} über dem Budget', confirmBudget: 'Budget „{name}“ löschen?', confirmDeleteBudget: 'Das Budget der Kategorie wird mitgelöscht.',
+  budgetHint: 'Verglichen werden die laufenden Kosten pro Monat. Eine Jahreszahlung zählt mit einem Zwölftel.',
+  calendar: 'Kalender', calendarHint: 'Termine im Kalenderprogramm anzeigen, als Abo oder als einmaliger Download (iCal). Enthalten sind Vertragsnamen, Art und Datum, keine Beträge.',
+  calendarCreate: 'Abo-Adresse erstellen', calendarRenew: 'Neue Abo-Adresse erstellen', calendarRevoke: 'Abo beenden', calendarDownload: 'iCal-Datei herunterladen', calendarAddress: 'Abo-Adresse',
+  calendarSecret: 'Wer diese Adresse kennt, sieht deine Termine. Sie wird nur jetzt angezeigt.', calendarActive: 'Ein Abo ist aktiv. Eine neue Adresse macht die bisherige ungültig.',
+  confirmCalendarRenew: 'Neue Adresse erstellen? Kalender mit der bisherigen Adresse werden nicht mehr aktualisiert.', confirmCalendarRevoke: 'Abo beenden? Kalender mit dieser Adresse werden nicht mehr aktualisiert.', copy: 'Kopieren', copied: 'Kopiert',
   emptyStatistics: 'Keine laufenden Kosten.', themes: {auto: 'System', light: 'Hell', dark: 'Dunkel'},
   events: {Zahlung: 'Zahlung', Kündigungsfrist: 'Kündigen bis', Verlängerung: 'Verlängerung', Tarifänderung: 'Neue Konditionen', Entscheidungsfrist: 'Entscheidung bis'} as Record<string, string>,
 };
@@ -92,7 +102,17 @@ const en: typeof de = {
   groupBy: 'Group by', empty: 'No contracts yet.', noMatch: 'No contract matches these filters.', noPrice: 'No current price',
   perMonth: 'per month', perYear: 'per year', openCount: '{count} open', shown: '{count} contracts',
   overdue: 'Open payments', next30: 'Within 30 days', next90: 'Within 90 days', later: 'Later', emptyAgenda: 'Nothing coming up.',
-  statisticsHint: 'Current contracts at today’s price. One-off payments and paused contracts are not included. Currencies are not converted.',
+  statisticsHint: 'Totals, shares and budgets: current contracts at today’s price, without one-off payments and paused contracts. Payments by month: recorded amounts, otherwise the price on the due date, including one-off payments. Currencies are not converted.',
+  runningContracts: 'Running contracts', perDay: 'Per day', peakMonth: 'Most expensive month (next 12)', shares: 'Shares', mostExpensive: 'Most expensive contracts',
+  paymentsByMonth: 'Payments by month', chartPeriods: {last: 'Last 12 months', next: 'Next 12 months'}, values: 'Show values',
+  costTrend: 'Recurring cost per month', costTrendHint: 'All cycles converted to one month, as of the end of each month. Dashed: planned development.', budgetLine: 'Red: your overall budget.',
+  budgets: 'Budgets', budget: 'Budget', budgetFor: 'Applies to', allContracts: 'All contracts', budgetAmount: 'Amount per month', noBudgets: 'No budget set yet.',
+  budgetUsed: '{used} of {limit} per month', budgetLeft: '{amount} left', budgetOver: '{amount} over budget', confirmBudget: 'Delete the budget “{name}”?', confirmDeleteBudget: 'The budget of this category is deleted, too.',
+  budgetHint: 'Compared with the recurring cost per month. A yearly payment counts with one twelfth.',
+  calendar: 'Calendar', calendarHint: 'Show dates in your calendar program, as a subscription or a single download (iCal). It contains contract names, type and date, no amounts.',
+  calendarCreate: 'Create subscription address', calendarRenew: 'Create new subscription address', calendarRevoke: 'End subscription', calendarDownload: 'Download iCal file', calendarAddress: 'Subscription address',
+  calendarSecret: 'Anyone who knows this address can see your dates. It is only shown now.', calendarActive: 'A subscription is active. A new address replaces the current one.',
+  confirmCalendarRenew: 'Create a new address? Calendars using the current one will no longer be updated.', confirmCalendarRevoke: 'End the subscription? Calendars using this address will no longer be updated.', copy: 'Copy', copied: 'Copied',
   emptyStatistics: 'No recurring costs.', themes: {auto: 'System', light: 'Light', dark: 'Dark'},
   events: {Zahlung: 'Payment', Kündigungsfrist: 'Cancel by', Verlängerung: 'Renewal', Tarifänderung: 'New terms', Entscheidungsfrist: 'Decide by'},
 };
@@ -120,6 +140,11 @@ export function selectLanguage(value: string) {
 export function dateLabel(iso: string | null, lang: Locale) {
   if (!iso) return '–';
   return new Intl.DateTimeFormat(lang === 'de' ? 'de-DE' : 'en-GB', {dateStyle: 'medium', timeZone: 'UTC'}).format(new Date(`${iso}T00:00:00Z`));
+}
+/** Label for a month such as "2026-12". */
+export function monthLabel(month: string, lang: Locale, style: 'long' | 'short' | 'narrow' = 'long') {
+  const format: Intl.DateTimeFormatOptions = style === 'narrow' ? {month: 'narrow'} : {month: style, year: style === 'long' ? 'numeric' : '2-digit'};
+  return new Intl.DateTimeFormat(lang === 'de' ? 'de-DE' : 'en-GB', {...format, timeZone: 'UTC'}).format(new Date(`${month}-01T00:00:00Z`));
 }
 export function unitLabel(unit: Unit, count: number, lang: Locale) {
   return units[lang][unit][count === 1 ? 1 : 2];

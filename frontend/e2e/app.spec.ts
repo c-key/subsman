@@ -321,6 +321,103 @@ test('the table layout is stored with the account and lists paused contracts sep
   }
 });
 
+async function remove(page: Page, name: string) {
+  await page.getByRole('button', {name: 'Verträge', exact: true}).click();
+  await page.getByRole('button', {name, exact: true}).click();
+  page.once('dialog', dialog => dialog.accept());
+  await page.getByRole('button', {name: 'Löschen'}).click();
+  await expect(page.getByRole('button', {name, exact: true})).toHaveCount(0);
+}
+
+test('charts show payments by month and budgets the recurring cost', async ({page}) => {
+  await login(page, accounts.second);
+  await create(page, 'Miete', dialog => dialog.getByLabel('Kategorie').fill('Wohnen'));
+  await page.getByRole('button', {name: 'Zurück zur Übersicht'}).click();
+  await page.getByRole('button', {name: 'Auswertung'}).click();
+
+  const payments = page.getByRole('region', {name: 'Zahlungen je Monat'});
+  const months = payments.getByRole('button', {name: /\d{4}: /});
+  await expect(months).toHaveCount(12);
+  await months.nth(5).click();
+  await expect(months.nth(5)).toHaveAttribute('aria-pressed', 'true');
+  await expect(payments.getByRole('listitem')).toHaveText(/Miete.*9,99/s);
+  await payments.getByRole('button', {name: 'Letzte 12 Monate'}).click();
+  await expect(months.first()).toHaveAccessibleName(/: 0,00/);
+  const trend = page.getByRole('region', {name: 'Laufende Kosten pro Monat'});
+  await trend.getByText('Werte anzeigen').click();
+  await expect(trend.getByRole('listitem')).toHaveCount(23);
+  await expect(trend.getByRole('listitem').last()).toContainText('9,99');
+
+  const budgets = page.getByRole('region', {name: 'Budgets'});
+  await budgets.getByRole('button', {name: 'Hinzufügen'}).click();
+  await budgets.getByLabel('Betrag pro Monat').fill('0');
+  await budgets.getByRole('button', {name: 'Speichern'}).click();
+  await expect(page.getByRole('alert')).toContainText('Betrag');
+  await budgets.getByLabel('Betrag pro Monat').fill('5,00');
+  await budgets.getByRole('button', {name: 'Speichern'}).click();
+  await expect(budgets.getByRole('listitem')).toContainText('4,99\u00a0€ über dem Budget');
+  await budgets.getByRole('button', {name: 'Bearbeiten: Alle Verträge, EUR'}).click();
+  await budgets.getByLabel('Betrag pro Monat').fill('20');
+  await budgets.getByRole('button', {name: 'Speichern'}).click();
+  await expect(budgets.getByRole('listitem')).toContainText('10,01\u00a0€ frei');
+  await budgets.getByRole('button', {name: 'Hinzufügen'}).click();
+  await budgets.getByLabel('Gilt für').selectOption('Wohnen');
+  await budgets.getByLabel('Betrag pro Monat').fill('10');
+  await budgets.getByRole('button', {name: 'Speichern'}).click();
+  await expect(budgets.getByRole('listitem')).toHaveCount(2);
+  page.once('dialog', dialog => dialog.accept());
+  await budgets.getByRole('button', {name: 'Löschen: Alle Verträge, EUR'}).click();
+  await expect(budgets.getByRole('listitem')).toHaveCount(1);
+
+  await page.getByRole('button', {name: /^Menü/}).click();
+  await page.getByRole('button', {name: 'Einträge verwalten'}).click();
+  let question = '';
+  page.once('dialog', dialog => { question = dialog.message(); return dialog.accept(); });
+  await page.getByRole('button', {name: 'Löschen: Wohnen'}).click();
+  await expect.poll(() => question).toContain('Das Budget der Kategorie wird mitgelöscht.');
+  await expect(page.getByRole('button', {name: 'Löschen: Wohnen'})).toHaveCount(0);
+  await page.getByRole('button', {name: 'Auswertung'}).click();
+  await expect(budgets.getByText('Noch kein Budget festgelegt.')).toBeVisible();
+  await payments.getByRole('button', {name: 'Miete'}).click();
+  await expect(page.getByRole('heading', {name: 'Miete'})).toBeVisible();
+  await remove(page, 'Miete');
+});
+
+test('the calendar address works without a session until it is replaced or revoked', async ({page, browser}) => {
+  await login(page, accounts.second);
+  await create(page, 'Vereinsbeitrag');
+  await page.getByRole('button', {name: 'Termine'}).click();
+  const calendar = page.getByRole('region', {name: 'Kalender'});
+  const download = page.waitForEvent('download');
+  await calendar.getByRole('link', {name: 'iCal-Datei herunterladen'}).click();
+  expect((await download).suggestedFilename()).toMatch(/\.ics$/);
+
+  const other = await browser.newContext();
+  const address = () => calendar.getByLabel('Abo-Adresse').inputValue();
+  await calendar.getByRole('button', {name: 'Abo-Adresse erstellen'}).click();
+  const first = await address();
+  const response = await other.request.get(first);
+  expect(response.headers()['content-type']).toContain('text/calendar');
+  const text = await response.text();
+  expect(text).toContain('Vereinsbeitrag');
+  expect(text).not.toContain('9,99');
+
+  await page.getByRole('button', {name: 'Verträge', exact: true}).click();
+  await page.getByRole('button', {name: 'Termine'}).click();
+  await expect(calendar.getByLabel('Abo-Adresse')).toHaveCount(0);
+  page.once('dialog', dialog => dialog.accept());
+  await calendar.getByRole('button', {name: 'Neue Abo-Adresse erstellen'}).click();
+  const second = await address();
+  expect((await other.request.get(first)).status()).toBe(404);
+  expect((await other.request.get(second)).status()).toBe(200);
+  page.once('dialog', dialog => dialog.accept());
+  await calendar.getByRole('button', {name: 'Abo beenden'}).click();
+  await expect(calendar.getByRole('button', {name: 'Abo beenden'})).toHaveCount(0);
+  expect((await other.request.get(second)).status()).toBe(404);
+  await other.close();
+  await remove(page, 'Vereinsbeitrag');
+});
+
 test('payments are confirmed, adjusted and reopened', async ({page}) => {
   await login(page);
   await create(page, 'Zeitung', async dialog => {
@@ -397,6 +494,7 @@ test('language, dark theme and narrow screens', async ({page}) => {
   await page.getByRole('button', {name: 'Abbrechen'}).click();
   for (const name of ['Termine', 'Auswertung', 'Verträge']) {
     await page.getByRole('button', {name, exact: true}).click();
+    if (name === 'Auswertung') await expect(page.getByRole('region', {name: 'Laufende Kosten pro Monat'})).toBeVisible();
     expect(await fits()).toBe(true);
   }
   await page.getByRole('button', {name: 'Tabelle', exact: true}).click();

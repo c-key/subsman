@@ -28,7 +28,7 @@ Keine Vertragsdaten, Request-Bodies, Kennwörter oder SMTP-Konfiguration loggen.
 
 Schreibzugriffe auf vorhandene Verträge brauchen die gelesene ganzzahlige Revision. Bei einem Konflikt neu laden, nicht blind wiederholen. Revision und Historie werden in einer Transaktion gespeichert.
 
-`ContractViews` liefert Liste, Agenda und Details aus dem Aggregat. Eine eigene SQL-Projektion gäbe es nur mit einer zweiten Kalenderlogik. Eine Datenbank je Konto, kein ORM, kein Event Sourcing. Das Konto kommt immer aus der Sitzung, nie aus einem Vertragsfeld. Die Sitzung hängt am Passwort-Hash: Nach einem Passwortwechsel sind andere Geräte abgemeldet. Anmeldungen und Änderungen am Konto teilen sich ein Limit von zwölf Versuchen in zehn Minuten je IP-Adresse.
+`ContractViews` liefert Liste, Agenda und Details aus dem Aggregat. Eine eigene SQL-Projektion gäbe es nur mit einer zweiten Kalenderlogik. Eine Datenbank je Konto, kein ORM, kein Event Sourcing. Das Konto kommt aus der Sitzung, nie aus einem Vertragsfeld. Einzige Ausnahme ist das Kalenderabo, dort bestimmt der Schlüssel das Konto. Die Sitzung hängt am Passwort-Hash: Nach einem Passwortwechsel sind andere Geräte abgemeldet. Anmeldungen und Änderungen am Konto teilen sich ein Limit von zwölf Versuchen in zehn Minuten je IP-Adresse.
 
 ## A3: HTTP-Schnittstelle
 
@@ -48,6 +48,11 @@ PSR-7-Nachrichten (Nyholm), ein PSR-15-Handler als `Kernel` und league/route fü
 | `PUT icons` | Icon einer Kategorie oder Zahlungsart: `kind`, `name`, `icon`, leer zum Entfernen |
 | `PUT profiles` | Farbe und Bild eines Profils |
 | `PUT preferences` | Listenansicht des Kontos: `layout` ist `cards` oder `table` |
+| `GET statistics` | `payments` je Vertrag und Monat, `trend` mit den Jahreskosten zum Monatsende, elf Monate zurück bis elf voraus. Erfasste Beträge ersetzen den Preis, übersprungene Zahlungen zählen nicht |
+| `PUT`, `DELETE budgets` | Monatsbudget: `currency`, `minor`, `category` leer für alle Verträge. Die Liste steht als `budgets` in `GET contracts` |
+| `GET calendar` | iCal-Datei des Kontos, `&lang=en` für englische Texte |
+| `POST`, `DELETE calendar` | Abo-Schlüssel erzeugen (Antwort `key`, ersetzt den bisherigen), Abo beenden |
+| `GET calendar/{key}` | iCal-Datei ohne Sitzung |
 | `GET export` | SQLite-Datei des Kontos |
 
 Schreibende Anfragen brauchen `Content-Type: application/json`, `X-Vertragsplaner: 1` und ein JSON-Objekt mit höchstens 32 KiB. Beträge stehen als ganze Zahl in der kleinsten Einheit (`minor`), Intervalle als `{"count": 3, "unit": "month"}` mit `day`, `week`, `month` oder `year`. Gegenüber dem früheren Entwicklungsstand ersetzt `paymentEvery` das Feld `paymentMonths`.
@@ -57,6 +62,10 @@ Fehler haben die Form `{"error":{"code":"contract.stale"}}`. Bei ungültigen Ein
 Anbieter, Zahlungsart, Kategorie und Profil sind Texte am Vertrag. Die Tabelle `labels` führt zusätzlich die Liste aller Einträge, damit es auch welche ohne Vertrag gibt. Beim Speichern eines Vertrags kommen neue Namen dazu. Umbenennen und Löschen sind SQL-Updates in einer Transaktion. Sie erhöhen die Revision jedes betroffenen Vertrags, damit ein noch offenes Formular den alten Namen nicht zurückschreibt. Profilbilder verkleinert der Browser auf 96 × 96 Pixel. Der Server nimmt nur PNG, JPEG und WebP bis 24.000 Zeichen als Data-URL an und prüft den Inhalt. SVG ist ausgeschlossen, weil es Skripte enthalten kann.
 
 Die Icons sind Fluent Emoji von Microsoft (MIT) und liegen als einzelne Dateien im Repo. Gespeichert ist nur der Dateiname. Neue Icons brauchen eine Datei unter `frontend/src/assets/fluent-emoji` und einen Namen in `frontend/src/lib/icons.ts`, ein Test vergleicht beides. Logos von Zahlungsdiensten fehlen, weil sie Marken sind.
+
+Kalenderprogramme können sich nicht anmelden, deshalb steht der Abo-Schlüssel in der Adresse. Er gibt nur Lesezugriff auf Namen und Termine. Die Datenbank speichert nur seinen SHA-256-Hash, darum zeigt die Oberfläche die Adresse einmal an. Das Zugriffsprotokoll des Webservers enthält sie vollständig. Ein Passwortwechsel beendet das Abo nicht, weil sonst jeder Kalender neu einzurichten wäre.
+
+Die Diagramme sind eigenes SVG und CSS ohne Bibliothek. Der Server liefert die Beträge, `features/statistics/costs.ts` gruppiert sie.
 
 Erwartete Fachfehler sind Exceptions, die `HttpError` in Statuscodes übersetzt. Ein eigener `Result`-Typ nach Hazuri ist zurückgestellt: Alle Aufrufer brechen bei einem Konflikt ab, ein zweiter Rückgabeweg brächte hier nur mehr Code.
 

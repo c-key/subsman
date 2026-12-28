@@ -33,6 +33,26 @@ final readonly class ContractViews
         return $events;
     }
 
+    /**
+     * The agenda with all payments of the next twelve months instead of only the next one.
+     * @return list<array{name: string, kind: string, date: string, key: string}>
+     */
+    public function calendar(Day $today): array
+    {
+        $events = [];
+        foreach ($this->agenda($today) as $event) {
+            if ($event['kind'] !== 'Zahlung') { $events[] = ['name' => $event['name'], 'kind' => $event['kind'], 'date' => $event['date'], 'key' => $event['key']]; }
+        }
+        $until = $today->plusMonths(12);
+        foreach ($this->contracts->all() as $contract) {
+            foreach ($contract->payments($today, $until) as $payment) {
+                $events[] = ['name' => $contract->details->name, 'kind' => 'Zahlung', 'date' => $payment->due->value, 'key' => implode(':', [$contract->id, 'Zahlung', $payment->due->value, ''])];
+            }
+        }
+        usort($events, static fn(array $a, array $b): int => [$a['date'], $a['key']] <=> [$b['date'], $b['key']]);
+        return $events;
+    }
+
     /** @return array<string, mixed> */
     private function card(Contract $c, PaymentLedger $ledger, Day $today): array
     {

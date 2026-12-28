@@ -16,7 +16,7 @@ final class Api
     public function send(string $method, string $route, string $raw = '', array $headers = ['Content-Type'=>'application/json', 'X-Vertragsplaner'=>'1']): ResponseInterface
     {
         $request = (new ServerRequest($method, 'http://localhost/api.php', $headers, $raw))->withQueryParams(['route'=>$route]);
-        return ApiRoutes::router($this->store->contracts, $this->store->payments, $this->store->labels, $this->store->preferences, $this->store->views, $this->today)
+        return ApiRoutes::router($this->store->contracts, $this->store->payments, $this->store->labels, $this->store->preferences, $this->store->budgets, $this->store->views, $this->store->costs, $this->today)
             ->dispatch(JsonRequest::prepare($request));
     }
 

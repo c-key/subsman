@@ -2,15 +2,17 @@
 declare(strict_types=1);
 namespace SubsMan\Infrastructure;
 
+use SubsMan\Application\Calendar\CalendarAccess;
 use SubsMan\Application\Port\UserRepository;
 use SubsMan\Domain\ValueObject\Day;
-use SubsMan\Infrastructure\Persistence\{ConnectionFactory, SqliteUserRepository};
+use SubsMan\Infrastructure\Persistence\{ConnectionFactory, SqlStatements, SqliteCalendarKeyRepository, SqliteUserRepository};
 
 final class Installation
 {
     public readonly string $data;
     public readonly \DateTimeZone $zone;
     public readonly UserRepository $accounts;
+    public readonly CalendarAccess $calendars;
     /** @var array<string, mixed> */
     public readonly array $config;
 
@@ -20,7 +22,9 @@ final class Installation
         $this->config = self::config();
         $this->zone = new \DateTimeZone($this->config['timezone'] ?? 'Europe/Berlin');
         $this->data = self::dataDirectory((string)($this->config['data'] ?? ''));
-        $this->accounts = new SqliteUserRepository(ConnectionFactory::accounts($this->data . '/accounts.sqlite'));
+        $db = ConnectionFactory::accounts($this->data . '/accounts.sqlite');
+        $this->accounts = new SqliteUserRepository($db);
+        $this->calendars = new CalendarAccess(new SqliteCalendarKeyRepository(new SqlStatements($db)));
     }
 
     /**

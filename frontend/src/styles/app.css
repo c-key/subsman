@@ -116,6 +116,48 @@ form > fieldset { margin-bottom: 1.25rem; }
 .events .outline { margin: 0; padding: .25rem .75rem; }
 .bars li { display: grid; grid-template-columns: 1fr auto; gap: .25rem 1rem; margin-bottom: .75rem; }
 .bars progress { grid-column: 1 / -1; margin: 0; }
+.statistics h3 { margin-top: 1.5rem; }
+/* Colours of chart series. The names beside them repeat the information. */
+.series-0, .tone-0, .arc-0 { --series: light-dark(#0b6ea8, #6cb8ea); }
+.series-1, .tone-1, .arc-1 { --series: light-dark(#d9731a, #ffa352); }
+.series-2, .tone-2, .arc-2 { --series: light-dark(#2f8f4e, #6fd08c); }
+.series-3, .tone-3, .arc-3 { --series: light-dark(#a8326f, #f08fc0); }
+.series-4, .tone-4, .arc-4 { --series: light-dark(#6a4bb5, #b39bf5); }
+.series-5, .tone-5, .arc-5 { --series: light-dark(#9a7b00, #e6cd4f); }
+.series-6, .tone-6, .arc-6 { --series: light-dark(#12857f, #5fd6cd); }
+.series-7, .tone-7, .arc-7 { --series: light-dark(#6b7480, #aab4c3); }
+.split { display: grid; grid-template-columns: minmax(8rem, 13rem) 1fr; gap: 1.5rem; align-items: center; }
+.donut { width: 100%; transform: rotate(-90deg); }
+.donut circle { fill: none; stroke: var(--series); stroke-width: 7; }
+.bars [class*=tone-] progress { --pico-progress-color: var(--series); }
+.key::before { content: ''; display: inline-block; width: .75rem; height: .75rem; margin-inline-end: .5rem; border-radius: 2px; background: var(--series); }
+.budgets { margin-top: 1rem; }
+.budgets li { margin-bottom: 1rem; }
+.budgets li > :first-child { overflow-wrap: normal; }
+.budgets .controls { display: flex; gap: .75rem; justify-self: end; }
+.bars .over { --pico-progress-color: var(--pico-del-color); }
+.bars .over small { color: var(--pico-del-color); font-weight: 600; }
+.switch.small { margin: 0; }
+.switch.small button { padding: .25rem .75rem; font-size: .875rem; }
+.chart { display: grid; grid-template-columns: auto 1fr; gap: .5rem; margin-block: .75rem; }
+.axis { display: flex; flex-direction: column; justify-content: space-between; margin-block: -.6em; height: calc(12rem + 1.2em); font-size: .75rem; line-height: 1.2em; text-align: end; color: var(--pico-muted-color); white-space: nowrap; }
+.columns { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: clamp(1px, .6vw, .4rem); }
+.columns, .line svg { --rule: linear-gradient(var(--pico-muted-border-color), var(--pico-muted-border-color)); background: var(--rule) 0 0 / 100% 1px, var(--rule) 0 6rem / 100% 1px, var(--rule) 0 12rem / 100% 1px; background-repeat: no-repeat; }
+.columns button { display: block; width: auto; margin: 0; padding: 0; border: 0; border-radius: var(--pico-border-radius); background: transparent; color: var(--pico-muted-color); }
+.columns button:hover { background: color-mix(in srgb, var(--pico-primary) 10%, transparent); }
+.columns [aria-pressed=true] { background: color-mix(in srgb, var(--pico-primary) 18%, transparent); color: inherit; font-weight: 600; }
+.stack { display: flex; flex-direction: column-reverse; height: 12rem; margin-inline: 12%; }
+.stack > * { background: var(--series); }
+.stack > :last-child { border-start-start-radius: 3px; border-start-end-radius: 3px; }
+.tick { display: block; height: 2rem; line-height: 2rem; font-size: .8rem; text-align: center; }
+.line svg { display: block; width: 100%; height: 12rem; border-bottom: 1px solid var(--pico-muted-border-color); }
+.line path { fill: none; stroke: var(--pico-primary); stroke-width: 2.5; vector-effect: non-scaling-stroke; }
+.line .area { fill: color-mix(in srgb, var(--pico-primary) 16%, transparent); stroke: none; }
+.line .ahead { stroke-dasharray: 5 4; }
+.line .limit { stroke: var(--pico-del-color); stroke-width: 1.5; }
+.scale { display: flex; justify-content: space-between; font-size: .8rem; padding-top: .25rem; color: var(--pico-muted-color); }
+.amounts { padding: 0; margin: 0 0 1rem; }
+.amounts li { display: flex; justify-content: space-between; gap: 1rem; list-style: none; margin: 0; padding: .35rem 0; border-bottom: 1px solid var(--pico-muted-border-color); }
 .facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 9rem), 1fr)); gap: .5rem 1rem; }
 .facts dt { font-size: .85rem; font-weight: 400; color: var(--pico-muted-color); }
 .facts dd { margin: 0; }
@@ -152,4 +194,7 @@ h2:focus { outline: none; }
   .stacked td > * { grid-column: 2; justify-self: start; }
   .stacked td::before { content: attr(data-label); color: var(--pico-muted-color); font-size: .85rem; font-weight: 400; }
   .events li { grid-template-columns: 1fr auto; }
+  .split { grid-template-columns: 1fr; }
+  .budgets li { grid-template-columns: 1fr; }
+  .donut { max-width: 12rem; margin-inline: auto; }
 }

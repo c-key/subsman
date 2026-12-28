@@ -2,9 +2,10 @@
   import type {Card, Overview} from '../../lib/api/types';
   import {dateLabel, locale, text} from '../../lib/i18n';
   import {formatPrice} from '../../lib/money';
+  import type {Snippet} from 'svelte';
   import {groupEvents} from './groups';
 
-  let {overview, busy, onOpen, onPaid}: {overview: Overview; busy: boolean; onOpen: (id: string) => void; onPaid: (card: Card, due: string) => void} = $props();
+  let {overview, busy, children, onOpen, onPaid}: {overview: Overview; busy: boolean; children: Snippet; onOpen: (id: string) => void; onPaid: (card: Card, due: string) => void} = $props();
   const open = $derived(overview.contracts
     .flatMap(card => card.open.map(payment => ({card, ...payment})))
     .sort((a, b) => a.due.localeCompare(b.due)));
@@ -42,3 +43,4 @@
   {/if}
 {/each}
 {#if !open.length && !overview.upcoming.length}<p>{$text.emptyAgenda}</p>{/if}
+{@render children()}
