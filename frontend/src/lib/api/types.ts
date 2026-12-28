@@ -1,6 +1,6 @@
 export type Credentials = {login: string; password: string};
 export type Account = {username: string; email: string};
-export type SignedIn = Account & {calendar: boolean};
+export type SignedIn = Account & {calendar: boolean; design: string};
 export type AccountChange = Account & {newPassword: string; currentPassword: string};
 export type Unit = 'day' | 'week' | 'month' | 'year';
 export type Cycle = {count: number; unit: Unit};

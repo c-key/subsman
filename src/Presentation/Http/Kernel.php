@@ -18,6 +18,7 @@ final readonly class Kernel implements RequestHandlerInterface
         $session = new Session($this->app->accounts, (bool)($this->app->config['allow_http_local'] ?? false));
         $request = JsonRequest::prepare($request);
         $action = $request->getMethod() . ' ' . $request->getUri()->getPath();
+        if ($action === 'GET /design') { return JsonResponse::of(['design' => $this->app->design()]); }
         if (str_starts_with($action, 'GET /calendar/')) {
             $session->requireHttps($request->getServerParams());
             return $this->subscription(substr($action, strlen('GET /calendar/')), $request);
@@ -39,6 +40,11 @@ final readonly class Kernel implements RequestHandlerInterface
             return JsonResponse::ok();
         }
         session_write_close();
+        return $this->accountData($id, $request);
+    }
+
+    private function accountData(string $id, ServerRequestInterface $request): ResponseInterface
+    {
         $account = $this->app->accounts->get($id) ?? throw new HttpError(401, 'auth.required');
         $store = $this->app->store($id);
         $router = ApiRoutes::router(
@@ -46,6 +52,7 @@ final readonly class Kernel implements RequestHandlerInterface
         );
         $router->map('GET', '/account', fn(): ResponseInterface => JsonResponse::of([
             'username' => $account->username ?? '', 'email' => $account->email, 'calendar' => $this->app->calendars->isOpen($id),
+            'design' => $store->preferences->design()->name ?? $this->app->design(),
         ]));
         $router->map('GET', '/calendar', fn(ServerRequestInterface $r): ResponseInterface => $this->calendar($store, $r));
         $router->map('POST', '/calendar', fn(): ResponseInterface => JsonResponse::of(['key' => $this->app->calendars->open($id)], 201));

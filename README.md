@@ -30,6 +30,7 @@ Die Umgebungsvariable `SUBSMAN_CONFIG` kann auf eine andere Konfigurationsdatei 
 ## Bedienung in Kürze
 
 - **Konto:** Das Menü oben rechts zeigt, wer angemeldet ist, und enthält den SQLite-Export und die Abmeldung.
+- **Design:** Unter „Meine Daten“ wählt man Farben und Icons für das eigene Konto. Den Standard für die Anmeldeseite und neue Konten legt `design` in `config.local.php` fest. Wie man ein eigenes Design anlegt, steht unter [Architektur](docs/architecture.md).
 - **Verträge:** farbige Karten mit Suche, Sortierung, Filter und Summen. Ein Vertrag lässt sich pausieren, klonen und löschen.
 - **Konditionen:** Jede Zeile zeigt, von wann bis wann welcher Anbieter, Tarif und Preis galt. Künftige Änderungen lassen sich planen und bis zum Tag vor ihrer Wirksamkeit zurückziehen.
 - **Zahlungen:** Fällige Zahlungen bestätigt man einzeln oder lässt sie automatisch als bezahlt annehmen. Zu jeder Zahlung gehören Betrag und bezahlter Zeitraum.

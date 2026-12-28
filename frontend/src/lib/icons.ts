@@ -2,7 +2,10 @@ import type {Locale} from './i18n';
 
 /** Fluent Emoji by Microsoft, MIT, see THIRD-PARTY-NOTICES.md. The stored name is the file name. */
 const files = import.meta.glob<string>('../assets/fluent-emoji/*.svg', {eager: true, query: '?url&no-inline', import: 'default'});
-const urls = new Map(Object.entries(files).map(([path, url]) => [path.slice(path.lastIndexOf('/') + 1, -4), url]));
+const nameOf = (path: string) => path.slice(path.lastIndexOf('/') + 1, -4);
+const urls = new Map(Object.entries(files).map(([path, url]) => [nameOf(path), url]));
+/** A design may replace single icons with files of the same name. */
+const replacements = import.meta.glob<string>('../designs/*/icons/*.svg', {eager: true, query: '?url&no-inline', import: 'default'});
 
 export type IconGroup = {label: Record<Locale, string>; icons: Record<string, Record<Locale, string>>};
 /** In the order of the picker. Labels are unique in each language. */
@@ -266,5 +269,8 @@ export function findIcons(search: string, locale: Locale): Set<string> {
 }
 
 /** Undefined for unknown names, for example from a newer version. */
-export const iconUrl = (name: string | undefined): string | undefined => name ? urls.get(name) : undefined;
+export function iconUrl(name: string | undefined, design: string, replaced = replacements): string | undefined {
+  return name && urls.has(name) ? replaced[`../designs/${design}/icons/${name}.svg`] ?? urls.get(name) : undefined;
+}
+export const replacedIcons = (): string[] => Object.keys(replacements).map(nameOf);
 export const iconFiles = (): string[] => [...urls.keys()];

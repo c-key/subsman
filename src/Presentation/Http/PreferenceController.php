@@ -4,16 +4,20 @@ namespace SubsMan\Presentation\Http;
 
 use Psr\Http\Message\{ResponseInterface, ServerRequestInterface};
 use SubsMan\Application\Port\PreferenceRepository;
-use SubsMan\Application\Preference\Layout;
+use SubsMan\Application\Preference\{Design, Layout};
 use SubsMan\Domain\Exception\InvalidValue;
 
 final readonly class PreferenceController
 {
     public function __construct(private PreferenceRepository $preferences) {}
 
+    /** One preference per request. */
     public function save(ServerRequestInterface $request): ResponseInterface
     {
-        $this->preferences->saveLayout(Layout::tryFrom(Input::from($request)->text('layout')) ?? throw new InvalidValue('layout'));
+        $input = Input::from($request);
+        $design = $input->text('design', '');
+        if ($design !== '') { $this->preferences->saveDesign(new Design($design)); }
+        else { $this->preferences->saveLayout(Layout::tryFrom($input->text('layout')) ?? throw new InvalidValue('layout')); }
         return JsonResponse::ok();
     }
 }

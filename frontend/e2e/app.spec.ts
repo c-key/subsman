@@ -487,6 +487,30 @@ test('a stale contract is not overwritten', async ({page, context}) => {
   await expect(other.getByRole('heading', {name: 'Doppelt'}).getByRole('img', {name: 'pausiert'})).toBeVisible();
 });
 
+test('the design is stored with the account, the sign-in page uses the default', async ({page, browser}) => {
+  const root = page.locator('html');
+  await login(page);
+  await expect(root).toHaveAttribute('data-design', 'forest');
+  await page.getByRole('button', {name: 'Menü: Erika'}).click();
+  await page.getByRole('button', {name: 'Meine Daten'}).click();
+  await page.getByRole('button', {name: 'Beere'}).click();
+  await expect(root).toHaveAttribute('data-design', 'berry');
+  await expect(page.getByRole('button', {name: 'Beere'})).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('button', {name: 'Speichern'})).toHaveCSS('background-color', 'rgb(155, 31, 99)');
+
+  const other = await browser.newContext();
+  const elsewhere = await other.newPage();
+  await elsewhere.goto('/');
+  await expect(elsewhere.locator('html')).toHaveAttribute('data-design', 'forest');
+  await login(elsewhere);
+  await expect(elsewhere.locator('html')).toHaveAttribute('data-design', 'berry');
+  await other.close();
+
+  await page.getByRole('button', {name: 'Menü: Erika'}).click();
+  await page.getByRole('button', {name: 'Abmelden'}).click();
+  await expect(root).toHaveAttribute('data-design', 'forest');
+});
+
 test('language, dark theme and narrow screens', async ({page}) => {
   await page.setViewportSize({width: 360, height: 740});
   await login(page);

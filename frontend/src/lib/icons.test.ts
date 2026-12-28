@@ -1,11 +1,19 @@
 import {expect, test} from 'vitest';
-import {findIcons, iconFiles, iconGroups, iconUrl} from './icons';
+import {findIcons, iconFiles, iconGroups, iconUrl, replacedIcons} from './icons';
 
 const all = iconGroups.flatMap(group => Object.entries(group.icons));
 
 test('every icon has a file and every file a label', () => {
   expect(iconFiles().toSorted()).toEqual(all.map(([name]) => name).toSorted());
-  expect(iconUrl('unknown')).toBeUndefined();
+  expect(iconUrl('unknown', 'standard')).toBeUndefined();
+});
+
+test('a design replaces single icons, the others stay', () => {
+  const own = {'../designs/own/icons/bank.svg': '/own-bank.svg'};
+  expect(iconUrl('bank', 'own', own)).toBe('/own-bank.svg');
+  expect(iconUrl('bank', 'standard', own)).toBe(iconUrl('bank', 'standard'));
+  expect(iconUrl('key', 'own', own)).toBe(iconUrl('key', 'standard'));
+  expect(iconFiles()).toEqual(expect.arrayContaining(replacedIcons()));
 });
 
 test.each(['de', 'en'] as const)('labels are unique (%s)', locale => {

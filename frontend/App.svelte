@@ -5,9 +5,11 @@
   import type {AccountChange, Budget, Card, Contract, Costs, Credentials, EntryIcon, Layout, OpenPayment, Overview, Payment, Profile, SignedIn, Terms} from './src/lib/api/types';
   import {dateLabel, fill, locale, selectLanguage, text, usesLabel} from './src/lib/i18n';
   import {amountText, parseAmount} from './src/lib/money';
+  import {showDesign} from './src/lib/design';
   import {selectTheme, theme} from './src/lib/theme';
   import AccountMenu from './src/lib/components/AccountMenu.svelte';
   import AccountForm from './src/features/account/AccountForm.svelte';
+  import DesignPicker from './src/features/account/DesignPicker.svelte';
   import Agenda from './src/features/agenda/Agenda.svelte';
   import CalendarAccess from './src/features/agenda/CalendarAccess.svelte';
   import LoginForm from './src/features/auth/LoginForm.svelte';
@@ -57,7 +59,18 @@
   }
 
   async function refresh() { overview = await api<Overview>('contracts'); }
-  async function enter() { account = await api<SignedIn>('account'); await refresh(); }
+  async function enter() {
+    account = await api<SignedIn>('account');
+    showDesign(account.design);
+    await refresh();
+  }
+  /** The sign-in page has no account, so it uses the design of the installation. */
+  async function showDefaultDesign() {
+    try {
+      const {design} = await api<{design: string}>('design');
+      if (!overview) showDesign(design);
+    } catch { /* The page works in any design. */ }
+  }
   async function load(id: string) {
     const loaded = await api<Contract>('contracts/' + id);
     close();
@@ -160,6 +173,12 @@
       if (overview) overview.layout = layout;
     });
   }
+  function saveDesign(design: string) {
+    return run(async () => {
+      await api('preferences', 'PUT', {design});
+      showDesign(design);
+    });
+  }
   function logout() {
     return run(async () => { await api('logout', 'POST'); overview = null; costs = null; filters = noFilters(); show('contracts'); });
   }
@@ -232,6 +251,7 @@
     });
   }
   onMount(() => { void run(enter, true); });
+  $effect(() => { if (ready && !overview) void showDefaultDesign(); });
 </script>
 
 <header class="container masthead">
@@ -275,6 +295,7 @@
       onEdit={editPayment} onReopen={reopenPayment} onSave={savePayment} onCancel={() => { payment = null; }} />
   {:else if view === 'account' && account}
     <AccountForm {account} {busy} {saved} onSave={saveAccount} />
+    <DesignPicker {busy} onSelect={saveDesign} />
   {:else if view === 'labels'}
     <LabelManager {overview} {busy} onSave={saveLabel} onRemove={removeLabel} onProblem={(code) => { failure = {code, field: ''}; }} />
   {:else if view === 'agenda'}

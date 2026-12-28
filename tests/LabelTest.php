@@ -13,9 +13,14 @@ final class LabelTest extends TestCase
 {
     /** One white pixel. */
     private const string PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8/5+hHgAHggJ/PchI7wAAAABJRU5ErkJggg==';
+    private Sqlite $store;
     private Api $api;
 
-    protected function setUp(): void { $this->api = new Api(new Sqlite(':memory:'), new Day('2026-03-01')); }
+    protected function setUp(): void
+    {
+        $this->store = new Sqlite(':memory:');
+        $this->api = new Api($this->store, new Day('2026-03-01'));
+    }
 
     private function rename(string $kind, string $from, string $to): void
     {
@@ -147,6 +152,19 @@ final class LabelTest extends TestCase
         $this->api->call('PUT', 'preferences', ['layout' => 'table']);
         self::assertSame('table', $this->api->call('GET', 'contracts')['layout']);
         self::assertSame('layout', $this->failure(fn() => $this->api->call('PUT', 'preferences', ['layout' => 'tiles']))->field);
+    }
+
+    public function testDesignIsStoredBesideTheLayout(): void
+    {
+        self::assertNull($this->store->preferences->design());
+        $this->api->call('PUT', 'preferences', ['layout' => 'table']);
+        $this->api->call('PUT', 'preferences', ['design' => 'forest']);
+        self::assertSame(['forest', 'table'], [$this->store->preferences->design()?->name, $this->api->call('GET', 'contracts')['layout']]);
+        foreach (['../forest', 'a"]', str_repeat('a', 41)] as $name) {
+            self::assertSame('design', $this->failure(fn() => $this->api->call('PUT', 'preferences', ['design' => $name]))->field);
+        }
+        self::assertSame('layout', $this->failure(fn() => $this->api->call('PUT', 'preferences'))->field);
+        self::assertSame('forest', $this->store->preferences->design()?->name);
     }
 
     public function testInvalidIconsAreRejected(): void

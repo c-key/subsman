@@ -49,6 +49,8 @@ final class Installation
     }
 
     public function today(): Day { return new Day((new \DateTimeImmutable('now', $this->zone))->format('Y-m-d')); }
+    /** For the sign-in page and accounts without a choice of their own. */
+    public function design(): string { return (string)($this->config['design'] ?? 'standard'); }
     public function store(string $id): Sqlite
     {
         if (!preg_match('/\A[a-f0-9]{32}\z/', $id)) { throw new \InvalidArgumentException('Ungültige Konto-ID.'); }

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import {design} from '../../lib/design';
   import {locale, text} from '../../lib/i18n';
   import {findIcons, iconGroups, iconUrl} from '../../lib/icons';
 
@@ -17,7 +18,7 @@
     {#each iconGroups as group (group.label.en)}
       <strong hidden={!Object.keys(group.icons).some(name => found.has(name))}>{group.label[$locale]}</strong>
       {#each Object.entries(group.icons) as [name, label] (name)}
-        <label title={label[$locale]} hidden={!found.has(name)}><input type="radio" name="icon" value={name} aria-label={label[$locale]} bind:group={icon}><img src={iconUrl(name)} alt=""></label>
+        <label title={label[$locale]} hidden={!found.has(name)}><input type="radio" name="icon" value={name} aria-label={label[$locale]} bind:group={icon}><img src={iconUrl(name, $design)} alt=""></label>
       {/each}
     {/each}
   </div>

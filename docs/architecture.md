@@ -37,7 +37,7 @@ PSR-7-Nachrichten (Nyholm), ein PSR-15-Handler als `Kernel` und league/route fü
 | Methode und Pfad | Zweck |
 | --- | --- |
 | `POST login`, `POST logout` | Sitzung, 12 Stunden Leerlauf. `login` ist Benutzername oder E-Mail |
-| `GET account`, `PUT account` | Benutzername und E-Mail des angemeldeten Kontos, `newPassword` ist leer oder das neue Passwort. `currentPassword` prüft der Server nur bei neuer E-Mail oder neuem Passwort |
+| `GET account`, `PUT account` | Benutzername, E-Mail und Design des angemeldeten Kontos. Bei `PUT` ist `newPassword` ist leer oder das neue Passwort. `currentPassword` prüft der Server nur bei neuer E-Mail oder neuem Passwort |
 | `GET contracts`, `POST contracts` | Liste mit Agenda, allen Einträgen samt Anzahl der Verträge (`labels`), ihrem Aussehen (`profiles`, `icons`) und der Listenansicht (`layout`), Anlage mit ersten Konditionen |
 | `GET`, `PUT`, `DELETE contracts/{id}` | Details, Stammdaten ändern, löschen |
 | `POST contracts/{id}/suspend`, `…/resume` | pausieren, fortsetzen |
@@ -47,7 +47,8 @@ PSR-7-Nachrichten (Nyholm), ein PSR-15-Handler als `Kernel` und league/route fü
 | `PUT labels` | Eintrag umbenennen: `kind`, `from`, `to`. Ein vorhandener Zielname führt beide zusammen |
 | `PUT icons` | Icon einer Kategorie oder Zahlungsart: `kind`, `name`, `icon`, leer zum Entfernen |
 | `PUT profiles` | Farbe und Bild eines Profils |
-| `PUT preferences` | Listenansicht des Kontos: `layout` ist `cards` oder `table` |
+| `PUT preferences` | Eine Einstellung des Kontos je Anfrage: `layout` ist `cards` oder `table`, `design` der Name eines Designs |
+| `GET design` | Design der Anmeldeseite, ohne Sitzung |
 | `GET statistics` | `payments` je Vertrag und Monat, `trend` mit den Jahreskosten zum Monatsende, elf Monate zurück bis elf voraus. Erfasste Beträge ersetzen den Preis, übersprungene Zahlungen zählen nicht |
 | `PUT`, `DELETE budgets` | Monatsbudget: `currency`, `minor`, `category` leer für alle Verträge. Die Liste steht als `budgets` in `GET contracts` |
 | `GET calendar` | iCal-Datei des Kontos, `&lang=en` für englische Texte |
@@ -62,6 +63,14 @@ Fehler haben die Form `{"error":{"code":"contract.stale"}}`. Bei ungültigen Ein
 Anbieter, Zahlungsart, Kategorie und Profil sind Texte am Vertrag. Die Tabelle `labels` führt zusätzlich die Liste aller Einträge, damit es auch welche ohne Vertrag gibt. Beim Speichern eines Vertrags kommen neue Namen dazu. Umbenennen und Löschen sind SQL-Updates in einer Transaktion. Sie erhöhen die Revision jedes betroffenen Vertrags, damit ein noch offenes Formular den alten Namen nicht zurückschreibt. Profilbilder verkleinert der Browser auf 96 × 96 Pixel. Der Server nimmt nur PNG, JPEG und WebP bis 24.000 Zeichen als Data-URL an und prüft den Inhalt. SVG ist ausgeschlossen, weil es Skripte enthalten kann.
 
 Die Icons sind Fluent Emoji von Microsoft (MIT) und liegen als einzelne Dateien im Repo. Gespeichert ist nur der Dateiname. Neue Icons brauchen eine Datei unter `frontend/src/assets/fluent-emoji` und einen Namen in einer Gruppe in `frontend/src/lib/icons.ts`, ein Test vergleicht beides. Die Suche in der Auswahl findet Namen und Gruppen. Logos von Zahlungsdiensten fehlen, weil sie Marken sind.
+
+Ein Design ist ein Ordner unter `frontend/src/designs`. Nach dem nächsten Build steht es unter „Meine Daten“ zur Wahl:
+
+- `design.json`: Bezeichnung auf Deutsch und Englisch und zwei Farben für die Vorschau.
+- `design.css`: Variablen aus `standard/design.css` unter `:root:root[data-design=ordnername]`, je Farbe ein Wert für Hell und einer für Dunkel. Was fehlt, kommt aus dem Standard.
+- `icons/`: wahlweise SVG-Dateien mit denselben Namen wie unter `assets/fluent-emoji`. Fehlende kommen von dort. Die mitgelieferten Designs tauschen keine Dateien aus, „Schlicht“ zeigt die Icons mit `--icon-filter` in Grau.
+
+Ein Test prüft Variablennamen und Kontraste jedes Ordners. Die Wahl steht in `preferences` in der Datenbank des Kontos. Ohne eigene Wahl und auf der Anmeldeseite gilt `design` aus `config.local.php`. Der Server prüft nur die Schreibweise des Namens, einen unbekannten zeigt der Browser als Standard. Eine Kopie im `localStorage` verhindert, dass die Farben beim Laden wechseln.
 
 Kalenderprogramme können sich nicht anmelden, deshalb steht der Abo-Schlüssel in der Adresse. Er gibt nur Lesezugriff auf Namen und Termine. Die Datenbank speichert nur seinen SHA-256-Hash, darum zeigt die Oberfläche die Adresse einmal an. Das Zugriffsprotokoll des Webservers enthält sie vollständig. Ein Passwortwechsel beendet das Abo nicht, weil sonst jeder Kalender neu einzurichten wäre.
 

@@ -1,0 +1,13 @@
+:root:root[data-design=berry] {
+  --page: light-dark(#fbf5f9, #1a131d);
+  --surface: light-dark(#ffffff, #231a27);
+  --field: light-dark(#fffbfd, #2b2030);
+  --accent: light-dark(#9b1f63, #f59ac8);
+  --accent-hover: light-dark(#741549, #fabddb);
+  --accent-fill: light-dark(#9b1f63, #e673ad);
+  --accent-fill-hover: light-dark(#741549, #f59ac8);
+  --on-accent: light-dark(#ffffff, #2a0819);
+  --series-0: light-dark(#9b1f63, #f59ac8);
+  --series-3: light-dark(#0b6ea8, #6cb8ea);
+  --corner: 1rem;
+}

@@ -1,0 +1,16 @@
+:root:root[data-design=forest] {
+  --page: light-dark(#f4f3ea, #121a15);
+  --surface: light-dark(#fdfcf6, #19231d);
+  --field: light-dark(#ffffff, #202c25);
+  --accent: light-dark(#2d6a3f, #a3d483);
+  --accent-hover: light-dark(#1e4d2c, #c0e5a8);
+  --accent-fill: light-dark(#2d6a3f, #8cc26a);
+  --accent-fill-hover: light-dark(#1e4d2c, #a3d483);
+  --on-accent: light-dark(#ffffff, #0f1f0a);
+  --positive: light-dark(#0f6a75, #62c6d1);
+  --positive-hover: light-dark(#0a4d55, #8dd9e1);
+  --on-positive: light-dark(#ffffff, #04191c);
+  --series-0: light-dark(#2d6a3f, #a3d483);
+  --series-2: light-dark(#8a5a2b, #d9a871);
+  --corner: .6rem;
+}
