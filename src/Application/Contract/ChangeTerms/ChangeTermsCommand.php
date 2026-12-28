@@ -10,6 +10,6 @@ final readonly class ChangeTermsCommand
         public string $contractId,
         public int $revision,
         public Terms $terms,
-        public bool $correct = false,
+        public bool $correct,
     ) {}
 }
