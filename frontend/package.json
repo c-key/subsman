@@ -4,9 +4,10 @@
   "type": "module",
   "scripts": {
     "check": "svelte-check --tsconfig ./tsconfig.json",
-    "test": "vitest run --dir src",
+    "test": "vitest run --exclude \"e2e/**\"",
     "build": "vite build",
     "verify": "npm run check && npm test && npm run build",
+    "designer": "vite --open /designer/",
     "e2e": "playwright test"
   },
   "dependencies": {

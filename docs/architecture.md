@@ -65,7 +65,7 @@ Anbieter, Zahlungsart, Kategorie und Profil sind Texte am Vertrag. Die Tabelle `
 
 Die Icons sind Fluent Emoji von Microsoft (MIT) und liegen als einzelne Dateien im Repo. Gespeichert ist nur der Dateiname. Neue Icons brauchen eine Datei unter `frontend/src/assets/fluent-emoji` und einen Namen in einer Gruppe in `frontend/src/lib/iconGroups.ts`, ein Test vergleicht beides. Die Auswahl lädt Namen und Bilder erst bei Bedarf, Bilder nur im sichtbaren Ausschnitt. Die Suche in der Auswahl findet Namen und Gruppen. Logos von Zahlungsdiensten fehlen, weil sie Marken sind.
 
-Ein Design ist ein Ordner unter `frontend/src/designs`. Nach dem nächsten Build steht es unter „Meine Daten“ zur Wahl:
+Ein Design ist ein Ordner unter `frontend/src/designs`. Der [Design-Editor](development.md#design-editor) legt ihn an, von Hand geht es auch. Nach dem nächsten Build steht es unter „Meine Daten“ zur Wahl:
 
 - `design.json`: Bezeichnung auf Deutsch und Englisch und zwei Farben für die Vorschau.
 - `design.css`: Variablen aus `standard/design.css` unter `:root:root[data-design=ordnername]`, je Farbe ein Wert für Hell und einer für Dunkel. Was fehlt, kommt aus dem Standard.

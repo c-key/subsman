@@ -24,6 +24,21 @@ Für die Browsertests einmal `npx playwright install chromium` in `frontend/` au
 
 Zum Entwickeln der Oberfläche `php -S 127.0.0.1:8080 -t public` starten und in `frontend/` `npx vite`. Vite leitet `/api.php` weiter.
 
+## Design-Editor
+
+```sh
+npm --prefix frontend run designer
+```
+
+Der Browser öffnet links den Editor für Farben, Rundung und Icons, rechts die echte Oberfläche mit erfundenen Verträgen. PHP und eine Anmeldung sind nicht nötig. Die Vorschau zeigt Hell und Dunkel, volle Breite und Handybreite, App und Anmeldeseite. Man kann sie bedienen, gespeichert wird dort nichts.
+
+- Der Editor warnt, wenn ein Text zu wenig Kontrast hat. Derselbe Maßstab gilt im Test der Designs.
+- Icons ersetzt man einzeln oder mehrere auf einmal über den Dateinamen. Der Editor nimmt SVG bis 200 KB und lehnt Skripte und externe Verweise ab.
+- „Speichern“ schreibt nach `frontend/src/designs/<name>`. „Standard“ lässt sich öffnen, aber nur unter neuem Namen speichern. Angefangenes bleibt im Browser erhalten.
+- Nach `npm --prefix frontend run build` oder `composer bundle` steht das Design unter „Meine Daten“ zur Wahl.
+
+Editor und Speicherfunktion gibt es nur im Entwicklungsserver. Der Build enthält sie nicht.
+
 ## Regeln für Abhängigkeiten und CI
 
 - `composer.lock` und `package-lock.json` sind versioniert. Die CI installiert mit `npm ci` und ohne Composer-Plugins und Skripte.

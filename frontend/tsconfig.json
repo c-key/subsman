@@ -25,6 +25,7 @@
     "main.js",
     "App.svelte",
     "src/**/*",
+    "designer/**/*",
     "e2e/**/*",
     "playwright.config.ts"
   ]

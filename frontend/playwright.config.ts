@@ -11,5 +11,9 @@ export default defineConfig({
     channel: process.env.E2E_CHANNEL, // For example "msedge" to use an installed browser.
     screenshot: 'only-on-failure',
   },
-  webServer: {command: 'node e2e/server.js', url: 'http://127.0.0.1:8099/index.html', reuseExistingServer: false},
+  webServer: [
+    {command: 'node e2e/server.js', url: 'http://127.0.0.1:8099/index.html', reuseExistingServer: false},
+    // The design editor only exists in the development server.
+    {command: 'npx vite --host 127.0.0.1 --port 8098 --strictPort', url: 'http://127.0.0.1:8098/designer/', reuseExistingServer: false},
+  ],
 });

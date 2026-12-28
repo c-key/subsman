@@ -3,7 +3,7 @@ const files = import.meta.glob<string>('../assets/fluent-emoji/*.svg', {eager: t
 const nameOf = (path: string) => path.slice(path.lastIndexOf('/') + 1, -4);
 const urls = new Map(Object.entries(files).map(([path, url]) => [nameOf(path), url]));
 /** A design may replace single icons with files of the same name. */
-const replacements = import.meta.glob<string>('../designs/*/icons/*.svg', {eager: true, query: '?url&no-inline', import: 'default'});
+export const replacements = import.meta.glob<string>('../designs/*/icons/*.svg', {eager: true, query: '?url&no-inline', import: 'default'});
 
 /** Undefined for unknown names, for example from a newer version. */
 export function iconUrl(name: string | undefined, design: string, replaced = replacements): string | undefined {
