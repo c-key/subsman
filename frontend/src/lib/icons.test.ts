@@ -1,5 +1,6 @@
 import {expect, test} from 'vitest';
-import {findIcons, iconFiles, iconGroups, iconUrl, replacedIcons} from './icons';
+import {findIcons, iconGroups} from './iconGroups';
+import {iconFiles, iconUrl, replacedIcons} from './icons';
 
 const all = iconGroups.flatMap(group => Object.entries(group.icons));
 
@@ -22,7 +23,7 @@ test.each(['de', 'en'] as const)('labels are unique (%s)', locale => {
 
 test('search looks at labels and groups in the chosen language', () => {
   expect(findIcons('', 'de').size).toBe(all.length);
-  expect([...findIcons(' KATZE ', 'de')]).toEqual(['cat-face']);
+  expect([...findIcons(' KATZE ', 'de')]).toEqual(['cat-face', 'black-cat', 'cat']);
   expect(findIcons('Katze', 'en').size).toBe(0);
   expect([...findIcons('trinken', 'de')]).toContain('pizza');
 });

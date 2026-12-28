@@ -7,7 +7,6 @@
   import EntryIcon from '../../lib/components/EntryIcon.svelte';
   import ProfileBadge from '../../lib/components/ProfileBadge.svelte';
   import {groupings, type Grouping} from '../contracts/list';
-  import IconPicker from './IconPicker.svelte';
   import {profileImage} from './image';
 
   /** `from` is empty for a new entry. */
@@ -69,7 +68,12 @@
       {/if}
     {/if}
     {#if hasIcon(kind)}
-      <IconPicker bind:icon={draft.icon} />
+      <!-- Loaded on demand, the names of all icons are large. -->
+      {#await import('./IconPicker.svelte') then {default: IconPicker}}
+        {#if draft}<IconPicker bind:icon={draft.icon} />{/if}
+      {:catch}
+        <p role="alert">{$text.iconsUnavailable}</p>
+      {/await}
     {/if}
     <div class="actions">
       <button disabled={busy}>{$text.save}</button>

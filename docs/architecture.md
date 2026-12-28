@@ -62,7 +62,7 @@ Fehler haben die Form `{"error":{"code":"contract.stale"}}`. Bei ungültigen Ein
 
 Anbieter, Zahlungsart, Kategorie und Profil sind Texte am Vertrag. Die Tabelle `labels` führt zusätzlich die Liste aller Einträge, damit es auch welche ohne Vertrag gibt. Beim Speichern eines Vertrags kommen neue Namen dazu. Umbenennen und Löschen sind SQL-Updates in einer Transaktion. Sie erhöhen die Revision jedes betroffenen Vertrags, damit ein noch offenes Formular den alten Namen nicht zurückschreibt. Profilbilder verkleinert der Browser auf 96 × 96 Pixel. Der Server nimmt nur PNG, JPEG und WebP bis 24.000 Zeichen als Data-URL an und prüft den Inhalt. SVG ist ausgeschlossen, weil es Skripte enthalten kann.
 
-Die Icons sind Fluent Emoji von Microsoft (MIT) und liegen als einzelne Dateien im Repo. Gespeichert ist nur der Dateiname. Neue Icons brauchen eine Datei unter `frontend/src/assets/fluent-emoji` und einen Namen in einer Gruppe in `frontend/src/lib/icons.ts`, ein Test vergleicht beides. Die Suche in der Auswahl findet Namen und Gruppen. Logos von Zahlungsdiensten fehlen, weil sie Marken sind.
+Die Icons sind Fluent Emoji von Microsoft (MIT) und liegen als einzelne Dateien im Repo. Gespeichert ist nur der Dateiname. Neue Icons brauchen eine Datei unter `frontend/src/assets/fluent-emoji` und einen Namen in einer Gruppe in `frontend/src/lib/iconGroups.ts`, ein Test vergleicht beides. Die Auswahl lädt Namen und Bilder erst bei Bedarf, Bilder nur im sichtbaren Ausschnitt. Die Suche in der Auswahl findet Namen und Gruppen. Logos von Zahlungsdiensten fehlen, weil sie Marken sind.
 
 Ein Design ist ein Ordner unter `frontend/src/designs`. Nach dem nächsten Build steht es unter „Meine Daten“ zur Wahl:
 
