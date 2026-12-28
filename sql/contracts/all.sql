@@ -1,0 +1,1 @@
+SELECT * FROM contracts ORDER BY name COLLATE NOCASE, id;

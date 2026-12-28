@@ -1,7 +1,8 @@
 <?php
 declare(strict_types=1);
 use SubsMan\Application\UseCase\SendReminders;
-use SubsMan\Infrastructure\{Installation, SmtpReminderSender};
+use SubsMan\Infrastructure\Installation;
+use SubsMan\Infrastructure\Mail\ReminderSenderFactory;
 
 if (PHP_SAPI !== 'cli') { exit(1); }
 require dirname(__DIR__) . '/vendor/autoload.php';
@@ -29,7 +30,7 @@ $lock = fopen($app->data . '/notify.lock', 'c');
 if (!$lock) { throw new RuntimeException('Cron-Sperre kann nicht geöffnet werden.'); }
 if (!flock($lock, LOCK_EX | LOCK_NB)) { exit; }
 $today = $app->today();
-$sender = new SmtpReminderSender($app->config['smtp']);
+$sender = ReminderSenderFactory::create($app->config, $app->data);
 $failed = false;
 foreach ($app->accounts->all() as $user) {
     try {

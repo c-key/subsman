@@ -2,128 +2,195 @@
   import {onMount} from 'svelte';
   import {errorMessage} from './src/lib/api/errors';
   import {api, apiUrl} from './src/lib/api/client.js';
-  import type {Contract, ContractDraft, Credentials, Overview, Terms, TermsDraft} from './src/lib/api/types';
-  import {text, locale, dateLabel, selectLanguage} from './src/lib/i18n';
+  import type {Card, Contract, Credentials, OpenPayment, Overview, Payment, Terms} from './src/lib/api/types';
+  import {dateLabel, fill, locale, selectLanguage, text} from './src/lib/i18n';
+  import {amountText, parseAmount} from './src/lib/money';
+  import {selectTheme, theme} from './src/lib/theme';
+  import Agenda from './src/features/agenda/Agenda.svelte';
   import LoginForm from './src/features/auth/LoginForm.svelte';
-  import ContractDetails from './src/features/contracts/ContractDetails.svelte';
   import ContractForm from './src/features/contracts/ContractForm.svelte';
-  import ContractOverview from './src/features/contracts/ContractOverview.svelte';
+  import ContractList from './src/features/contracts/ContractList.svelte';
+  import ContractSummary from './src/features/contracts/ContractSummary.svelte';
+  import PaymentHistory from './src/features/contracts/PaymentHistory.svelte';
+  import TermsHistory from './src/features/contracts/TermsHistory.svelte';
+  import Statistics from './src/features/statistics/Statistics.svelte';
+  import {changeDraft, cloneDraft, contractPayload, editDraft, emptyContract, termsDraft, termsPayload,
+    type ContractDraft, type PaymentDraft, type TermsDraft} from './src/features/contracts/drafts';
+  import {labelsOf, noFilters, type Sorting} from './src/features/contracts/list';
+
+  const views = ['contracts', 'agenda', 'statistics'] as const;
+  type Failure = {code: string; field: string};
 
   let overview = $state<Overview | null>(null);
+  let view = $state<typeof views[number]>('contracts');
   let contract = $state<Contract | null>(null);
   let form = $state<ContractDraft | null>(null);
   let terms = $state<TermsDraft | null>(null);
-  let error = $state('');
+  let payment = $state<PaymentDraft | null>(null);
+  let filters = $state(noFilters());
+  let sorting = $state<Sorting>('name');
+  let descending = $state(false);
+  let failure = $state<Failure | null>(null);
   let busy = $state(false);
   let ready = $state(false);
 
   async function run(task: () => Promise<void>, initial = false) {
     if (busy) return;
     busy = true;
-    error = '';
+    failure = null;
     try {
       await task();
-    } catch (failure) {
-      const unauthorized = failure instanceof Error && 'status' in failure && failure.status === 401;
-      if (unauthorized) { overview = null; close(); }
-      if (!initial || !unauthorized) {
-        error = failure instanceof Error && 'code' in failure && typeof failure.code === 'string' ? failure.code : 'unknown';
-      }
+    } catch (cause) {
+      const {status = 0, code = 'unknown', field = ''} = cause as Partial<Failure & {status: number}>;
+      if (status === 401) { overview = null; close(); }
+      if (!initial || status !== 401) failure = {code, field};
     } finally { busy = false; ready = true; }
   }
 
   async function refresh() { overview = await api<Overview>('contracts'); }
   async function load(id: string) {
-    contract = await api<Contract>('contracts/' + id);
-    form = null;
-    terms = null;
+    const loaded = await api<Contract>('contracts/' + id);
+    close();
+    contract = loaded;
   }
-  function close() { contract = null; form = null; terms = null; }
+  function close() { contract = null; form = null; terms = null; payment = null; }
+  function open(id: string) { return run(() => load(id)); }
+  function show(next: typeof view) { close(); failure = null; view = next; }
+  function invalid(field: string) { failure = {code: 'contract.invalid', field}; }
+
+  /** Sends a change of the opened contract and shows the stored result. */
+  function change(method: string, path: string, body: object = {}) {
+    return run(async () => {
+      if (!contract) return;
+      const {id, revision} = contract;
+      await api(`contracts/${id}${path}`, method, {...body, revision});
+      await refresh();
+      await load(id);
+    });
+  }
   function login(credentials: Credentials) {
     return run(async () => { await api('login', 'POST', credentials); await refresh(); });
   }
   function logout() {
-    return run(async () => { await api('logout', 'POST'); overview = null; close(); });
+    return run(async () => { await api('logout', 'POST'); overview = null; filters = noFilters(); close(); });
   }
+  function reload() {
+    return run(async () => { await refresh(); if (contract) await load(contract.id); });
+  }
+
   function newContract() {
     if (!overview) return;
     close();
-    form = {name: '', start: overview.today, minor: 0, currency: 'EUR', tier: '', description: '', leadDays: 14};
+    form = emptyContract(overview.today);
   }
-  function editContract() {
-    if (!contract) return;
-    terms = null;
-    const {name, start, payment, paymentMonths, renewal, cancelBy, ends, leadDays} = contract;
-    form = {name, start, payment, paymentMonths, renewal, cancelBy, ends, leadDays, minor: 0, currency: 'EUR', tier: '', description: ''};
+  function clone() {
+    if (!contract || !overview) return;
+    const draft = cloneDraft($state.snapshot(contract), overview.today, $text.copySuffix, $locale);
+    close();
+    form = draft;
   }
-  function editTerms(existing: Terms | null) {
-    if (!overview) return;
-    terms = existing ? {...existing, correction: true} : {from: overview.today, minor: 0, currency: 'EUR', tier: '', description: '', decision: ''};
-  }
-  function save() {
+  function saveContract() {
+    if (!form) return;
+    const fields = contractPayload($state.snapshot(form));
+    if (contract) return change('PUT', '', fields);
+    const initial = termsPayload($state.snapshot(form.terms));
+    if (!initial) return invalid('minor');
     return run(async () => {
-      if (!form) return;
-      let id: string;
-      if (contract) {
-        id = contract.id;
-        const {name, start, payment, paymentMonths, renewal, cancelBy, ends, leadDays} = form;
-        await api('contracts/' + id, 'PUT', {name, start, payment, paymentMonths, renewal, cancelBy, ends, leadDays, revision: contract.revision});
-      } else {
-        id = (await api<{id:string}>('contracts', 'POST', form)).id;
-      }
-      form = null;
+      const {id} = await api<{id: string}>('contracts', 'POST', {...fields, ...initial});
       await refresh();
       await load(id);
     });
+  }
+  function remove() {
+    if (!contract || !window.confirm(fill($text.confirmRemove, {name: contract.name}))) return;
+    const {id, revision} = contract;
+    return run(async () => { await api('contracts/' + id, 'DELETE', {revision}); close(); await refresh(); });
+  }
+
+  function editTerms(existing: Terms | null) {
+    if (!contract || !overview) return;
+    payment = null;
+    terms = existing ? termsDraft($state.snapshot(existing), $locale) : changeDraft($state.snapshot(contract), overview.today);
   }
   function saveTerms() {
-    return run(async () => {
-      if (!contract || !terms) return;
-      const {id, revision} = contract;
-      await api(`contracts/${id}/terms`, terms.correction ? 'PUT' : 'POST', {...terms, revision});
-      terms = null;
-      await refresh();
-      await load(id);
-    });
+    if (!terms) return;
+    const payload = termsPayload($state.snapshot(terms));
+    return payload ? change(terms.correction ? 'PUT' : 'POST', '/terms', payload) : invalid('minor');
   }
   function withdrawTerms(from: string) {
-    if (!window.confirm($text.confirm.replace('{date}',dateLabel(from,$locale)))) return;
+    if (window.confirm(fill($text.confirmWithdraw, {date: dateLabel(from, $locale)}))) return change('DELETE', '/terms', {from});
+  }
+
+  function editPayment(source: OpenPayment | Payment) {
+    const {due, minor, currency, coveredUntil} = source;
+    const recorded = 'status' in source ? source : null;
+    terms = null;
+    payment = {due, currency, coveredUntil, amount: amountText(minor, currency, $locale), paidOn: recorded?.paidOn ?? due, note: recorded?.note ?? ''};
+  }
+  function savePayment(status: 'paid' | 'skipped') {
+    if (!payment) return;
+    const {amount, ...rest} = $state.snapshot(payment);
+    const minor = parseAmount(amount, rest.currency);
+    return minor === null ? invalid('minor') : change('PUT', '/payments', {...rest, minor, status});
+  }
+  function reopenPayment(due: string) {
+    if (window.confirm(fill($text.confirmReopen, {date: dateLabel(due, $locale)}))) return change('DELETE', '/payments', {due});
+  }
+  function quickPaid(card: Card, due: string) {
     return run(async () => {
-      if (!contract) return;
-      const {id, revision} = contract;
-      await api(`contracts/${id}/terms`, 'DELETE', {from, revision});
+      await api(`contracts/${card.id}/payments`, 'PUT', {due, revision: card.revision});
       await refresh();
-      await load(id);
     });
   }
   onMount(() => { void run(refresh, true); });
 </script>
 
-<main class="container">
-  <header class="masthead">
-    <h1>SubsMan</h1>
+<header class="container masthead">
+  <h1>SubsMan</h1>
+  <div class="settings">
     <select aria-label={$text.language} value={$locale} onchange={(e) => selectLanguage(e.currentTarget.value)}>
       <option value="de">Deutsch</option><option value="en">English</option>
     </select>
-  </header>
-  {#if error}<p role="alert">{errorMessage(error, $locale)}</p>{/if}
+    <select aria-label={$text.theme} value={$theme} onchange={(e) => selectTheme(e.currentTarget.value)}>
+      {#each Object.entries($text.themes) as [value, label]}<option {value}>{label}</option>{/each}
+    </select>
+    {#if overview}<button class="secondary outline" type="button" disabled={busy} onclick={logout}>{$text.logout}</button>{/if}
+  </div>
+</header>
+<main class="container">
+  {#if overview}
+    <nav class="tabs" aria-label={$text.views}>
+      {#each views as key}
+        <button type="button" class="outline" aria-current={view === key ? 'page' : undefined} disabled={busy} onclick={() => show(key)}>{$text[key]}</button>
+      {/each}
+      <button type="button" disabled={busy} onclick={newContract}>{$text.create}</button>
+    </nav>
+  {/if}
+  {#if failure}
+    <p role="alert">{errorMessage(failure.code, $locale)}
+      {#if failure.field}<strong>{$text.fields[failure.field] ?? failure.field}</strong>{/if}
+      {#if failure.code === 'contract.stale'}<button class="text" type="button" onclick={reload}>{$text.reload}</button>{/if}</p>
+  {/if}
   {#if !ready}
     <p aria-busy="true">{$text.loading}</p>
   {:else if !overview}
     <LoginForm {busy} onLogin={login} />
+  {:else if form}
+    <ContractForm bind:draft={form} cards={overview.contracts} editing={!!contract} {busy} onSave={saveContract} onCancel={() => { form = null; failure = null; }} />
+  {:else if contract}
+    <ContractSummary {contract} {busy} onClose={close} onClone={clone} onRemove={remove}
+      onEdit={() => { if (contract) form = editDraft($state.snapshot(contract)); }}
+      onSuspend={() => change('POST', contract?.suspendedOn ? '/resume' : '/suspend')} />
+    <TermsHistory {contract} today={overview.today} {busy} providers={labelsOf(overview.contracts, 'provider')} bind:draft={terms}
+      onEdit={editTerms} onWithdraw={withdrawTerms} onSave={saveTerms} onCancel={() => { terms = null; }} />
+    <PaymentHistory {contract} {busy} bind:draft={payment}
+      onEdit={editPayment} onReopen={reopenPayment} onSave={savePayment} onCancel={() => { payment = null; }} />
+  {:else if view === 'agenda'}
+    <Agenda {overview} {busy} onOpen={open} onPaid={quickPaid} />
+  {:else if view === 'statistics'}
+    <Statistics cards={overview.contracts} />
   {:else}
-    <nav class="actions" aria-label={$text.manage}>
-      <button type="button" disabled={busy} onclick={newContract}>{$text.create}</button>
-      <a href={apiUrl('export')}>{$text.exportDb}</a>
-      <button class="secondary outline" type="button" disabled={busy} onclick={logout}>{$text.logout}</button>
-    </nav>
-    {#if form}
-      <ContractForm bind:draft={form} editing={!!contract} {busy} onSave={save} onCancel={() => { form = null; }} />
-    {:else if contract}
-      <ContractDetails {contract} today={overview.today} {busy} bind:draft={terms}
-        onEdit={editContract} onClose={close} onEditTerms={editTerms} onWithdrawTerms={withdrawTerms}
-        onSaveTerms={saveTerms} onCancelTerms={() => { terms = null; }} />
-    {/if}
-    <ContractOverview {overview} {busy} onOpen={(id) => run(() => load(id))} />
+    <ContractList cards={overview.contracts} {busy} bind:filters bind:sorting bind:descending onOpen={open} onPaid={quickPaid} />
+    <p><a href={apiUrl('export')}>{$text.exportDb}</a></p>
   {/if}
 </main>

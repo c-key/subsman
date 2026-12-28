@@ -10,11 +10,13 @@ final readonly class SqliteUserRepository implements UserRepository
 {
     public function __construct(private PDO $db) {}
 
+    #[\Override]
     public function add(Account $account, string $hash): void
     {
         $this->execute('insert', [$account->id, strtolower(trim($account->email)), $hash]);
     }
 
+    #[\Override]
     public function all(): array
     {
         $accounts = [];
@@ -24,12 +26,20 @@ final readonly class SqliteUserRepository implements UserRepository
         return $accounts;
     }
 
+    #[\Override]
     public function findLogin(string $email): ?LoginRecord
     {
         $row = $this->execute('login', [strtolower(trim($email))])->fetch();
         return $row ? new LoginRecord($row['id'], $row['hash']) : null;
     }
 
+    #[\Override]
+    public function changeHash(string $id, string $hash): void
+    {
+        $this->execute('rehash', [$hash, $id]);
+    }
+
+    #[\Override]
     public function reserveAttempt(string $address, int $now): bool
     {
         $this->execute('expire', [$now]);
@@ -38,6 +48,7 @@ final readonly class SqliteUserRepository implements UserRepository
         finally { $query->closeCursor(); }
     }
 
+    /** @param list<int|string> $params */
     private function execute(string $name, array $params = []): \PDOStatement
     {
         $sql = file_get_contents(dirname(__DIR__, 3) . '/sql/accounts/' . $name . '.sql');

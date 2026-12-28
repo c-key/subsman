@@ -6,7 +6,7 @@ use PHPUnit\Framework\TestCase;
 use SubsMan\Application\Contract\WithdrawTermsChange\{WithdrawTermsChangeCommand, WithdrawTermsChangeHandler};
 use SubsMan\Application\Exception\{Conflict, NotFound};
 use SubsMan\Application\Port\ContractRepository;
-use SubsMan\Domain\Contract;
+use SubsMan\Domain\{Contract, ContractDetails};
 use SubsMan\Domain\ValueObject\{Day, Money, Terms};
 
 #[Group('london')]
@@ -17,7 +17,7 @@ final class WithdrawTermsChangeHandlerTest extends TestCase
     private function contract(): Contract
     {
         $start = new Day('2026-01-01');
-        $contract = new Contract(self::ID, 'Mobil', $start, null, null, null, null, null, 14, 2);
+        $contract = new Contract(self::ID, $start, new ContractDetails('Mobil'), $start, revision: 2);
         $contract->schedule(new Terms($start, new Money(999, 'EUR'), 'Basic', ''));
         $contract->schedule(new Terms(new Day('2027-01-01'), new Money(1299, 'EUR'), 'Plus', ''));
         return $contract;

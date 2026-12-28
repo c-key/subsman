@@ -6,18 +6,17 @@ use PHPUnit\Framework\TestCase;
 use SubsMan\Application\Exception\Conflict;
 use SubsMan\Domain\ValueObject\Day;
 use SubsMan\Infrastructure\Sqlite;
-use SubsMan\Presentation\Http\{ContractController, Request};
+use SubsMan\Tests\Api;
 
 #[Group('classic')]
 final class ContractMutationTest extends TestCase
 {
-    private ContractController $controller;
+    private Api $api;
     private string $route;
 
     protected function setUp(): void
     {
-        $store = new Sqlite(':memory:');
-        $this->controller = new ContractController($store->contracts, $store->views, new Day('2026-02-01'));
+        $this->api = new Api(new Sqlite(':memory:'), new Day('2026-02-01'));
         $this->route = 'contracts';
         $this->route .= '/' . $this->request('POST', ['name'=>'Mobil', 'start'=>'2026-01-01', 'minor'=>999])['id'];
         $this->request('POST', ['revision'=>1, 'from'=>'2026-03-01', 'minor'=>1299], '/terms');
@@ -25,8 +24,7 @@ final class ContractMutationTest extends TestCase
 
     private function request(string $method, array $body = [], string $suffix = ''): array
     {
-        return $this->controller->dispatch(Request::parse($method, $this->route . $suffix,
-            ['CONTENT_TYPE'=>'application/json', 'HTTP_X_VERTRAGSPLANER'=>'1'], json_encode($body, JSON_THROW_ON_ERROR)));
+        return $this->api->call($method, $this->route . $suffix, $body);
     }
 
     public function testCorrectionReplacesOnlySelectedTerms(): void

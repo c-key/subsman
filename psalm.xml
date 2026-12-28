@@ -1,4 +1,4 @@
-<psalm xmlns="https://getpsalm.org/schema/config" errorLevel="4">
+<psalm xmlns="https://getpsalm.org/schema/config" errorLevel="4" findUnusedCode="false">
     <projectFiles>
         <directory name="src"/>
         <directory name="public"/>

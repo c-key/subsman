@@ -1,26 +1,36 @@
-export type Credentials = { email: string; password: string };
-export type Price = { minor: number; currency: string; tier: string; description: string };
-export type Terms = Price & { from: string; decision: string | null };
-export type TermsDraft = Terms & { correction?: boolean };
-export interface ContractFields {
-  name: string;
-  start: string;
-  payment?: string | null;
-  paymentMonths?: number | null;
-  cancelBy?: string | null;
-  renewal?: string | null;
-  ends?: string | null;
-  leadDays: number;
+export type Credentials = {email: string; password: string};
+export type Unit = 'day' | 'week' | 'month' | 'year';
+export type Cycle = {count: number; unit: Unit};
+export type State = 'active' | 'upcoming' | 'suspended' | 'ended';
+export type Tracking = 'manual' | 'auto';
+
+export interface Labels {
+  category: string; profile: string; paymentMethod: string;
+  color: string; notes: string; link: string;
 }
-export type ContractDraft = ContractFields & Price;
+export interface ContractFields extends Labels {
+  name: string; start: string; ends: string | null;
+  payment: string | null; paymentEvery: Cycle | null;
+  renewal: string | null; renewalEvery: Cycle | null; notice: Cycle | null; cancelBy: string | null;
+  leadDays: number; reminders: boolean; tracking: Tracking; trackedFrom: string;
+}
+export interface TermsFields {
+  provider: string; currency: string; tier: string; description: string;
+  decision: string | null; billingFrom: string | null; billingEvery: Cycle | null;
+}
+export interface Terms extends TermsFields {from: string; until: string | null; minor: number; every: Cycle | null}
+export interface OpenPayment {due: string; coveredUntil: string | null; minor: number; currency: string; tier: string}
+export interface Payment extends OpenPayment {status: 'paid' | 'skipped'; paidOn: string | null; note: string; automatic: boolean}
 export interface Contract extends ContractFields {
-  id: string;
-  revision: number;
-  terms: Terms[];
-  nextPayment: string | null;
+  id: string; revision: number; state: State; suspendedOn: string | null;
+  nextPayment: string | null; nextDeadline: string | null; nextRenewal: string | null;
+  terms: Terms[]; open: OpenPayment[]; payments: Payment[];
 }
-export interface Overview {
-  today: string;
-  contracts: Array<{id: string; name: string; ends: string | null; minor: number | null; currency: string | null}>;
-  upcoming: Array<{id: string; key: string; name: string; kind: string; date: string}>;
+export interface Card extends Pick<Labels, 'category' | 'profile' | 'paymentMethod' | 'color'> {
+  id: string; provider: string; revision: number; name: string; state: State; start: string; ends: string | null;
+  minor: number | null; currency: string | null; tier: string | null; paymentEvery: Cycle | null;
+  nextPayment: string | null; nextDeadline: string | null; nextRenewal: string | null; yearlyMinor: number | null;
+  open: Array<Pick<OpenPayment, 'due' | 'minor' | 'currency'>>;
 }
+export interface AgendaEvent {id: string; key: string; name: string; kind: string; date: string}
+export interface Overview {today: string; contracts: Card[]; upcoming: AgendaEvent[]}

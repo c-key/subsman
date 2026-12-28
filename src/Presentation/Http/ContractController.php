@@ -2,68 +2,103 @@
 declare(strict_types=1);
 namespace SubsMan\Presentation\Http;
 
+use Psr\Http\Message\{ResponseInterface, ServerRequestInterface};
+use SubsMan\Application\Contract\ChangeSuspension\{ChangeSuspensionCommand, ChangeSuspensionHandler};
+use SubsMan\Application\Contract\ChangeTerms\{ChangeTermsCommand, ChangeTermsHandler};
+use SubsMan\Application\Contract\CreateContract\{CreateContractCommand, CreateContractHandler};
+use SubsMan\Application\Contract\DeleteContract\{DeleteContractCommand, DeleteContractHandler};
+use SubsMan\Application\Contract\PaymentLedger;
+use SubsMan\Application\Contract\UpdateContract\{UpdateContractCommand, UpdateContractHandler};
 use SubsMan\Application\Contract\WithdrawTermsChange\{WithdrawTermsChangeCommand, WithdrawTermsChangeHandler};
-use SubsMan\Application\Exception\{Conflict, NotFound};
-use SubsMan\Application\UseCase\SaveContract;
+use SubsMan\Application\Exception\NotFound;
+use SubsMan\Application\Port\{ContractRepository, PaymentRepository};
+use SubsMan\Application\Query\ContractViews;
 use SubsMan\Domain\ValueObject\Day;
-use SubsMan\Application\Port\{ContractRepository, ContractReadModel};
 
 final readonly class ContractController
 {
-    public function __construct(private ContractRepository $store, private ContractReadModel $views, private Day $today) {}
+    public function __construct(
+        private ContractRepository $contracts,
+        private PaymentRepository $payments,
+        private ContractViews $views,
+        private Day $today,
+    ) {}
 
-    public function dispatch(Request $request): array
+    public function index(): ResponseInterface
     {
-        $save = new SaveContract($this->store);
-        $data = $request->data;
-        if ($request->route === 'contracts') {
-            return match ($request->method) {
-                'GET' => ['today'=>$this->today->value, 'contracts'=>$this->views->overview($this->today), 'upcoming'=>$this->views->agenda($this->today)],
-                'POST' => ['id'=>$save->create($data)],
-                default => throw new HttpError(405, 'request.method'),
-            };
-        }
-        if (!preg_match('~\Acontracts/([a-f0-9]{32})(/terms)?\z~', $request->route, $match)) {
-            throw new HttpError(404, 'request.route');
-        }
-        $id = $match[1];
-        if (isset($match[2])) {
-            match ($request->method) {
-                'DELETE' => $this->withdraw($id, $data),
-                'PUT', 'POST' => $save->changeTerms($id, $data, $request->method === 'PUT'),
-                default => throw new HttpError(405, 'request.method'),
-            };
-        } elseif ($request->method === 'GET') {
-            return $this->details($id);
-        } elseif ($request->method === 'PUT') {
-            $save->update($id, $data);
-        } else {
-            throw new HttpError(405, 'request.method');
-        }
-        return ['ok'=>true];
+        return JsonResponse::of([
+            'today' => $this->today->value,
+            'contracts' => $this->views->overview($this->today),
+            'upcoming' => $this->views->agenda($this->today),
+        ]);
     }
 
-    private function withdraw(string $id, array $data): void
+    /** @param array{id: string} $vars */
+    public function show(ServerRequestInterface $request, array $vars): ResponseInterface
     {
-        if (!is_int($data['revision'] ?? null)) { throw new Conflict('Revision fehlt.'); }
-        if (!is_string($data['from'] ?? null)) { throw new \InvalidArgumentException('Datum fehlt.'); }
-        $command = new WithdrawTermsChangeCommand($id, $data['revision'], new Day(trim($data['from'])));
-        (new WithdrawTermsChangeHandler($this->store, $this->today))->handle($command);
+        $contract = $this->contracts->get($vars['id']) ?? throw new NotFound('Vertrag nicht gefunden.');
+        $ledger = new PaymentLedger($contract, $this->payments->of($contract->id), $this->today);
+        return JsonResponse::of(ContractOutput::details($contract, $ledger, $this->today));
     }
 
-    private function details(string $id): array
+    public function create(ServerRequestInterface $request): ResponseInterface
     {
-        $c = $this->store->get($id) ?? throw new NotFound('Vertrag nicht gefunden.');
-        return [
-            'id'=>$c->id, 'name'=>$c->name, 'start'=>$c->start->value,
-            'payment'=>$c->payment?->value, 'paymentMonths'=>$c->paymentMonths,
-            'renewal'=>$c->renewal?->value, 'cancelBy'=>$c->cancelBy?->value,
-            'ends'=>$c->ends?->value, 'leadDays'=>$c->leadDays, 'revision'=>$c->revision,
-            'nextPayment'=>$c->nextPayment($this->today)?->value,
-            'terms'=>array_map(static fn ($t)=>[
-                'from'=>$t->from->value, 'minor'=>$t->price->minor, 'currency'=>$t->price->currency,
-                'tier'=>$t->tier, 'description'=>$t->description, 'decision'=>$t->decision?->value,
-            ], $c->conditions()),
-        ];
+        $in = Input::from($request);
+        $command = new CreateContractCommand(ContractInput::details($in), ContractInput::terms($in, $in->requiredDay('start')), $in->day('trackedFrom'));
+        return JsonResponse::of(['id' => (new CreateContractHandler($this->contracts, $this->today))->handle($command)], 201);
+    }
+
+    /** @param array{id: string} $vars */
+    public function update(ServerRequestInterface $request, array $vars): ResponseInterface
+    {
+        $in = Input::from($request);
+        (new UpdateContractHandler($this->contracts, $this->payments, $this->today))
+            ->handle(new UpdateContractCommand($vars['id'], $in->revision(), ContractInput::details($in), $in->day('trackedFrom')));
+        return JsonResponse::ok();
+    }
+
+    /** @param array{id: string} $vars */
+    public function delete(ServerRequestInterface $request, array $vars): ResponseInterface
+    {
+        (new DeleteContractHandler($this->contracts))->handle(new DeleteContractCommand($vars['id'], Input::from($request)->revision()));
+        return JsonResponse::ok();
+    }
+
+    /** @param array{id: string} $vars */
+    public function suspend(ServerRequestInterface $request, array $vars): ResponseInterface
+    {
+        return $this->changeSuspension($request, $vars['id'], true);
+    }
+
+    /** @param array{id: string} $vars */
+    public function resume(ServerRequestInterface $request, array $vars): ResponseInterface
+    {
+        return $this->changeSuspension($request, $vars['id'], false);
+    }
+
+    /** @param array{id: string} $vars */
+    public function changeTerms(ServerRequestInterface $request, array $vars): ResponseInterface
+    {
+        $in = Input::from($request);
+        $terms = ContractInput::terms($in, $in->requiredDay('from'));
+        (new ChangeTermsHandler($this->contracts))
+            ->handle(new ChangeTermsCommand($vars['id'], $in->revision(), $terms, $request->getMethod() === 'PUT'));
+        return JsonResponse::ok();
+    }
+
+    /** @param array{id: string} $vars */
+    public function withdrawTerms(ServerRequestInterface $request, array $vars): ResponseInterface
+    {
+        $in = Input::from($request);
+        (new WithdrawTermsChangeHandler($this->contracts, $this->today))
+            ->handle(new WithdrawTermsChangeCommand($vars['id'], $in->revision(), $in->requiredDay('from')));
+        return JsonResponse::ok();
+    }
+
+    private function changeSuspension(ServerRequestInterface $request, string $id, bool $suspend): ResponseInterface
+    {
+        (new ChangeSuspensionHandler($this->contracts, $this->payments, $this->today))
+            ->handle(new ChangeSuspensionCommand($id, Input::from($request)->revision(), $suspend));
+        return JsonResponse::ok();
     }
 }

@@ -1,21 +1,31 @@
-# Teststrategie für SubsMan
+# Teststrategie
 
-Beide Teststile gehören projektweit zur Entwicklung. Die zu prüfende Aussage entscheidet über den Stil, nicht die Anzahl der Testfälle. Für jede Änderung die relevanten Fälle ergänzen; keine Pflicht, dasselbe Verhalten zweimal zu testen.
+Beide Teststile gehören zur Entwicklung. Die zu prüfende Aussage entscheidet über den Stil. Dasselbe Verhalten nicht doppelt testen.
 
 ## Classic / Detroit: Welcher Zustand ist danach sichtbar?
 
-- Fachregeln mit echten Aggregaten und Value Objects testen. Bei Persistenz die realen Adapter mit isoliertem SQLite-Schema und echten Migrationen benutzen.
-- Beispiel: Nach einer zurückgezogenen Erhöhung bleiben der bisherige Preis und spätere unabhängige Änderungen erhalten. Nach einem fehlgeschlagenen Schreibvorgang sind Historie und Revision unverändert.
-- Auch im Frontend Nutzeraktionen und sichtbare Ergebnisse prüfen, nicht interne Komponentenvariablen.
+- Fachregeln mit echten Aggregaten und Wertobjekten testen, Persistenz mit den echten Adaptern, einer isolierten SQLite-Datei und den echten Migrationen.
+- Beispiel: Nach einer zurückgezogenen Erhöhung bleiben der bisherige Preis und spätere Änderungen erhalten. Nach einem fehlgeschlagenen Schreibvorgang sind Historie und Revision unverändert.
+- Im Frontend sichtbare Ergebnisse prüfen, nicht Komponentenvariablen.
 
-## London / Mockist: Welche Interaktion ist vertraglich wichtig?
+## London / Mockist: Welche Interaktion ist wichtig?
 
-- Abhängigkeiten an Ports ersetzen. Stubs liefern Eingaben, Mocks prüfen relevante Aufrufe, Argumente und bewusst unterlassene Nebenwirkungen.
-- Beispiele: Bei veralteter Revision nie speichern. Bei Versandfehler keinen Versandvermerk setzen. Im Frontend für einen abgebrochenen Dialog keine Mutation an die API senden.
-- Keine privaten Methoden, SQL-Strings oder Aufrufreihenfolgen ohne fachliche Bedeutung festschreiben. Domänenobjekte nicht durch Mocks ersetzen. Ein Mock-Test ersetzt keinen Integrationstest des Adapters.
+- Abhängigkeiten an Ports ersetzen. Mocks prüfen Aufrufe, Argumente und bewusst unterlassene Nebenwirkungen.
+- Beispiele: Bei veralteter Revision nie speichern. Bei einem Versandfehler keinen Versandvermerk setzen.
+- Keine privaten Methoden, SQL-Texte oder bedeutungslosen Aufrufreihenfolgen festschreiben. Domänenobjekte nicht mocken. Ein Mock-Test ersetzt keinen Integrationstest des Adapters.
 
-## Ausführung und Review
+## Welcher Test wohin gehört
 
-`composer test` führt alle PHPUnit-Tests einschließlich der Integrationstests aus. Die gezielten Beispiele mit `vendor/bin/phpunit --group classic` bzw. `vendor/bin/phpunit --group london` ausführen. Die Gruppen sind keine vollständige Aufteilung der Bestandstests. Zeitpunkte explizit setzen, Daten je Test isolieren, keine echten Mails oder Produktivdaten verwenden. Bei Fehlerkorrekturen einen Regressionstest ergänzen. Für jeden Review die ausgeführten Prüfungen und offenen Lücken nennen.
+| Ort | Inhalt |
+| --- | --- |
+| `tests/` | Kalender, Konditionen, Zahlungen, Migrationen, Konten, Versand und die HTTP-Schnittstelle über den `Kernel` |
+| `frontend/src/**/*.test.ts` | Beträge, Filter, Sortierung, Summen, Gruppen der Agenda, Umwandlung der Formulare |
+| `frontend/e2e/` | Abläufe im Browser gegen eine Wegwerf-Installation unter `build/e2e` |
 
-Frontend: `npm --prefix frontend run verify` prüft Typen und Build, nicht das Verhalten im Browser. Bis ein Browser-Testlauf existiert, die Abnahmeschritte im README manuell ausführen.
+Die Browsertests decken ab: Anlage bis Löschen mit Konditionshistorie, Zahlungen, Trennung zweier Konten mit fremder Vertrags-ID und Export, veraltete Revision, Sprache, Thema, 360 Pixel Breite, zweimaliges `notify` mit Datei-Adapter und Verstöße gegen die Content Security Policy.
+
+Nicht automatisch geprüft: SMTP-Zustellung, Apache mit `.htaccess`, Cron und HTTPS auf dem Zielhosting. Die Schritte dafür stehen in der [Abnahme](v1.md#stand-der-freigabe).
+
+## Regeln
+
+Zeitpunkte explizit setzen, Daten je Test isolieren, keine echten Mails oder Produktivdaten verwenden. Bei Fehlerkorrekturen einen Regressionstest ergänzen. Im Review die ausgeführten Prüfungen und offenen Lücken nennen. Die Gruppen `classic` und `london` (`vendor/bin/phpunit --group london`) enthalten Beispiele, nicht alle Tests.

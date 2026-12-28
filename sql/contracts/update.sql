@@ -1,2 +1,2 @@
-UPDATE contracts SET name=?, start=?, payment=?, payment_months=?, renewal=?, cancel_by=?, ends=?, lead_days=?, revision=revision+1
-WHERE id=? AND revision=?;
+UPDATE contracts SET revision=revision+1, name=:name, start=:start, payment=:payment, payment_count=:payment_count, payment_unit=:payment_unit, renewal=:renewal, renewal_count=:renewal_count, renewal_unit=:renewal_unit, notice_count=:notice_count, notice_unit=:notice_unit, cancel_by=:cancel_by, ends=:ends, lead_days=:lead_days, reminders=:reminders, tracking=:tracking, tracked_from=:tracked_from, suspended_on=:suspended_on, category=:category, profile=:profile, payment_method=:payment_method, color=:color, notes=:notes, link=:link
+WHERE id=:id AND revision=:revision;

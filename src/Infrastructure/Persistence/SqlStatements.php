@@ -7,6 +7,7 @@ use PDOStatement;
 
 final class SqlStatements
 {
+    /** @var array<string, string> */
     private array $sources = [];
 
     public function __construct(private readonly PDO $db) {}
@@ -24,6 +25,7 @@ final class SqlStatements
         return $this->db->prepare($this->sources[$name]);
     }
 
+    /** @param array<array-key, int|string|null> $parameters */
     public function execute(string $name, array $parameters = []): PDOStatement
     {
         $stmt = $this->prepare($name);

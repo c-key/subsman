@@ -1,24 +1,44 @@
-# Entwicklung und Abgleich mit Hazuri
+# Entwicklung und Werkzeuge
 
-Referenz: [Hazuri e2e9a15](https://github.com/c-key/hazuri/tree/e2e9a15), insbesondere `docs/development.md`, `docs/result.md`, `composer.json` und die Qualitätskonfiguration. Stand 28.12.2026. Abgleich mit verfügbaren Gesprächsausschnitten, kein vollständiges Chatprotokoll. Diskutierte Kandidaten sind nicht automatisch Projektstandard.
-
-| Entscheidung | Stand in SubsMan |
-| --- | --- |
-| KISS, DDD, Ports & Adapter, PSR-4 | Fachkern und Adapter getrennt, `SubsMan` statt fremdem Namespace. [Details](architecture.md) |
-| PHP 8.5.x / 8.6.x, mbstring, PDO SQLite | Composer-Ziel, ersetzt 8.4. Vor Update Web- und CLI-PHP prüfen. CI zunächst 8.5, 8.6 separat nachweisen. |
-| PHP-DI 7, PSR-3 / Monolog 3 | HTTP-Einstieg nutzt Container und Fehlerlogger. PHP-Fehlerlog statt eigener Logrotation, Betrieb muss Zugriff und Aufbewahrung regeln. |
-| League Route 6, Nyholm PSR-7 und Server | In Composer aufgenommen, noch nicht im Request-Pfad. Nächster Schritt: begrenztes Body-Lesen und Session-Schutz mit HTTP-Vertragstests absichern, dann PSR-Middleware und Routing einführen. |
-| Result statt Exceptions bei erwarteten Ausgängen | Ziel für fachliche Konflikte, keine Fremdbibliothek. Migration noch offen. |
-| Classic und London | [Projektweite Teststrategie](testing.md). Reale SQLite-Tests bleiben Integrationstests. |
-| PHP-Qualität und Abdeckung | Composer-Skripte und zwei GitHub-Workflows eingerichtet. Laufstatus in Actions prüfen. |
-| Projektspezifische Unterschiede | Kontositzungen statt Sammlungs-Tokens, PHPMailer statt URI-Import, Svelte statt Übernahme einer fremden Oberfläche. Keine Übernahme von Hazuri-Speicherdaten, Importprotokollen oder Zugangsdaten. |
+Grundlage der Konventionen: [Hazuri e2e9a15](https://github.com/c-key/hazuri/tree/e2e9a15). Stand 28.12.2026. Speicherdaten, Importprotokolle und Zugangsdaten aus Hazuri werden nicht übernommen.
 
 ## Prüfen
 
-Nach `composer install` und `npm --prefix frontend install`:
+Nach `composer install` und `npm --prefix frontend ci`:
 
-- `composer validate`, `composer test`, `npm --prefix frontend run verify` (Typprüfung und Build, kein Browsertest).
-- `XDEBUG_MODE=coverage composer test:coverage` mit Xdebug: `src/` inklusive nicht ausgeführter Klassen. HTML und Cobertura unter `build/coverage/`, CI-Artefakt `php-coverage`. Keine Mindestquote. Separate Prozesse und Browser nicht mitgemessen.
-- `composer quality:audit` prüft die lokal aufgelöste Lockdatei online. Ohne versionierte Lockdatei kann die Auflösung je Installation abweichen. Vor Release Lockdatei prüfen und einchecken.
-- `composer quality:phpstan` (Level 5), `composer quality:phpmd` (Komplexität 10, Methode 50, Klasse 300), `composer quality:taint` (Psalm). Analyse von `src`, `bin`, `public`. Befunde und Werkzeugfehler getrennt sichten. Die vier Analyse-Schritte sind zunächst informativ; Installation und Acceptance bleiben reguläre Fehlerquellen.
-- Deptrac, Infection und PHP_CodeSniffer sind Entwicklungsabhängigkeiten, keine aktiven CI-Prüfungen. Infection-Plugin deaktiviert. Zuerst Schichtregeln festlegen, dann Mutationstests für Datumsgrenzen und Revisionsschutz erproben. HTTP-Smoke- und Chromium-Tests sind noch nachzuziehen.
+| Befehl | Prüft | CI |
+| --- | --- | --- |
+| `composer test` | PHPUnit mit echtem SQLite | blockiert, PHP 8.5 und 8.6 |
+| `composer quality:audit` | bekannte Lücken in der Lockdatei | blockiert |
+| `composer quality:phpstan` | Typen, Level 8 | blockiert |
+| `composer quality:complexity` | zyklomatische Komplexität bis 10 | blockiert |
+| `composer quality:layers` | Schichten nach `deptrac.yaml` | blockiert |
+| `composer quality:taint` | ungefilterte Eingaben mit Psalm | blockiert |
+| `composer quality:mutation` | Aussagekraft der Tests für `Domain` und `Application` | informativ |
+| `npm --prefix frontend run verify` | Typen, Vitest, Build | blockiert |
+| `npm --prefix frontend run e2e` | Abläufe im Browser, braucht vorher den Build | blockiert |
+
+`quality:mutation` und `composer test:coverage` brauchen Xdebug oder PCOV, Xdebug mit `XDEBUG_MODE=coverage`. Berichte liegen unter `build/`. Eine Mindestquote gibt es noch nicht.
+
+Für die Browsertests einmal `npx playwright install chromium` in `frontend/` ausführen oder mit `E2E_CHANNEL=msedge` einen installierten Browser nutzen. `PHP_BINARY` nennt PHP, wenn es nicht im Pfad liegt.
+
+Zum Entwickeln der Oberfläche `php -S 127.0.0.1:8080 -t public` starten und in `frontend/` `npx vite`. Vite leitet `/api.php` weiter.
+
+## Regeln für Abhängigkeiten und CI
+
+- `composer.lock` und `package-lock.json` sind versioniert. Die CI installiert mit `npm ci` und ohne Composer-Plugins und Skripte.
+- GitHub Actions sind auf Commit-SHAs festgelegt und haben nur Leserechte. Dependabot schlägt monatlich Updates vor.
+- Textdateien haben LF-Zeilenenden, siehe `.gitattributes`.
+
+## Auswahl der Werkzeuge
+
+Durchgesehen wurden mehrere Awesome-PHP-Listen. Übernommen wurde, was ein vorhandenes Risiko prüft.
+
+| Nicht übernommen | Grund |
+| --- | --- |
+| PHPMD | liest die PHP-8.4-Syntax `private(set)` nicht, PHP_CodeSniffer prüft stattdessen die Komplexität |
+| Paket für Security-Header | drei feste Header brauchen keine Bibliothek |
+| AntiXSS | die API liefert JSON, Svelte maskiert Ausgaben |
+| Halite | V1 verschlüsselt keine Daten selbst, Kennwörter nutzen `password_hash` |
+| Snuffleupagus | PHP-Erweiterung, auf Webhosting meist nicht installierbar |
+| Bibliothek für Geld oder Datum | `Money`, `Day` und `Cycle` decken die Regeln ab und sind getestet |

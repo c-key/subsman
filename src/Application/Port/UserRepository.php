@@ -10,5 +10,6 @@ interface UserRepository
     /** @return list<Account> */
     public function all(): array;
     public function findLogin(string $email): ?LoginRecord;
+    public function changeHash(string $id, string $hash): void;
     public function reserveAttempt(string $address, int $now): bool;
 }

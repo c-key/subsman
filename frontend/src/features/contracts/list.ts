@@ -1,0 +1,66 @@
+import type {Card} from '../../lib/api/types';
+
+export const groupings = ['category', 'profile', 'paymentMethod', 'provider'] as const;
+export type Grouping = typeof groupings[number];
+export const sortings = ['name', 'nextPayment', 'nextDeadline', 'price', ...groupings] as const;
+export type Sorting = typeof sortings[number];
+export type Filters = {search: string; state: string} & Record<Grouping, string>;
+/** Filter value for contracts without the label; no real label contains a line break. */
+export const unassigned = '\n';
+
+export const noFilters = (): Filters => ({search: '', state: 'current', category: '', profile: '', paymentMethod: '', provider: ''});
+
+export function labelsOf(cards: Card[], key: Grouping): string[] {
+  return [...new Set(cards.map(c => c[key]).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+}
+
+function matchesState(card: Card, state: string): boolean {
+  if (state === 'all') return true;
+  if (state === 'open') return card.open.length > 0;
+  return state === 'current' ? card.state !== 'ended' : card.state === state;
+}
+
+export function filterCards(cards: Card[], filters: Filters): Card[] {
+  const words = filters.search.toLocaleLowerCase().split(/\s+/).filter(Boolean);
+  return cards.filter(card => {
+    const haystack = [card.name, card.provider, card.category, card.profile, card.paymentMethod, card.tier ?? ''].join(' ').toLocaleLowerCase();
+    return matchesState(card, filters.state)
+      && words.every(word => haystack.includes(word))
+      && groupings.every(key => !filters[key] || card[key] === (filters[key] === unassigned ? '' : filters[key]));
+  });
+}
+
+/** Missing values stay at the end in both directions. Prices compare per year and only within a currency. */
+export function sortCards(cards: Card[], by: Sorting, descending: boolean): Card[] {
+  const value = (c: Card): string | number | null => by === 'price' ? c.yearlyMinor : c[by] || null;
+  return cards.toSorted((a, b) => {
+    const [x, y] = [value(a), value(b)];
+    if (x === null || y === null) return x === y ? a.name.localeCompare(b.name) : x === null ? 1 : -1;
+    const currency = by === 'price' ? (a.currency ?? '').localeCompare(b.currency ?? '') : 0;
+    if (currency) return currency;
+    const order = typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y));
+    return (descending ? -order : order) || a.name.localeCompare(b.name);
+  });
+}
+
+export type Total = {currency: string; yearly: number};
+/** One sum per currency, never converted. */
+export function totals(cards: Card[]): Total[] {
+  const sums = new Map<string, number>();
+  for (const {yearlyMinor, currency} of cards) {
+    if (yearlyMinor !== null && currency) sums.set(currency, (sums.get(currency) ?? 0) + yearlyMinor);
+  }
+  return [...sums].map(([currency, yearly]) => ({currency, yearly})).sort((a, b) => a.currency.localeCompare(b.currency));
+}
+
+export type Share = {label: string; yearly: number; percent: number};
+export function shares(cards: Card[], currency: string, by: Grouping): Share[] {
+  const relevant = cards.filter(c => c.currency === currency && c.yearlyMinor !== null);
+  const total = totals(relevant)[0]?.yearly ?? 0;
+  return [...Map.groupBy(relevant, c => c[by])]
+    .map(([label, group]) => {
+      const yearly = totals(group)[0].yearly;
+      return {label, yearly, percent: total ? yearly / total * 100 : 0};
+    })
+    .sort((a, b) => b.yearly - a.yearly);
+}

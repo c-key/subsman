@@ -2,49 +2,53 @@
 declare(strict_types=1);
 namespace SubsMan\Presentation\Http;
 
-use SubsMan\Infrastructure\Installation;
+use Nyholm\Psr7\{Response, Stream};
+use Psr\Http\Message\{ResponseInterface, ServerRequestInterface};
+use Psr\Http\Server\RequestHandlerInterface;
+use SubsMan\Infrastructure\{Installation, Sqlite};
 
-final readonly class Kernel
+final readonly class Kernel implements RequestHandlerInterface
 {
     public function __construct(private Installation $app) {}
 
-    public function run(): void
+    #[\Override]
+    public function handle(ServerRequestInterface $request): ResponseInterface
     {
         $session = new Session($this->app->accounts, (bool)($this->app->config['allow_http_local'] ?? false));
-        $session->start();
-        $request = Request::capture();
-        if ($request->method === 'POST' && $request->route === 'login') {
-            $session->login($request->data, $_SERVER['REMOTE_ADDR'] ?? '');
-            $this->json(['ok'=>true]);
-            return;
+        $session->start($request->getServerParams());
+        $request = JsonRequest::prepare($request);
+        $action = $request->getMethod() . ' ' . $request->getUri()->getPath();
+        if ($action === 'POST /login') {
+            $session->login((array)$request->getParsedBody(), $request->getServerParams()['REMOTE_ADDR'] ?? '');
+            return JsonResponse::ok();
         }
         $id = $session->accountId();
-        if ($request->method === 'POST' && $request->route === 'logout') {
+        if ($action === 'POST /logout') {
             $session->logout();
-            $this->json(['ok'=>true]);
-            return;
+            return JsonResponse::ok();
         }
         session_write_close();
         $store = $this->app->store($id);
-        if ($request->method === 'GET' && $request->route === 'export') {
-            $tmp = tempnam($this->app->data, 'snapshot-');
-            if ($tmp === false) { throw new \RuntimeException('Exportdatei nicht verfügbar.'); }
-            try {
-                $store->exportTo($tmp);
-                header('Content-Type: application/vnd.sqlite3');
-                header('Content-Disposition: attachment; filename="vertraege.sqlite"');
-                readfile($tmp);
-            } finally { unlink($tmp); }
-            return;
-        }
-        $result = (new ContractController($store->contracts, $store->views, $this->app->today()))->dispatch($request);
-        $this->json($result, $request->method === 'POST' && $request->route === 'contracts' ? 201 : 200);
+        $router = ApiRoutes::router($store->contracts, $store->payments, $store->views, $this->app->today());
+        $router->map('GET', '/export', fn(): ResponseInterface => $this->export($store));
+        return $router->dispatch($request);
     }
 
-    private function json(array $data, int $status = 200): void
+    private function export(Sqlite $store): ResponseInterface
     {
-        $body = json_encode($data, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
-        http_response_code($status);
-        echo $body;
+        $file = tempnam($this->app->data, 'snapshot-');
+        if ($file === false) { throw new \RuntimeException('Exportdatei nicht verfügbar.'); }
+        try {
+            $store->exportTo($file);
+            $source = fopen($file, 'rb');
+            $copy = fopen('php://temp', 'w+b');
+            if (!$source || !$copy || stream_copy_to_stream($source, $copy) === false) { throw new \RuntimeException('Export nicht lesbar.'); }
+            fclose($source);
+            rewind($copy);
+        } finally { unlink($file); }
+        return new Response(200, [
+            'Content-Type' => 'application/vnd.sqlite3',
+            'Content-Disposition' => 'attachment; filename="vertraege.sqlite"',
+        ], Stream::create($copy));
     }
 }

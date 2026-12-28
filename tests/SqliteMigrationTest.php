@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 use PHPUnit\Framework\TestCase;
+use SubsMan\Domain\ValueObject\Day;
 use SubsMan\Infrastructure\Persistence\SqliteMigrator;
 use SubsMan\Infrastructure\Sqlite;
 
@@ -10,8 +11,8 @@ final class SqliteMigrationTest extends TestCase
     public function testFreshUserDatabaseIsMigrated(): void
     {
         $store = new Sqlite(':memory:');
-        self::assertSame(1, (int) $store->db->query('PRAGMA user_version')->fetchColumn());
-        self::assertSame(['contracts', 'deliveries', 'terms'], $store->db->query("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name")->fetchAll(PDO::FETCH_COLUMN));
+        self::assertSame(2, (int) $store->db->query('PRAGMA user_version')->fetchColumn());
+        self::assertSame(['contracts', 'deliveries', 'payments', 'terms'], $store->db->query("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name")->fetchAll(PDO::FETCH_COLUMN));
     }
 
     public function testExistingAccountsAndLoginLimitsSurviveUpgradeAndRerun(): void
@@ -30,15 +31,31 @@ final class SqliteMigrationTest extends TestCase
         self::assertSame('login_attempts_expiry', $db->query("SELECT name FROM sqlite_master WHERE name='login_attempts_expiry'")->fetchColumn());
     }
 
-    public function testExistingVersionOneUserDatabaseKeepsItsData(): void
+    public function testVersionOneContractsKeepTheirDataWithoutBacklogOfOpenPayments(): void
     {
-        $db = new PDO('sqlite::memory:');
-        $db->exec("CREATE TABLE deliveries (event_key TEXT PRIMARY KEY, sent_at TEXT NOT NULL);
-            INSERT INTO deliveries VALUES ('old-reminder', '2024-01-01');
-            PRAGMA user_version=1;");
-        (new SqliteMigrator(__DIR__ . '/../sql/migrations/user'))->migrate($db);
-        self::assertSame(1, (int) $db->query('PRAGMA user_version')->fetchColumn());
-        self::assertSame('old-reminder', $db->query('SELECT event_key FROM deliveries')->fetchColumn());
+        $file = tempnam(sys_get_temp_dir(), 'subsman-');
+        self::assertNotFalse($file);
+        $id = str_repeat('a', 32);
+        try {
+            $db = new PDO('sqlite:' . $file);
+            $db->exec((string)file_get_contents(__DIR__ . '/../sql/migrations/user/001-contracts.sql'));
+            $db->exec("INSERT INTO contracts VALUES ('$id', 'Mobil', '2024-01-01', '2024-01-31', 3, '2025-01-01', '2024-12-01', NULL, 7, 4);
+                INSERT INTO terms VALUES ('$id', '2024-01-01', 999, 'EUR', 'Basic', 'Alt', NULL);
+                INSERT INTO deliveries VALUES ('old-reminder', '2024-01-01');
+                PRAGMA user_version=1;");
+            unset($db);
+            $store = new Sqlite($file);
+            $contract = $store->contracts->get($id);
+            self::assertNotNull($contract);
+            self::assertSame(4, $contract->revision);
+            self::assertSame('Mobil', $contract->details->name);
+            self::assertSame('2024-04-30', $contract->nextPayment(new Day('2024-02-01'))?->value);
+            self::assertSame('2024-12-01', $contract->nextDeadline(new Day('2024-11-01'))?->value);
+            self::assertSame(999, $contract->periodOn(new Day('2024-02-01'))?->terms->price->minor);
+            self::assertCount(0, array_filter($store->views->overview(new Day('2024-06-01'))[0]['open']));
+            self::assertSame('old-reminder', $store->db->query('SELECT event_key FROM deliveries')->fetchColumn());
+            unset($store);
+        } finally { unlink($file); }
     }
 
     public function testMigrationFailureRollsBackSchemaAndVersion(): void

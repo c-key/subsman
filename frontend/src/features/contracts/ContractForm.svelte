@@ -1,32 +1,86 @@
 <script lang="ts">
-  import type { ContractDraft } from '../../lib/api/types';
-  import { text } from '../../lib/i18n';
+  import type {Card} from '../../lib/api/types';
+  import {text} from '../../lib/i18n';
+  import {focusHeading} from '../../lib/focus';
+  import CycleField from '../../lib/components/CycleField.svelte';
+  import LabelField from '../../lib/components/LabelField.svelte';
   import TermsFields from './TermsFields.svelte';
+  import type {ContractDraft} from './drafts';
+  import {labelsOf} from './list';
+
   interface Props {
-    draft: ContractDraft; editing: boolean; busy: boolean;
+    draft: ContractDraft; cards: Card[]; editing: boolean; busy: boolean;
     onSave: () => void; onCancel: () => void;
   }
-  let { draft = $bindable(), editing, busy, onSave, onCancel }: Props = $props();
+  let {draft = $bindable(), cards, editing, busy, onSave, onCancel}: Props = $props();
+
+  function changeStart(value: string) {
+    if (draft.payment === draft.start) draft.payment = value;
+    draft.start = value;
+  }
 </script>
 <form class="panel" onsubmit={(event) => { event.preventDefault(); onSave(); }}>
-  <h2>{editing ? $text.edit : $text.create}</h2>
-  <div class="grid">
-    <label>{$text.name} <input required maxlength="180" bind:value={draft.name}></label>
-    <label>{$text.start} <input type="date" required disabled={editing} bind:value={draft.start}></label>
-  </div>
-  <div class="grid">
-    <label>{$text.payment} <input type="date" bind:value={draft.payment}></label>
-    <label>{$text.interval} <input type="number" min="1" max="60" bind:value={draft.paymentMonths}></label>
-  </div>
-  <div class="grid">
-    <label>{$text.cancelBy} <input type="date" bind:value={draft.cancelBy}></label>
-    <label>{$text.renewal} <input type="date" bind:value={draft.renewal}></label>
-  </div>
-  <div class="grid">
-    <label>{$text.ends} <input type="date" bind:value={draft.ends}></label>
-    <label>{$text.lead} <input type="number" required min="0" max="365" bind:value={draft.leadDays}></label>
-  </div>
-  {#if !editing}<TermsFields bind:draft />{/if}
+  <h2 {@attach focusHeading}>{editing ? $text.editTitle : $text.create}</h2>
+  <fieldset>
+    <legend>{$text.basics}</legend>
+    <div class="name-row">
+      <label>{$text.fields.name} <input required maxlength="180" bind:value={draft.name}></label>
+      <label>{$text.fields.color} <input type="color" bind:value={draft.color}></label>
+    </div>
+    <div class="grid">
+      <label>{$text.fields.start}
+        <input type="date" required disabled={editing} value={draft.start} onchange={(e) => changeStart(e.currentTarget.value)}></label>
+      <label>{$text.fields.ends} <input type="date" min={draft.start} bind:value={draft.ends}></label>
+    </div>
+  </fieldset>
+  <fieldset>
+    <legend>{$text.terms}</legend>
+    {#if editing}<p><small>{$text.priceHint}</small></p>
+    {:else}<TermsFields bind:draft={draft.terms} providers={labelsOf(cards, 'provider')} />{/if}
+  </fieldset>
+  <fieldset>
+    <legend>{$text.billing}</legend>
+    <div class="grid">
+      <label>{$text.fields.payment} <input type="date" min={draft.start} bind:value={draft.payment}></label>
+      <CycleField label={$text.fields.paymentEvery} bind:value={draft.paymentEvery} empty={$text.once} disabled={!draft.payment} />
+    </div>
+    <div class="grid">
+      <LabelField label={$text.fields.paymentMethod} bind:value={draft.paymentMethod} known={labelsOf(cards, 'paymentMethod')} />
+      <label>{$text.fields.tracking}
+        <select bind:value={draft.tracking}>
+          <option value="manual">{$text.tracking.manual}</option><option value="auto">{$text.tracking.auto}</option>
+        </select></label>
+      <label>{$text.fields.trackedFrom} <input type="date" required bind:value={draft.trackedFrom}></label>
+    </div>
+  </fieldset>
+  <fieldset>
+    <legend>{$text.renewalAndNotice}</legend>
+    <div class="grid">
+      <label>{$text.fields.renewal} <input type="date" min={draft.start} bind:value={draft.renewal}></label>
+      <CycleField label={$text.fields.renewalEvery} bind:value={draft.renewalEvery} empty={$text.none} disabled={!draft.renewal} />
+    </div>
+    <div class="grid">
+      <CycleField label={$text.fields.notice} bind:value={draft.notice} empty={$text.none} disabled={!draft.renewal} />
+      <label>{$text.fields.cancelBy} <input type="date" max={draft.renewal} bind:value={draft.cancelBy}></label>
+    </div>
+    <p><small>{$text.renewalHint}</small></p>
+  </fieldset>
+  <fieldset>
+    <legend>{$text.reminder}</legend>
+    <div class="grid">
+      <label class="check"><input type="checkbox" role="switch" bind:checked={draft.reminders}> {$text.fields.reminders}</label>
+      <label>{$text.fields.leadDays} <input type="number" required min="0" max="365" disabled={!draft.reminders} bind:value={draft.leadDays}></label>
+    </div>
+  </fieldset>
+  <fieldset>
+    <legend>{$text.assignment}</legend>
+    <div class="grid">
+      <LabelField label={$text.fields.category} bind:value={draft.category} known={labelsOf(cards, 'category')} />
+      <LabelField label={$text.fields.profile} bind:value={draft.profile} known={labelsOf(cards, 'profile')} />
+    </div>
+    <label>{$text.fields.link} <input type="url" maxlength="2000" placeholder="https://" pattern="https?://.+" bind:value={draft.link}></label>
+    <label>{$text.fields.notes} <textarea rows="3" maxlength="4000" bind:value={draft.notes}></textarea></label>
+  </fieldset>
   <div class="actions">
     <button disabled={busy}>{$text.save}</button>
     <button class="secondary outline" type="button" disabled={busy} onclick={onCancel}>{$text.cancel}</button>

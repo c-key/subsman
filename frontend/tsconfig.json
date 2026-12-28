@@ -1,9 +1,31 @@
 {
   "compilerOptions": {
-    "target": "ES2022", "module": "ESNext", "moduleResolution": "Bundler",
-    "strict": true, "noEmit": true, "allowJs": true, "checkJs": true,
-    "isolatedModules": true, "verbatimModuleSyntax": true, "skipLibCheck": true,
-    "types": ["vite/client", "svelte"]
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "strict": true,
+    "noEmit": true,
+    "allowJs": true,
+    "checkJs": true,
+    "isolatedModules": true,
+    "verbatimModuleSyntax": true,
+    "skipLibCheck": true,
+    "types": [
+      "vite/client",
+      "node",
+      "svelte"
+    ],
+    "lib": [
+      "ESNext",
+      "DOM",
+      "DOM.Iterable"
+    ]
   },
-  "include": ["main.js", "App.svelte", "src/**/*"]
+  "include": [
+    "main.js",
+    "App.svelte",
+    "src/**/*",
+    "e2e/**/*",
+    "playwright.config.ts"
+  ]
 }

@@ -1,0 +1,43 @@
+<script lang="ts">
+  import type {Contract} from '../../lib/api/types';
+  import {cycleLabel, dateLabel, locale, spanLabel, text} from '../../lib/i18n';
+  import {focusHeading} from '../../lib/focus';
+
+  interface Props {
+    contract: Contract; busy: boolean;
+    onClose: () => void; onEdit: () => void; onClone: () => void; onSuspend: () => void; onRemove: () => void;
+  }
+  let {contract, busy, onClose, onEdit, onClone, onSuspend, onRemove}: Props = $props();
+  const facts = $derived([
+    [$text.nextPayment, contract.nextPayment && `${dateLabel(contract.nextPayment, $locale)}`],
+    [$text.nextDeadline, contract.nextDeadline && dateLabel(contract.nextDeadline, $locale)],
+    [$text.nextRenewal, contract.nextRenewal && dateLabel(contract.nextRenewal, $locale)],
+    [$text.fields.renewalEvery, contract.renewalEvery && spanLabel(contract.renewalEvery, $locale)],
+    [$text.fields.notice, contract.notice && spanLabel(contract.notice, $locale)],
+    [$text.fields.start, dateLabel(contract.start, $locale)],
+    [$text.fields.ends, contract.ends && dateLabel(contract.ends, $locale)],
+    [$text.fields.paymentEvery, contract.payment && cycleLabel(contract.terms.at(-1)?.every ?? null, $locale)],
+    [$text.fields.paymentMethod, contract.paymentMethod],
+    [$text.fields.category, contract.category],
+    [$text.fields.profile, contract.profile],
+    [$text.fields.tracking, $text.tracking[contract.tracking]],
+    [$text.reminder, contract.reminders ? `${contract.leadDays} ${$text.fields.leadDays}` : '–'],
+  ].filter(([, value]) => value));
+</script>
+<section class="panel tinted" style:--tint={contract.color}>
+  <button class="text" type="button" onclick={onClose}>← {$text.back}</button>
+  <h2 {@attach focusHeading}>{contract.name} {#if contract.state !== 'active'}<mark>{$text.states[contract.state]}</mark>{/if}</h2>
+  <dl class="facts">
+    {#each facts as [label, value] (label)}<div><dt>{label}</dt><dd>{value}</dd></div>{/each}
+  </dl>
+  {#if contract.link}<p><a href={contract.link} target="_blank" rel="noopener noreferrer">{contract.link}</a></p>{/if}
+  {#if contract.notes}<p class="prose">{contract.notes}</p>{/if}
+  <div class="actions">
+    <button type="button" disabled={busy} onclick={onEdit}>{$text.edit}</button>
+    <button class="outline" type="button" disabled={busy} onclick={onClone}>{$text.clone}</button>
+    {#if contract.state !== 'ended' || contract.suspendedOn}
+      <button class="outline" type="button" disabled={busy} onclick={onSuspend}>{contract.suspendedOn ? $text.resume : $text.suspend}</button>
+    {/if}
+    <button class="outline danger" type="button" disabled={busy} onclick={onRemove}>{$text.remove}</button>
+  </div>
+</section>

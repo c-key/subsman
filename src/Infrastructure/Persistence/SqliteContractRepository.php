@@ -4,12 +4,14 @@ namespace SubsMan\Infrastructure\Persistence;
 
 use SubsMan\Application\Exception\Conflict;
 use SubsMan\Application\Port\ContractRepository;
-use SubsMan\Domain\Contract;
+use SubsMan\Domain\{Contract, Payment};
+use SubsMan\Domain\ValueObject\Day;
 
 final readonly class SqliteContractRepository implements ContractRepository
 {
     public function __construct(private SqlStatements $sql) {}
 
+    #[\Override]
     public function get(string $id): ?Contract
     {
         return $this->sql->transaction(function () use ($id): ?Contract {
@@ -23,23 +25,64 @@ final readonly class SqliteContractRepository implements ContractRepository
         });
     }
 
-    public function save(Contract $contract): void
+    #[\Override]
+    public function all(): array
+    {
+        return $this->sql->transaction(function (): array {
+            $contracts = [];
+            foreach ($this->sql->execute('contracts/all') as $row) { $contracts[$row['id']] = ContractMapper::fromRow($row); }
+            foreach ($this->sql->execute('contracts/all-terms') as $row) {
+                $contracts[$row['contract_id']]->schedule(TermsMapper::fromRow($row));
+            }
+            return array_values($contracts);
+        });
+    }
+
+    #[\Override]
+    public function save(Contract $contract, Payment ...$payments): void
+    {
+        $this->sql->transaction(function () use ($contract, $payments): void {
+            $this->write($contract);
+            $insert = $this->sql->prepare('payments/put');
+            foreach ($payments as $payment) { $insert->execute(PaymentMapper::parameters($payment)); }
+        });
+    }
+
+    #[\Override]
+    public function removePayment(Contract $contract, Day $due): void
+    {
+        $this->sql->transaction(function () use ($contract, $due): void {
+            $this->write($contract);
+            $this->sql->execute('payments/delete', [$contract->id, $due->value]);
+        });
+    }
+
+    #[\Override]
+    public function delete(Contract $contract): void
     {
         $this->sql->transaction(function () use ($contract): void {
-            $values = ContractMapper::parameters($contract);
-            if ($contract->revision === 0) {
-                $this->sql->execute('contracts/insert', $values);
-            } else {
-                $values[] = $contract->revision;
-                if ($this->sql->execute('contracts/update', $values)->rowCount() !== 1) {
-                    throw new Conflict('Vertrag inzwischen geändert.');
-                }
-                $this->sql->execute('contracts/clear-terms', [$contract->id]);
-            }
-            $insert = $this->sql->prepare('contracts/insert-terms');
-            foreach ($contract->conditions() as $terms) {
-                $insert->execute(TermsMapper::parameters($contract->id, $terms));
-            }
+            $this->expectOne($this->sql->execute('contracts/delete', [$contract->id, $contract->revision]));
+            $this->sql->execute('reminders/forget', [$contract->id]);
         });
+    }
+
+    private function write(Contract $contract): void
+    {
+        $values = ContractMapper::parameters($contract);
+        if ($contract->revision === 0) {
+            $this->sql->execute('contracts/insert', $values);
+        } else {
+            $this->expectOne($this->sql->execute('contracts/update', $values + ['revision' => $contract->revision]));
+            $this->sql->execute('contracts/clear-terms', [$contract->id]);
+        }
+        $insert = $this->sql->prepare('contracts/insert-terms');
+        foreach ($contract->conditions() as $terms) {
+            $insert->execute(TermsMapper::parameters($contract->id, $terms));
+        }
+    }
+
+    private function expectOne(\PDOStatement $statement): void
+    {
+        if ($statement->rowCount() !== 1) { throw new Conflict('Vertrag inzwischen geändert.'); }
     }
 }

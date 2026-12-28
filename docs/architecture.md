@@ -1,35 +1,63 @@
 # Architektur und Entscheidungen
 
-Stand 28.12.2026 · [V1](v1.md) · [Werkzeuge und Referenzstand](development.md)
+Stand 28.12.2026 · [V1](v1.md) · [Werkzeuge](development.md)
 
-## A1 – Kleiner modularer Monolith
+## A1: Kleiner modularer Monolith
 
-KISS, fachliche Modellierung (DDD) und Ports & Adapter statt eines Vollframeworks. Ein gemeinsames Release für PHP und den statischen Svelte-Build, kein Node-Dienst beim Hoster. Die JSON-API bleibt unabhängig von der UI. Abhängigkeiten zeigen zum Kern:
+Fachliche Modellierung (DDD) und Ports & Adapter ohne Vollframework. PHP und der statische Svelte-Build bilden ein Release, der Hoster braucht keinen Node-Dienst.
 
 ```text
-Browser → public/api.php → Kernel → ContractController → Application → Domain
+Browser → public/api.php → Kernel → ApiRoutes → Controller → Handler → Domain
 Cron    → bin/console.php → SendReminders → ReminderSchedule / ReminderSender
-Infrastructure → implementiert Application-Ports mit PDO/SQLite und PHPMailer
+Infrastructure → implementiert die Application-Ports mit PDO/SQLite, PHPMailer oder Dateien
 ```
 
-`Domain` kennt weder HTTP noch SQL, Container oder Logger. `Application` definiert Ports und orchestriert Fachregeln. `Infrastructure/Bootstrap` verdrahtet den HTTP-Einstieg über PHP-DI, `Installation` öffnet die kontospezifischen Adapter. Der Container wird nicht an Fachklassen weitergereicht. Keine Vertragsdaten, Request-Bodies, Kennwörter oder SMTP-Konfiguration loggen.
+`Domain` kennt weder HTTP noch SQL, Container oder Logger. `Application` definiert die Ports und einen Handler je Schreibfall. `Infrastructure/Bootstrap` verdrahtet den HTTP-Einstieg über PHP-DI, `Installation` öffnet die Adapter des Kontos. `composer quality:layers` prüft diese Abhängigkeiten.
 
-## A2 – Verträge und Konsistenz
+Keine Vertragsdaten, Request-Bodies, Kennwörter oder SMTP-Konfiguration loggen. Bei Fehlern protokolliert der Einstiegspunkt nur den Typ.
 
-`Contract` ist das Aggregat, `Day`, `Money` und `Terms` sind Wertobjekte. `POST contracts` erzeugt die ersten Konditionen zum Vertragsbeginn. `PUT contracts/{id}` ändert Stammdaten, nicht Beginn oder Historie. `POST`, `PUT`, `DELETE` auf `contracts/{id}/terms` stehen für neue Konditionen, Korrektur eines vorhandenen Datums und Rücknahme einer zukünftigen Änderung. Beginn und bereits wirksame Konditionen dürfen nicht zurückgezogen werden. Schreibzugriffe auf vorhandene Verträge benötigen die gelesene ganzzahlige Revision; Konflikt bedeutet neu laden, nicht blind wiederholen. Speicherung von Revision und Historie in einer Transaktion.
+## A2: Verträge und Konsistenz
 
-Schlankes CQRS: `ContractRepository` lädt das Aggregat, `ContractReadModel` liefert SQL-Projektionen für Liste und Agenda. Eine Datenbank pro Konto, kein ORM, kein Event Sourcing oder zweiter synchron zu haltender Lesespeicher. Zentrale Kontendaten getrennt halten. Konto aus der Sitzung bestimmen, nie aus einem Vertragsfeld. [Migration und Rücksicherung](../README.md#datenbankmigrationen).
+`Contract` ist das Aggregat. Es enthält die Konditionen und leitet daraus Zeiträume, Zahlungstermine und Fristen ab. Der Anbieter gehört zu den Konditionen, damit ein Wechsel im Verlauf sichtbar bleibt.
 
-## A3 – Grenzen und Fehler
+- Das Ende eines Zeitraums wird nicht gespeichert. Es ist der Tag vor den nächsten Konditionen oder das Vertragsende.
+- Termine zählen immer ab dem ersten Termin, nicht ab dem letzten. So kommt der 31. nach einem kurzen Monat zurück.
+- Das Verlängerungsdatum ist der erste Tag der neuen Laufzeit. Der letzte Kündigungstag liegt einen Tag vor dem Datum, das sich nach Abzug der Kündigungsfrist ergibt.
+- Beim Pausieren entfallen Zahlungen ab diesem Tag. Beim Fortsetzen werden die ausgefallenen Zahlungen als übersprungen eingetragen.
+- Beginn und bereits wirksame Konditionen lassen sich berichtigen, aber nicht zurückziehen.
 
-Derzeit `Request` mit Header-, Größen- und JSON-Prüfung, `Session` und `HttpError`. API-Vertrag einschließlich 32-KiB-Limit, `error.code`, Statuscodes und SQLite-Download bei Adapterwechsel erhalten. `WithdrawTermsChangeHandler` ist der erste getrennte Schreibfall. Für Anlage, Änderung und Tarifpflege sind Commands vorbereitet; noch delegiert der Controller an `SaveContract`. Nächster Schritt: Eingabemapping in die HTTP-Schicht, je Command ein Handler, alte Pfade erst nach grünen Vertragstests entfernen.
+Schreibzugriffe auf vorhandene Verträge brauchen die gelesene ganzzahlige Revision. Bei einem Konflikt neu laden, nicht blind wiederholen. Revision und Historie werden in einer Transaktion gespeichert.
 
-Ziel nach Hazuri: PSR-7/17-Nachrichten und Fabriken, PSR-15-Handler/Middleware und Router am Rand. Erwartete fachliche Alternativen wie Revisionskonflikte schrittweise als typisiertes `Result` mit expliziter Behandlung beider Zweige modellieren. Heute noch Exceptions. Kein pauschales Abfangen technischer Fehler als Fachresultat. Keine Result-Objekte als HTTP-DTO oder Logdaten verwenden.
+`ContractViews` liefert Liste, Agenda und Details aus dem Aggregat. Eine eigene SQL-Projektion gäbe es nur mit einer zweiten Kalenderlogik. Eine Datenbank je Konto, kein ORM, kein Event Sourcing. Das Konto kommt immer aus der Sitzung, nie aus einem Vertragsfeld.
 
-## A4 – Versand und Betrieb
+## A3: HTTP-Schnittstelle
 
-`notify` läuft ausschließlich per CLI, mit Dateisperre gegen parallele Läufe auf demselben Dateisystem. Erst nach erfolgreichem Versand den Ereignisschlüssel markieren. Bei einem Fehler bleiben bereits markierte Ereignisse erhalten; ein erneuter Lauf kann offene Erinnerungen im Zeitfenster zustellen. Keine Nachholung abgelaufener Termine. Derselbe Schlüssel bleibt auch nach Rücknahme und erneuter Anlage gesperrt. SMTP-Annahme und Datenbankeintrag sind nicht atomar, daher keine Garantie exakt einmaliger Zustellung. Weitere Kanäle künftig über Ports statt im Aggregat.
+PSR-7-Nachrichten (Nyholm), ein PSR-15-Handler als `Kernel` und league/route für die Pfade. Aufruf über `api.php?route=<Pfad>`, damit das Hosting keine URL-Umschreibung braucht.
 
-## A5 – Oberfläche
+| Methode und Pfad | Zweck |
+| --- | --- |
+| `POST login`, `POST logout` | Sitzung, 12 Stunden Leerlauf |
+| `GET contracts`, `POST contracts` | Liste mit Agenda, Anlage mit ersten Konditionen |
+| `GET`, `PUT`, `DELETE contracts/{id}` | Details, Stammdaten ändern, löschen |
+| `POST contracts/{id}/suspend`, `…/resume` | pausieren, fortsetzen |
+| `POST`, `PUT`, `DELETE contracts/{id}/terms` | Konditionen planen, berichtigen, zurückziehen |
+| `PUT`, `DELETE contracts/{id}/payments` | Zahlung eintragen, wieder öffnen |
+| `GET export` | SQLite-Datei des Kontos |
 
-Svelte mit TypeScript, Vite, lokalem Pico CSS und zentralem API-Client. `App.svelte` koordiniert Sitzung und Ansicht, Features kapseln Anmeldung und Verträge. Sprache im Browser, lokalisierte Fehlercodes statt Auswertung deutscher Fehlermeldungen. Kein CDN oder Offline-Schreibmodell für V1.
+Schreibende Anfragen brauchen `Content-Type: application/json`, `X-Vertragsplaner: 1` und ein JSON-Objekt mit höchstens 32 KiB. Beträge stehen als ganze Zahl in der kleinsten Einheit (`minor`), Intervalle als `{"count": 3, "unit": "month"}` mit `day`, `week`, `month` oder `year`. Gegenüber dem früheren Entwicklungsstand ersetzt `paymentEvery` das Feld `paymentMonths`.
+
+Fehler haben die Form `{"error":{"code":"contract.stale"}}`. Bei ungültigen Eingaben nennt `field` das Feld, wenn es bekannt ist. Die Oberfläche übersetzt den Code. Frontend und API zusammen ausliefern.
+
+Erwartete Fachfehler sind Exceptions, die `HttpError` in Statuscodes übersetzt. Ein eigener `Result`-Typ nach Hazuri ist zurückgestellt: Alle Aufrufer brechen bei einem Konflikt ab, ein zweiter Rückgabeweg brächte hier nur mehr Code.
+
+## A4: Versand und Betrieb
+
+`notify` läuft nur per CLI und sperrt parallele Läufe mit einer Datei. `mail_transport` wählt den Adapter: `smtp` verschickt, `file` legt Dateien unter `<data>/mail-outbox` ab. Fehlt der Eintrag, gilt `smtp`.
+
+Der Schlüssel `Vertrag:Art:Datum:Zusatz` wird erst nach erfolgreichem Versand markiert. Sein Format und die deutschen Bezeichnungen der Art nicht ändern, sonst gehen Erinnerungen doppelt raus. SMTP-Annahme und Datenbankeintrag sind nicht atomar, daher gibt es keine Garantie für genau eine Zustellung.
+
+## A5: Oberfläche
+
+Svelte 5 mit TypeScript, Vite und lokalem Pico CSS, kein CDN. `App.svelte` koordiniert Sitzung und Ansicht. Unter `frontend/src/features/` liegen `auth`, `contracts`, `agenda` und `statistics`, unter `frontend/src/lib/` API-Client, Texte, Beträge und gemeinsame Komponenten. Sprache und Thema speichert der Browser.
+
+Der Build schreibt eine Content Security Policy ohne Inline-Skripte in die Seite. `frame-ancestors` wirkt nur als Header, deshalb steht es in `public/.htaccess`.

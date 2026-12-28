@@ -7,31 +7,32 @@ use SubsMan\Application\Contract\WithdrawTermsChange\{WithdrawTermsChangeCommand
 use SubsMan\Application\Dto\Reminder;
 use SubsMan\Application\Exception\Conflict;
 use SubsMan\Application\Port\ReminderSender;
-use SubsMan\Application\UseCase\{SaveContract, SendReminders};
+use SubsMan\Application\UseCase\SendReminders;
 use SubsMan\Domain\ValueObject\Day;
 use SubsMan\Infrastructure\Sqlite;
+use SubsMan\Tests\Api;
 
 #[Group('classic')]
 final class ContractWorkflowTest extends TestCase
 {
     private Sqlite $store;
-    private SaveContract $save;
+    private Api $api;
     private string $id;
 
     protected function setUp(): void
     {
         $this->store = new Sqlite(':memory:');
-        $this->save = new SaveContract($this->store->contracts);
-        $this->id = $this->save->create(['name'=>'Internet','start'=>'2024-01-01','payment'=>'2024-01-31','paymentMonths'=>1,'minor'=>999,'cancelBy'=>'2024-03-15','renewal'=>'2024-04-01']);
+        $this->api = new Api($this->store, new Day('2024-01-01'));
+        $this->id = $this->api->create(['name'=>'Internet','start'=>'2024-01-01','payment'=>'2024-01-31','paymentEvery'=>['count'=>1,'unit'=>'month'],'minor'=>999,'cancelBy'=>'2024-03-15','renewal'=>'2024-04-01']);
     }
 
     public function testTermsHistoryAndMonthEndSchedule(): void
     {
-        $this->save->changeTerms($this->id, ['revision'=>1,'from'=>'2024-04-01','minor'=>1299,'decision'=>'2024-03-20'], false);
+        $this->api->call('POST', "contracts/$this->id/terms", ['revision'=>1,'from'=>'2024-04-01','minor'=>1299,'decision'=>'2024-03-20']);
         $contract = $this->store->contracts->get($this->id);
         self::assertNotNull($contract);
-        self::assertSame(999, $contract->activeOn(new Day('2024-03-31'))?->price->minor);
-        self::assertSame(1299, $contract->activeOn(new Day('2024-04-01'))?->price->minor);
+        self::assertSame(999, $contract->periodOn(new Day('2024-03-31'))?->terms->price->minor);
+        self::assertSame(1299, $contract->periodOn(new Day('2024-04-01'))?->terms->price->minor);
         self::assertSame(999, $this->store->views->overview(new Day('2024-03-31'))[0]['minor']);
         self::assertSame('2024-02-29', $contract->nextPayment(new Day('2024-02-01'))?->value);
         self::assertSame('2024-03-31', $contract->nextPayment(new Day('2024-03-01'))?->value);
@@ -44,7 +45,7 @@ final class ContractWorkflowTest extends TestCase
         self::assertSame([], $second->views->overview(new Day('2024-03-15')));
         $stale = $this->store->contracts->get($this->id);
         self::assertNotNull($stale);
-        $this->save->changeTerms($this->id, ['revision'=>1,'from'=>'2024-04-01','minor'=>1499], false);
+        $this->api->call('POST', "contracts/$this->id/terms", ['revision'=>1,'from'=>'2024-04-01','minor'=>1499]);
         $this->expectException(Conflict::class);
         $this->store->contracts->save($stale);
     }
@@ -52,7 +53,7 @@ final class ContractWorkflowTest extends TestCase
     public function testAgendaDoesNotDuplicatePaymentsAndKeepsBothDecisions(): void
     {
         foreach ([1=>'2024-04-01', 2=>'2024-05-01'] as $revision=>$from) {
-            $this->save->changeTerms($this->id, compact('revision','from') + ['minor'=>1499,'decision'=>'2024-03-20'], false);
+            $this->api->call('POST', "contracts/$this->id/terms", compact('revision','from') + ['minor'=>1499,'decision'=>'2024-03-20']);
         }
         $events = $this->store->views->agenda(new Day('2024-03-10'));
         $counts = array_count_values(array_column($events, 'kind'));
@@ -69,7 +70,7 @@ final class ContractWorkflowTest extends TestCase
     {
         $this->store->db->exec("CREATE TRIGGER reject_price BEFORE INSERT ON terms WHEN NEW.minor=1499 BEGIN SELECT RAISE(ABORT, 'test'); END;");
         try {
-            $this->save->changeTerms($this->id, ['revision'=>1,'from'=>'2024-04-01','minor'=>1499], false);
+            $this->api->call('POST', "contracts/$this->id/terms", ['revision'=>1,'from'=>'2024-04-01','minor'=>1499]);
             self::fail('Expected database failure');
         } catch (PDOException) {
             $saved = $this->store->contracts->get($this->id);
@@ -82,7 +83,7 @@ final class ContractWorkflowTest extends TestCase
 
     public function testRetryAfterPartialDeliveryOnlySendsOutstandingReminder(): void
     {
-        $this->save->create(['name'=>'Mobil', 'start'=>'2024-01-01', 'minor'=>499, 'cancelBy'=>'2024-03-16']);
+        $this->api->create(['name'=>'Mobil', 'start'=>'2024-01-01', 'minor'=>499, 'cancelBy'=>'2024-03-16']);
         $today = new Day('2024-03-10');
         $sender = new class implements ReminderSender {
             public array $delivered = [];
@@ -128,7 +129,7 @@ final class ContractWorkflowTest extends TestCase
     {
         $today = new Day('2024-03-10');
         $from = '2024-04-03';
-        $this->save->changeTerms($this->id, ['revision'=>1,'from'=>$from,'minor'=>1299,'decision'=>'2024-03-20'], false);
+        $this->api->call('POST', "contracts/$this->id/terms", ['revision'=>1,'from'=>$from,'minor'=>1299,'decision'=>'2024-03-20']);
         $kinds = fn () => array_column($this->store->views->agenda($today), 'kind');
         self::assertContains('Entscheidungsfrist', $kinds());
         self::assertContains('Tarifänderung', $kinds());
@@ -137,7 +138,7 @@ final class ContractWorkflowTest extends TestCase
         $contract = $this->store->contracts->get($this->id);
         self::assertNotNull($contract);
         self::assertCount(1, $contract->conditions());
-        self::assertSame(999, $contract->activeOn(new Day($from))?->price->minor);
+        self::assertSame(999, $contract->periodOn(new Day($from))?->terms->price->minor);
         self::assertNotContains('Entscheidungsfrist', $kinds());
         self::assertNotContains('Tarifänderung', $kinds());
         self::assertContains('Kündigungsfrist', $kinds());
@@ -145,7 +146,7 @@ final class ContractWorkflowTest extends TestCase
 
     public function testEffectiveChangeCannotBeWithdrawn(): void
     {
-        $this->save->changeTerms($this->id, ['revision'=>1,'from'=>'2024-04-01','minor'=>1299], false);
+        $this->api->call('POST', "contracts/$this->id/terms", ['revision'=>1,'from'=>'2024-04-01','minor'=>1299]);
         $this->expectException(DomainException::class);
         $this->withdraw(2, '2024-04-01', '2024-04-01');
     }
@@ -158,7 +159,7 @@ final class ContractWorkflowTest extends TestCase
 
     public function testStaleRevisionCannotWithdrawChange(): void
     {
-        $this->save->changeTerms($this->id, ['revision'=>1,'from'=>'2024-04-01','minor'=>1299], false);
+        $this->api->call('POST', "contracts/$this->id/terms", ['revision'=>1,'from'=>'2024-04-01','minor'=>1299]);
         $this->expectException(Conflict::class);
         $this->withdraw(1, '2024-04-01', '2024-03-10');
     }
@@ -176,7 +177,7 @@ final class ContractWorkflowTest extends TestCase
         try {
             $this->store->exportTo($path);
             $copy = new Sqlite($path);
-            self::assertSame('Internet', $copy->contracts->get($this->id)?->name);
+            self::assertSame('Internet', $copy->contracts->get($this->id)?->details->name);
             self::assertFalse($copy->db->query("SELECT 1 FROM sqlite_master WHERE name='accounts'")->fetchColumn());
             unset($copy);
         } finally { unlink($path); }

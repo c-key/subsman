@@ -1,2 +1,2 @@
-INSERT INTO contracts (name, start, payment, payment_months, renewal, cancel_by, ends, lead_days, id, revision)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1);
+INSERT INTO contracts (id, revision, name, start, payment, payment_count, payment_unit, renewal, renewal_count, renewal_unit, notice_count, notice_unit, cancel_by, ends, lead_days, reminders, tracking, tracked_from, suspended_on, category, profile, payment_method, color, notes, link)
+VALUES (:id, 1, :name, :start, :payment, :payment_count, :payment_unit, :renewal, :renewal_count, :renewal_unit, :notice_count, :notice_unit, :cancel_by, :ends, :lead_days, :reminders, :tracking, :tracked_from, :suspended_on, :category, :profile, :payment_method, :color, :notes, :link);

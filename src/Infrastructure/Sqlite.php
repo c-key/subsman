@@ -3,15 +3,17 @@ declare(strict_types=1);
 namespace SubsMan\Infrastructure;
 
 use PDO;
-use SubsMan\Application\Port\{ContractReadModel, ContractRepository, ReminderSchedule};
-use SubsMan\Infrastructure\Persistence\{ConnectionFactory, SqlStatements, SqliteContractRepository, SqliteContractReadModel, SqliteReminderRepository};
+use SubsMan\Application\Port\{ContractRepository, PaymentRepository, ReminderSchedule};
+use SubsMan\Application\Query\ContractViews;
+use SubsMan\Infrastructure\Persistence\{ConnectionFactory, SqlStatements, SqliteContractRepository, SqlitePaymentRepository, SqliteReminderRepository};
 
 /** One account's adapters share a single migrated connection. */
 final readonly class Sqlite
 {
     public PDO $db;
     public ContractRepository $contracts;
-    public ContractReadModel $views;
+    public PaymentRepository $payments;
+    public ContractViews $views;
     public ReminderSchedule $reminders;
     private SqlStatements $sql;
 
@@ -20,7 +22,8 @@ final readonly class Sqlite
         $this->db = ConnectionFactory::contracts($file);
         $this->sql = new SqlStatements($this->db);
         $this->contracts = new SqliteContractRepository($this->sql);
-        $this->views = new SqliteContractReadModel($this->sql);
+        $this->payments = new SqlitePaymentRepository($this->sql);
+        $this->views = new ContractViews($this->contracts, $this->payments);
         $this->reminders = new SqliteReminderRepository($this->sql, $this->views);
     }
 

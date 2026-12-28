@@ -11,14 +11,7 @@ final readonly class SqliteMigrator
 
     public function migrate(PDO $db): void
     {
-        $files = glob($this->directory . '/*.sql');
-        if (!$files) { throw new \RuntimeException('Keine SQLite-Migrationen gefunden.'); }
-        sort($files, SORT_STRING);
-        foreach ($files as $index => $file) {
-            if (!str_starts_with(basename($file), sprintf('%03d-', $index + 1))) {
-                throw new \RuntimeException('SQLite-Migrationen müssen lückenlos und eindeutig nummeriert sein.');
-            }
-        }
+        $files = $this->files();
         $target = count($files);
         if ($this->version($db) === $target) { return; }
 
@@ -42,8 +35,22 @@ final readonly class SqliteMigrator
         }
     }
 
+    /** @return list<string> */
+    private function files(): array
+    {
+        $files = glob($this->directory . '/*.sql');
+        if (!$files) { throw new \RuntimeException('Keine SQLite-Migrationen gefunden.'); }
+        sort($files, SORT_STRING);
+        foreach ($files as $index => $file) {
+            if (!str_starts_with(basename($file), sprintf('%03d-', $index + 1))) {
+                throw new \RuntimeException('SQLite-Migrationen müssen lückenlos und eindeutig nummeriert sein.');
+            }
+        }
+        return $files;
+    }
+
     private function version(PDO $db): int
     {
-        return (int)$db->query('PRAGMA user_version')->fetchColumn();
+        return (int)($db->query('PRAGMA user_version') ?: throw new \RuntimeException('Schemaversion nicht lesbar.'))->fetchColumn();
     }
 }
