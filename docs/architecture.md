@@ -1,92 +1,153 @@
-# Architektur und Entscheidungen
+# Architektur
 
-Stand 28.12.2026 · [V1](v1.md) · [Werkzeuge](development.md)
+SubsMan ist ein kleiner modularer Monolith: PHP ohne Vollframework, SQLite-Dateien und eine statisch gebaute Svelte-Oberfläche. Alles zusammen ist ein Release. Der Hoster braucht nur PHP, keinen Node-Dienst und keinen Datenbankserver.
 
-## A1: Kleiner modularer Monolith
+## Überblick
 
-Fachliche Modellierung (DDD) und Ports & Adapter ohne Vollframework. PHP und der statische Svelte-Build bilden ein Release, der Hoster braucht keinen Node-Dienst.
-
-```text
-Browser → public/api.php → Kernel → ApiRoutes → Controller → Handler → Domain
-Cron    → bin/console.php → SendReminders → ReminderSchedule / ReminderSender
-Infrastructure → implementiert die Application-Ports mit PDO/SQLite, PHPMailer oder Dateien
+```mermaid
+flowchart LR
+    user([Person]) --> browser[Browser<br>Svelte-Oberfläche]
+    calendar([Kalenderprogramm]) -->|Schlüssel in der Adresse| api
+    browser -->|JSON über HTTPS| api[public/api.php]
+    cron([Cronjob]) --> cli[bin/console.php]
+    api --> app[Anwendung in src/]
+    cli --> app
+    app --> accounts[(accounts.sqlite<br>Konten)]
+    app --> one[(user-….sqlite<br>eine Datei je Konto)]
+    app -->|nur notify| mail[SMTP-Server<br>oder Dateien]
 ```
 
-`Domain` kennt weder HTTP noch SQL, Container oder Logger. `Application` definiert die Ports und einen Handler je Schreibfall. `Infrastructure/Bootstrap` verdrahtet den HTTP-Einstieg über PHP-DI, `Installation` öffnet die Adapter des Kontos. `composer quality:layers` prüft diese Abhängigkeiten.
+Es gibt zwei Einstiege: `public/api.php` für Browser und Kalenderprogramme, `bin/console.php` für Verwaltung und Cron.
 
-Keine Vertragsdaten, Request-Bodies, Kennwörter oder SMTP-Konfiguration loggen. Bei Fehlern protokolliert der Einstiegspunkt nur den Typ.
+## Schichten
 
-## A2: Verträge und Konsistenz
+Ein Pfeil bedeutet „darf verwenden“. `composer quality:layers` prüft die Pfeile mit Deptrac bei jedem Push.
 
-`Contract` ist das Aggregat. Es enthält die Konditionen und leitet daraus Zeiträume, Zahlungstermine und Fristen ab. Der Anbieter gehört zu den Konditionen, damit ein Wechsel im Verlauf sichtbar bleibt.
+```mermaid
+flowchart TD
+    composition["Zusammenbau<br>public/, bin/, Kernel, Installation, Bootstrap, Sqlite"]
+    presentation["Presentation<br>Routen, Controller, Ein- und Ausgabe"]
+    infrastructure["Infrastructure<br>Persistence und Mail"]
+    application["Application<br>Handler, Lesesichten, Ports"]
+    domain["Domain<br>Vertrag, Konditionen, Termine, Geld"]
+    composition --> presentation
+    composition --> infrastructure
+    presentation --> application
+    infrastructure --> application
+    application --> domain
+```
 
-- Das Ende eines Zeitraums wird nicht gespeichert. Es ist der Tag vor den nächsten Konditionen oder das Vertragsende.
-- Termine zählen immer ab dem ersten Termin, nicht ab dem letzten. So kommt der 31. nach einem kurzen Monat zurück.
-- Das Verlängerungsdatum ist der erste Tag der neuen Laufzeit. Der letzte Kündigungstag liegt einen Tag vor dem Datum, das sich nach Abzug der Kündigungsfrist ergibt.
-- Beim Pausieren entfallen Zahlungen ab diesem Tag. Beim Fortsetzen werden die ausgefallenen Zahlungen als übersprungen eingetragen.
-- Beginn und bereits wirksame Konditionen lassen sich berichtigen, aber nicht zurückziehen.
+Der Zusammenbau darf alle Schichten verwenden. `Presentation` und `Infrastructure` dürfen auch `Domain` verwenden, einander aber nicht.
 
-Schreibzugriffe auf vorhandene Verträge brauchen die gelesene ganzzahlige Revision. Bei einem Konflikt neu laden, nicht blind wiederholen. Revision und Historie werden in einer Transaktion gespeichert.
+| Schicht | Aufgabe | Darf nicht |
+| --- | --- | --- |
+| `Domain` | Regeln für Termine, Konditionen, Beträge | HTTP, SQL, Logger oder Container kennen |
+| `Application` | ein Handler je Schreibfall, Lesesichten, Ports als Schnittstellen | wissen, wie gespeichert oder verschickt wird |
+| `Infrastructure` | Ports mit PDO/SQLite, PHPMailer und Dateien umsetzen | Fachregeln enthalten |
+| `Presentation` | JSON prüfen und umwandeln, Fehler in Statuscodes übersetzen | SQL ausführen |
 
-`ContractViews` liefert Liste, Agenda und Details aus dem Aggregat. Eine eigene SQL-Projektion gäbe es nur mit einer zweiten Kalenderlogik. Eine Datenbank je Konto, kein ORM, kein Event Sourcing. Das Konto kommt aus der Sitzung, nie aus einem Vertragsfeld. Einzige Ausnahme ist das Kalenderabo, dort bestimmt der Schlüssel das Konto. Die Sitzung hängt am Passwort-Hash: Nach einem Passwortwechsel sind andere Geräte abgemeldet. Anmeldungen und Änderungen am Konto teilen sich ein Limit von zwölf Versuchen in zehn Minuten je IP-Adresse.
+Die Ports liegen unter `src/Application/Port`: Repositories für Verträge, Zahlungen, Einträge, Budgets, Einstellungen, Konten und Kalenderschlüssel, dazu `ReminderSchedule` und `ReminderSender`.
 
-## A3: HTTP-Schnittstelle
+## Weg einer Änderung
 
-PSR-7-Nachrichten (Nyholm), ein PSR-15-Handler als `Kernel` und league/route für die Pfade. Aufruf über `api.php?route=<Pfad>`, damit das Hosting keine URL-Umschreibung braucht.
+Beispiel: Ein Preis wird geändert.
 
-| Methode und Pfad | Zweck |
+```mermaid
+sequenceDiagram
+    participant B as Browser
+    participant K as Kernel
+    participant C as ContractController
+    participant H as ChangeTermsHandler
+    participant V as Contract
+    participant R as SqliteContractRepository
+    B->>K: PUT contracts/{id}/terms mit revision 7
+    K->>K: HTTPS, Header, Größe, Sitzung
+    K->>C: Datenbank des angemeldeten Kontos
+    C->>C: JSON in Terms umwandeln
+    C->>H: ChangeTermsCommand
+    H->>R: Vertrag laden
+    alt gespeicherte Revision ist nicht 7
+        H-->>B: 409 contract.stale
+    else
+        H->>V: schedule()
+        V->>V: Fachregeln prüfen
+        H->>R: speichern
+        R->>R: Transaktion, Revision 8
+        R-->>B: 200 ok
+    end
+    B->>K: GET contracts und GET contracts/{id}
+```
+
+Jeder Schreibzugriff auf einen vorhandenen Vertrag nennt die gelesene Revision. Das gilt auch für Zahlungen, Pausieren und Löschen. Der Handler vergleicht sie, das `UPDATE` prüft sie ein zweites Mal. So überschreibt ein altes Browserfenster keine neueren Daten. Bei `contract.stale` neu laden, nicht blind wiederholen.
+
+## Lesen
+
+Vier Klassen bauen ihre Antworten aus den geladenen Verträgen, nicht aus eigenen SQL-Abfragen:
+
+| Klasse | Liefert |
 | --- | --- |
-| `POST login`, `POST logout` | Sitzung, 12 Stunden Leerlauf. `login` ist Benutzername oder E-Mail |
-| `GET account`, `PUT account` | Benutzername, E-Mail und Design des angemeldeten Kontos. Bei `PUT` ist `newPassword` leer oder das neue Passwort. `currentPassword` prüft der Server nur bei neuer E-Mail oder neuem Passwort |
-| `GET contracts`, `POST contracts` | Liste mit Agenda, allen Einträgen samt Anzahl der Verträge (`labels`), ihrem Aussehen (`profiles`, `icons`) und der Listenansicht (`layout`) und der Terminansicht (`agendaLayout`), Anlage mit ersten Konditionen |
-| `GET`, `PUT`, `DELETE contracts/{id}` | Details, Stammdaten ändern, löschen |
-| `POST contracts/{id}/suspend`, `…/resume` | pausieren, fortsetzen |
-| `POST`, `PUT`, `DELETE contracts/{id}/terms` | Konditionen planen, berichtigen, zurückziehen |
-| `PUT`, `DELETE contracts/{id}/payments` | Zahlung eintragen, wieder öffnen |
-| `POST`, `DELETE labels` | Eintrag anlegen oder löschen: `kind` (`provider`, `paymentMethod`, `category`, `profile`), `name`. Löschen leert das Feld in allen Verträgen und Zeiträumen |
-| `PUT labels` | Eintrag umbenennen: `kind`, `from`, `to`. Ein vorhandener Zielname führt beide zusammen |
-| `PUT icons` | Icon einer Kategorie oder Zahlungsart: `kind`, `name`, `icon`, leer zum Entfernen |
-| `PUT profiles` | Farbe und Bild eines Profils |
-| `PUT preferences` | Eine Einstellung des Kontos je Anfrage: `layout` ist `cards` oder `table`, `agendaLayout` ist `list` oder `calendar`, `design` der Name eines Designs |
-| `GET design` | Design der Anmeldeseite, ohne Sitzung |
-| `GET statistics/{from}/{to}` | Ganze Monate wie `2026-12`, beide eingeschlossen, höchstens 60, sonst `statistics.period`. `payments` je Vertrag und Monat, `trend` mit den Jahreskosten zum Monatsende. Erfasste Beträge ersetzen den Preis, übersprungene Zahlungen zählen nicht |
-| `GET agenda/{month}` | Alle Termine eines Monats wie `2026-12`, sonst `agenda.month`. Zahlungen mit Betrag und `state` (`paid`, `skipped`, `open`). `state` ist `null` bei geplanten Zahlungen, bei Zahlungen vor Beginn der Erfassung und bei Fristen |
-| `PUT`, `DELETE budgets` | Monatsbudget: `currency`, `minor`, `category` leer für alle Verträge. Die Liste steht als `budgets` in `GET contracts` |
-| `GET calendar` | iCal-Datei des Kontos, `&lang=en` für englische Texte |
-| `POST`, `DELETE calendar` | Abo-Schlüssel erzeugen (Antwort `key`, ersetzt den bisherigen), Abo beenden |
-| `GET calendar/{key}` | iCal-Datei ohne Sitzung |
-| `GET export` | SQLite-Datei des Kontos |
+| `ContractViews` | Übersicht, Terminliste, iCal-Termine |
+| `MonthView` | alle Termine eines Monats für den Kalender |
+| `CostViews` | Zahlungen je Monat und Verlauf der laufenden Kosten |
+| `PaymentLedger` | offene, erfasste und angenommene Zahlungen eines Vertrags |
 
-Schreibende Anfragen brauchen `Content-Type: application/json`, `X-Vertragsplaner: 1` und ein JSON-Objekt mit höchstens 32 KiB. Beträge stehen als ganze Zahl in der kleinsten Einheit (`minor`), Intervalle als `{"count": 3, "unit": "month"}` mit `day`, `week`, `month` oder `year`. Gegenüber dem früheren Entwicklungsstand ersetzt `paymentEvery` das Feld `paymentMonths`.
+Termine berechnet nur `Domain`. Eine SQL-Projektion bräuchte dieselbe Kalenderlogik ein zweites Mal.
 
-Fehler haben die Form `{"error":{"code":"contract.stale"}}`. Bei ungültigen Eingaben nennt `field` das Feld, wenn es bekannt ist. Die Oberfläche übersetzt den Code. Frontend und API zusammen ausliefern.
+## Erinnerungen
 
-Anbieter, Zahlungsart, Kategorie und Profil sind Texte am Vertrag. Die Tabelle `labels` führt zusätzlich die Liste aller Einträge, damit es auch welche ohne Vertrag gibt. Beim Speichern eines Vertrags kommen neue Namen dazu. Umbenennen und Löschen sind SQL-Updates in einer Transaktion. Sie erhöhen die Revision jedes betroffenen Vertrags, damit ein noch offenes Formular den alten Namen nicht zurückschreibt. Profilbilder verkleinert der Browser auf 96 × 96 Pixel. Der Server nimmt nur PNG, JPEG und WebP bis 24.000 Zeichen als Data-URL an und prüft den Inhalt. SVG ist ausgeschlossen, weil es Skripte enthalten kann.
+```mermaid
+sequenceDiagram
+    participant C as Cronjob
+    participant N as console.php notify
+    participant S as SendReminders
+    participant D as Datenbank des Kontos
+    participant M as Versand
+    C->>N: stündlich
+    N->>N: Sperrdatei, zweiter Lauf endet sofort
+    loop jedes Konto
+        N->>S: E-Mail und heutiges Datum
+        S->>D: Termine mit erreichtem Vorlauf
+        loop jeder Termin ohne Vermerk
+            S->>M: senden
+            M-->>S: angenommen
+            S->>D: Schlüssel vermerken
+        end
+    end
+    N-->>C: Code 0, bei einem Fehler 1
+```
 
-Die Icons sind Fluent Emoji von Microsoft (MIT) und liegen als einzelne Dateien im Repo. Gespeichert ist nur der Dateiname. Neue Icons brauchen eine Datei unter `frontend/src/assets/fluent-emoji` und einen Namen in einer Gruppe in `frontend/src/lib/iconGroups.ts`, ein Test vergleicht beides. Die Auswahl lädt Namen und Bilder erst bei Bedarf, Bilder nur im sichtbaren Ausschnitt. Die Suche in der Auswahl findet Namen und Gruppen. Logos von Zahlungsdiensten fehlen, weil sie Marken sind.
+Ein Fehler bei einem Konto hält die anderen nicht auf. Der Vermerk folgt erst nach erfolgreichem Versand. Bricht der Lauf dazwischen ab, kommt die Mail ein zweites Mal.
 
-Ein Design ist ein Ordner unter `frontend/src/designs`. Der [Design-Editor](development.md#design-editor) legt ihn an, von Hand geht es auch. Nach dem nächsten Build steht es unter „Meine Daten“ zur Wahl:
+Der Schlüssel hat die Form `Vertrag:Art:Datum:Zusatz`. Sein Format und die deutschen Bezeichnungen der Art nicht ändern, sonst verschickt SubsMan alte Erinnerungen erneut.
 
-- `design.json`: Bezeichnung auf Deutsch und Englisch und zwei Farben für die Vorschau.
-- `design.css`: Variablen aus `standard/design.css` unter `:root:root[data-design=ordnername]`, je Farbe ein Wert für Hell und einer für Dunkel. Was fehlt, kommt aus dem Standard.
-- `icons/`: wahlweise SVG-Dateien mit denselben Namen wie unter `assets/fluent-emoji`. Fehlende kommen von dort. Die mitgelieferten Designs tauschen keine Dateien aus, „Schlicht“ zeigt die Icons mit `--icon-filter` in Grau.
+## Fehler
 
-Ein Test prüft Variablennamen und Kontraste jedes Ordners. Die Wahl steht in `preferences` in der Datenbank des Kontos. Ohne eigene Wahl und auf der Anmeldeseite gilt `design` aus `config.local.php`. Der Server prüft nur die Schreibweise des Namens, einen unbekannten zeigt der Browser als Standard. Eine Kopie im `localStorage` verhindert, dass die Farben beim Laden wechseln.
+Erwartete Fachfehler sind Exceptions. `HttpError::fromException` ordnet ihnen einen Statuscode und einen Fehlercode zu, die Oberfläche übersetzt den Code. Unbekannte Fehler ergeben `500 server.failure`. Ins Protokoll kommt nur der Typ, weil Meldungen Vertragsdaten oder Pfade enthalten können.
 
-Kalenderprogramme können sich nicht anmelden, deshalb steht der Abo-Schlüssel in der Adresse. Er gibt nur Lesezugriff auf Namen und Termine. Die Datenbank speichert nur seinen SHA-256-Hash, darum zeigt die Oberfläche die Adresse einmal an. Das Zugriffsprotokoll des Webservers enthält sie vollständig. Ein Passwortwechsel beendet das Abo nicht, weil sonst jeder Kalender neu einzurichten wäre.
+## Entscheidungen
 
-Die Diagramme sind eigenes SVG und CSS ohne Bibliothek. Der Server liefert die Beträge, `features/statistics/costs.ts` gruppiert sie, `period.ts` berechnet die Zeiträume. `MonthBands.svelte` zeigt die Einzelheiten eines Monats für Maus, Finger und Tastatur.
+| Entscheidung | Grund | Folge |
+| --- | --- | --- |
+| Eine SQLite-Datei je Konto | Konten sind auf Dateiebene getrennt, der Export ist eine Datei | Migrationen laufen je Datei, Auswertungen über mehrere Konten gibt es nicht |
+| Pfad als `api.php?route=…` | läuft ohne URL-Umschreibung auf jedem Webspace | Pfade stehen als Parameter in der Adresse |
+| Termine berechnen statt speichern | ein ausgefallener Cronjob verschiebt nichts, Berichtigungen wirken überall | jede Übersicht rechnet neu |
+| Erfasste Zahlungen kopieren Preis und Tarif | eine spätere Berichtigung ändert keine bestätigte Zahlung | Beträge stehen zweimal in der Datenbank |
+| SQL in eigenen Dateien unter `sql/` | Abfragen sind ohne PHP lesbar und einzeln prüfbar | der Hoster braucht den Ordner `sql/` |
+| Kein ORM, kein Event Sourcing | neun Tabellen je Konto rechtfertigen beides nicht | Zuordnung in kleinen Mapper-Klassen |
+| Exceptions statt `Result`-Typ | alle Aufrufer brechen bei einem Konflikt ab | nur ein Rückgabeweg |
+| Dependency Injection nur am Einstieg | PHP-DI verdrahtet `Kernel`, `Installation` und Logger | alles andere entsteht mit `new` |
+| Diagramme als eigenes SVG und CSS | keine Bibliothek, passt zur Content Security Policy | neue Diagrammarten sind Handarbeit |
+| Kontenanlage nur per Kommandozeile | keine öffentliche Registrierung zu schützen | ohne SSH geht es über den eigenen Rechner |
 
-Erwartete Fachfehler sind Exceptions, die `HttpError` in Statuscodes übersetzt. Ein eigener `Result`-Typ nach Hazuri ist zurückgestellt: Alle Aufrufer brechen bei einem Konflikt ab, ein zweiter Rückgabeweg brächte hier nur mehr Code.
+## Ordner
 
-## A4: Versand und Betrieb
-
-`notify` läuft nur per CLI und sperrt parallele Läufe mit einer Datei. `mail_transport` wählt den Adapter: `smtp` verschickt, `file` legt Dateien unter `<data>/mail-outbox` ab. Fehlt der Eintrag, gilt `smtp`.
-
-Der Schlüssel `Vertrag:Art:Datum:Zusatz` wird erst nach erfolgreichem Versand markiert. Sein Format und die deutschen Bezeichnungen der Art nicht ändern, sonst gehen Erinnerungen doppelt raus. SMTP-Annahme und Datenbankeintrag sind nicht atomar, daher gibt es keine Garantie für genau eine Zustellung.
-
-## A5: Oberfläche
-
-Svelte 5 mit TypeScript, Vite und lokalem Pico CSS, kein CDN. `App.svelte` koordiniert Sitzung und Ansicht. Unter `frontend/src/features/` liegen `account`, `auth`, `labels`, `contracts`, `agenda` und `statistics`, unter `frontend/src/lib/` API-Client, Texte, Beträge und gemeinsame Komponenten. Sprache und Thema speichert der Browser. Anlegen, Bearbeiten und Klonen öffnen dasselbe Formular als modalen Dialog. Die Farben stehen als Variablen am Anfang von `styles/app.css`: Orange für Aktionen im dunklen Thema, Blau im hellen, Grün für bezahlte Zahlungen, Rot zum Löschen.
-
-Der Build schreibt eine Content Security Policy ohne Inline-Skripte in die Seite. `frame-ancestors` wirkt nur als Header, deshalb steht es in `public/.htaccess`.
+| Pfad | Inhalt |
+| --- | --- |
+| `public/` | einziger öffentlicher Ordner: `api.php`, `.htaccess` und der Build der Oberfläche |
+| `bin/console.php` | `add-user`, `set-username`, `migrate`, `notify` |
+| `src/` | PHP nach den Schichten oben |
+| `sql/` | Abfragen und nummerierte Migrationen |
+| `frontend/` | Oberfläche, Design-Editor, Vitest und Browsertests |
+| `tests/` | PHPUnit |
+| `tools/bundle.php` | stellt das Paket für den Hoster zusammen |
+| `build/` | Ergebnisse und Berichte, nicht versioniert |

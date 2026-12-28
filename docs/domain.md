@@ -1,0 +1,182 @@
+# Fachregeln
+
+Die Regeln stehen im Code unter `src/Domain`. Dort sind sie maßgeblich, `tests/` prüft sie. Berechnete Termine sind eine Planungshilfe und keine Rechtsberatung, es gilt der Vertrag.
+
+## Begriffe
+
+| Begriff | Im Code | Bedeutung |
+| --- | --- | --- |
+| Vertrag | `Contract` | Stammdaten, Konditionen und Pausenstatus, wird immer als Ganzes gespeichert |
+| Konditionen | `Terms` | Anbieter, Tarif, Beschreibung und Preis ab einem Tag |
+| Zeitraum | `TermsPeriod` | Konditionen mit errechnetem Ende und geltendem Turnus |
+| Turnus | `Cycle` | Abstand wie „alle 3 Monate“ |
+| Zahlungsplan | `Billing` | erster Zahlungstag und Turnus, ohne Turnus einmalig |
+| Fälligkeit | `DuePayment` | errechneter Zahlungstag mit Preis und bezahltem Zeitraum |
+| Zahlung | `Payment` | was an einer Fälligkeit geschah: bezahlt oder ausgefallen |
+| Verlängerung | `Renewal` | erster Tag der neuen Laufzeit, Dauer, Kündigungsfrist |
+| Eintrag | `Label` | Anbieter, Kategorie, Zahlungsart oder Profil |
+| Revision | `revision` | Zähler gegen gleichzeitige Änderungen |
+
+```mermaid
+classDiagram
+    Contract "1" *-- "1..*" Terms : Konditionen
+    Contract *-- ContractDetails
+    ContractDetails *-- "0..1" Billing : Zahlungsplan
+    ContractDetails *-- Renewal
+    ContractDetails *-- Labels
+    Terms *-- Money
+    Terms *-- "0..1" Billing : neuer Zahlungsplan
+    Billing *-- "0..1" Cycle
+    Renewal *-- "0..2" Cycle : Dauer und Frist
+    Payment --> Contract : contractId und due
+    Payment *-- Money
+```
+
+## Status
+
+```mermaid
+stateDiagram-v2
+    state "beginnt später" as upcoming
+    state "aktiv" as active
+    state "pausiert" as suspended
+    state "beendet" as ended
+    [*] --> upcoming : Beginn in der Zukunft
+    [*] --> active : Beginn heute oder früher
+    upcoming --> active : Beginn erreicht
+    upcoming --> suspended : pausieren
+    active --> suspended : pausieren
+    suspended --> active : fortsetzen
+    suspended --> upcoming : fortsetzen vor Beginn
+    active --> ended : Vertragsende verstrichen
+    suspended --> ended : Vertragsende verstrichen
+```
+
+Der Status ist nicht gespeichert, er ergibt sich aus Beginn, Ende und Pause. Am letzten Vertragstag gilt der Vertrag noch.
+
+## Termine
+
+- Es zählen Kalendertage in der Zeitzone aus `config.local.php`. Wochenenden und Feiertage verschieben nichts.
+- Ein Turnus zählt immer ab dem ersten Termin, nicht ab dem letzten. Aus dem 31.01. werden 28.02., 31.03. und 30.04.
+- Erlaubt sind 1 bis 366 Tage, 104 Wochen, 120 Monate oder 10 Jahre.
+- Eine Zahlung deckt den Zeitraum bis zum Tag vor der nächsten. Einmalige Zahlungen haben keinen Zeitraum.
+
+## Konditionen
+
+```mermaid
+gantt
+    title Ein Vertrag mit zwei Preiswechseln, heute ist der 15.06.2026
+    dateFormat YYYY-MM-DD
+    axisFormat %m.%Y
+    todayMarker off
+    section Preis
+    12,99 €                 :done, a, 2024-02-03, 2025-11-03
+    14,99 € (aktuell)       :active, b, 2025-11-03, 2026-09-03
+    16,99 € (geplant)       :c, 2026-09-03, 2027-02-03
+    section Termine
+    Heute :milestone, crit, t, 2026-06-15, 0d
+    Entscheidung bis 20.08. :milestone, d, 2026-08-20, 0d
+```
+
+- Die ersten Konditionen beginnen am Vertragsbeginn. Je Tag gibt es höchstens eine Zeile.
+- Das Ende eines Zeitraums ist nicht gespeichert. Es ist der Tag vor den nächsten Konditionen oder das Vertragsende. Zieht man eine Änderung zurück, gilt der vorige Preis weiter.
+- Wirksame Konditionen lassen sich berichtigen, aber nicht zurückziehen. Zurückziehen geht bis zum Tag vor der Wirksamkeit.
+- Eine Änderung kann einen neuen Zahlungsplan mitbringen. Ohne eigenen Plan gilt der vorige weiter.
+- Entscheidungsfrist und Wirksamkeit sind zwei Termine. Die Frist liegt spätestens am Tag der Wirksamkeit.
+- Der Anbieter gehört zu den Konditionen, damit ein Wechsel im Verlauf sichtbar bleibt.
+
+## Verlängerung und Kündigungsfrist
+
+Das Verlängerungsdatum ist der erste Tag der neuen Laufzeit. Der letzte Kündigungstag ist das Verlängerungsdatum minus Kündigungsfrist minus ein Tag.
+
+> Verlängerung am 01.03.2027, Frist 1 Monat: 01.02.2027 minus ein Tag, also kündigen bis 31.01.2027.
+
+```mermaid
+flowchart TD
+    start{Eingetragener<br>Kündigungstag<br>heute oder später?}
+    start -->|ja| entered[Eingetragener Tag gilt]
+    start -->|nein| notice{Kündigungsfrist<br>eingetragen?}
+    notice -->|nein| none[Kein Kündigungstag]
+    notice -->|ja| calc[Frist für die nächste Verlängerung berechnen]
+    calc --> past{Tag heute<br>oder später?}
+    past -->|ja| ends{Spätestens am<br>Vertragsende?}
+    past -->|nein| more{Weitere<br>Verlängerung?}
+    more -->|ja| calc
+    more -->|nein| none
+    ends -->|ja| result[Berechneter Tag gilt]
+    ends -->|nein| none
+```
+
+- Ein eingetragener Kündigungstag ersetzt die Berechnung für die eingetragene Verlängerung. Danach rechnet SubsMan wieder.
+- Ein Kündigungstag oder eine Verlängerung nach dem Vertragsende entfällt, auch ein eingetragener. Der letzte Vertragstag selbst zählt noch.
+- Ohne Verlängerungsdauer gibt es nur die eine eingetragene Verlängerung.
+
+## Zahlungen
+
+```mermaid
+flowchart TD
+    due[Fälligkeit bis heute] --> recorded{Erfasst?}
+    recorded -->|bezahlt| paid[Bezahlt]
+    recorded -->|ausgefallen| skipped[Ausgefallen]
+    recorded -->|nein| tracked{Vor Beginn<br>der Erfassung?}
+    tracked -->|ja| ignored[Wird nicht angemahnt]
+    tracked -->|nein| mode{Zahlungen<br>automatisch?}
+    mode -->|ja| assumed[Als bezahlt angenommen]
+    mode -->|nein| open[Offen]
+```
+
+- Angenommene Zahlungen sind berechnet, nicht gespeichert. Ändert man Turnus oder Erfassungsart, schreibt SubsMan sie vorher fest. Die Vergangenheit bleibt also gleich.
+- Eine erfasste Zahlung behält ihren Betrag, auch wenn die Konditionen später berichtigt werden.
+- Zahlungen in der Zukunft lassen sich nicht erfassen.
+- Beim Pausieren entfallen Zahlungen ab diesem Tag. Beim Fortsetzen trägt SubsMan die Fälligkeiten vom Beginn der Pause bis gestern als ausgefallen ein. Fristen und Verlängerungen laufen während der Pause weiter.
+
+## Kosten
+
+- Beträge sind ganze Zahlen in der kleinsten Einheit, nie Gleitkommazahlen. Jede Währung wird getrennt summiert, umgerechnet wird nicht.
+- Jahreskosten = Preis × Fälligkeiten pro Jahr. Ein Jahr zählt 365 Tage, 12 Monate oder 365/7 Wochen. Monatswerte sind ein Zwölftel davon.
+
+| Turnus | Preis | Rechnung | Jahr | Monat |
+| --- | --- | --- | --- | --- |
+| monatlich | 14,99 € | × 12 | 179,88 € | 14,99 € |
+| alle 3 Monate | 29,97 € | × 4 | 119,88 € | 9,99 € |
+| wöchentlich | 5,00 € | × 365/7 | 260,71 € | 21,73 € |
+
+- Laufende Kosten zählen nur aktive Verträge mit Turnus zum heutigen Preis. Einmalige Zahlungen und pausierte Verträge zählen nicht.
+- „Zahlungen je Monat“ nimmt den erfassten Betrag, sonst den Preis am Fälligkeitstag. Ausgefallene Zahlungen zählen nicht, einmalige schon.
+- Ein Budget gilt pro Monat und Währung, für alle Verträge oder eine Kategorie. Verglichen wird mit den laufenden Kosten, nicht mit den Zahlungen des Monats. Eine Jahreszahlung zählt deshalb mit einem Zwölftel.
+
+## Erinnerungen
+
+SubsMan erinnert an diese Termine, sobald der Vorlauf des Vertrags erreicht ist:
+
+| Art | Termin |
+| --- | --- |
+| Zahlung | nächste Fälligkeit |
+| Kündigungsfrist | letzter Kündigungstag |
+| Verlängerung | erster Tag der neuen Laufzeit |
+| Tarifänderung | Wirksamkeit geplanter Konditionen |
+| Entscheidungsfrist | eingetragene Frist geplanter Konditionen |
+
+Jeden Termin verschickt SubsMan einmal, auch wenn eine zurückgezogene Änderung mit gleichem Termin wieder angelegt wird. Verstrichene Termine holt es nicht nach. Der Vorlauf beträgt 0 bis 365 Tage, voreingestellt sind 14. Je Vertrag lassen sich Erinnerungen abschalten.
+
+## Einträge
+
+Anbieter, Kategorie, Zahlungsart und Profil sind Texte am Vertrag oder an den Konditionen. Beim Speichern merkt sich SubsMan neue Namen als Eintrag.
+
+- Umbenennen ändert alle Verträge und Zeiträume. Gibt es den Zielnamen schon, führt SubsMan beide zusammen. Haben beide ein Icon, Aussehen oder Budget, behält das Ziel sein eigenes.
+- Löschen leert das Feld in allen Verträgen und Zeiträumen und entfernt Icon, Aussehen und Budget des Eintrags.
+- Beides erhöht die Revision der betroffenen Verträge. Ein noch offenes Formular kann den alten Namen dann nicht zurückschreiben.
+
+## Grenzwerte
+
+| Feld | Grenze |
+| --- | --- |
+| Vertragsname | 1 bis 180 Zeichen |
+| Anbieter, Kategorie, Profil, Zahlungsart | 80 Zeichen |
+| Tarif | 160 Zeichen |
+| Beschreibung, Notiz am Vertrag | je 4.000 Zeichen |
+| Notiz an einer Zahlung | 500 Zeichen |
+| Link | `http` oder `https`, 2.000 Bytes |
+| Betrag | 0 bis 999.999.999.999 in der kleinsten Einheit, bei Budgets mindestens 1 |
+| Währung | drei Großbuchstaben |
+| Datum | 01.01.1970 bis 31.12.2199 |
+| Profilbild | PNG, JPEG oder WebP, 256 × 256 Pixel, 24.000 Zeichen als Data-URL |

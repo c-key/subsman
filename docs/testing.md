@@ -16,6 +16,16 @@ Beide Teststile gehören zur Entwicklung. Die zu prüfende Aussage entscheidet �
 
 ## Welcher Test wohin gehört
 
+```mermaid
+flowchart TD
+    start{Was soll der Test<br>beweisen?}
+    start -->|Regel für Termine,<br>Fristen, Beträge| domain[PHPUnit mit echten<br>Fachobjekten]
+    start -->|Speichern, Laden,<br>Migration| sqlite[PHPUnit mit SQLite-Datei]
+    start -->|Statuscode, Anmeldung,<br>Sitzung| http[PHPUnit über HTTP-Schnittstelle<br>oder Kernel]
+    start -->|Rechnen und Umwandeln<br>in der Oberfläche| vitest[Vitest]
+    start -->|Ablauf über mehrere<br>Ansichten| browser[Playwright]
+```
+
 | Ort | Inhalt |
 | --- | --- |
 | `tests/` | Kalender, Konditionen, Zahlungen, Grenzwerte, Migrationen, Konten, Versand, die HTTP-Schnittstelle und über den `Kernel` Anmeldung, Sitzung und Trennung der Konten |

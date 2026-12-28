@@ -1,0 +1,118 @@
+# API
+
+Die Schnittstelle gehört zur Oberfläche und wird mit ihr zusammen ausgeliefert. Sie ist nicht versioniert.
+
+## Aufruf
+
+Der Pfad steht im Parameter `route`, damit der Hoster keine URL-Umschreibung braucht: `api.php?route=contracts`. Die Anmeldung läuft über das Sitzungscookie.
+
+Schreibende Anfragen brauchen:
+
+- `Content-Type: application/json` und `X-Vertragsplaner: 1`
+- ein JSON-Objekt mit höchstens 32 KiB
+- bei vorhandenen Verträgen `revision` mit dem zuletzt gelesenen Wert
+
+```http
+POST /api.php?route=contracts
+Content-Type: application/json
+X-Vertragsplaner: 1
+
+{
+  "name": "Musik", "start": "2026-01-03", "minor": 1499, "currency": "EUR",
+  "provider": "Klangwelt", "tier": "Familie",
+  "payment": "2026-01-03", "paymentEvery": {"count": 1, "unit": "month"},
+  "renewal": "2027-01-03", "renewalEvery": {"count": 1, "unit": "year"},
+  "notice": {"count": 1, "unit": "month"}
+}
+```
+
+Die Antwort ist `201` mit `{"id": "…"}`. Andere Schreibzugriffe antworten mit `{"ok": true}`, wenn die Tabelle unten nichts anderes nennt.
+
+- Beträge: ganze Zahl in der kleinsten Einheit (`minor`), Währung als drei Großbuchstaben. Ohne `currency` gilt bei Konditionen und Zahlungen `EUR`.
+- Datum: `2026-12-28`, Monat: `2026-12`. Ein leerer Text oder `null` bedeutet „nicht gesetzt“.
+- Turnus: `count` und `unit` mit `day`, `week`, `month` oder `year`.
+- Typen wandelt der Server nicht um. `"1499"` als Betrag ist ein Fehler.
+
+## Konto und Sitzung
+
+| Aufruf | Zweck |
+| --- | --- |
+| `GET design` | Design der Anmeldeseite, ohne Sitzung |
+| `POST login` | `login` (Benutzername oder E-Mail) und `password` |
+| `POST logout` | Sitzung beenden |
+| `GET account` | `username`, `email`, `design` und ob ein Kalenderabo besteht (`calendar`) |
+| `PUT account` | `email`, `username`, `newPassword`, `currentPassword`, immer alle vier als Text. Ein leeres `newPassword` lässt das Passwort unverändert. `currentPassword` prüft der Server nur bei neuer E-Mail oder neuem Passwort |
+| `PUT preferences` | eine Einstellung je Anfrage: `layout` (`cards`, `table`), `agendaLayout` (`list`, `calendar`) oder `design` |
+| `GET export` | SQLite-Datei des Kontos |
+
+## Verträge
+
+| Aufruf | Zweck |
+| --- | --- |
+| `GET contracts` | alles für die Übersicht: `contracts`, `upcoming`, `labels`, `profiles`, `icons`, `budgets`, `layout`, `agendaLayout`, `today` |
+| `POST contracts` | Vertrag mit ersten Konditionen anlegen |
+| `GET contracts/{id}` | Stammdaten, Zeiträume (`terms`), offene (`open`) und erledigte Zahlungen (`payments`) |
+| `PUT contracts/{id}` | Stammdaten ersetzen. Fehlende Felder gelten als leer oder bekommen den Standardwert |
+| `DELETE contracts/{id}` | Vertrag mit Verlauf löschen |
+| `POST contracts/{id}/suspend` | ab heute pausieren |
+| `POST contracts/{id}/resume` | fortsetzen |
+| `POST contracts/{id}/terms` | Konditionen ab `from` hinzufügen |
+| `PUT contracts/{id}/terms` | Konditionen mit diesem `from` berichtigen |
+| `DELETE contracts/{id}/terms` | geplante Konditionen mit diesem `from` zurückziehen |
+| `PUT contracts/{id}/payments` | Zahlung zur Fälligkeit `due` eintragen: `status` (`paid`, `skipped`), wahlweise `minor`, `currency`, `coveredUntil`, `paidOn`, `note` |
+| `DELETE contracts/{id}/payments` | Eintrag zur Fälligkeit `due` entfernen |
+
+## Einträge und Budgets
+
+`kind` ist `provider`, `paymentMethod`, `category` oder `profile`.
+
+| Aufruf | Zweck |
+| --- | --- |
+| `POST labels` | Eintrag anlegen: `kind`, `name` |
+| `PUT labels` | umbenennen oder zusammenführen: `kind`, `from`, `to` |
+| `DELETE labels` | löschen: `kind`, `name` |
+| `PUT icons` | Icon einer Kategorie oder Zahlungsart: `kind`, `name`, `icon`, leer zum Entfernen |
+| `PUT profiles` | Aussehen eines Profils: `name`, `color`, `image` |
+| `PUT budgets` | Monatsbudget setzen: `currency`, `minor`, `category`, leer für alle Verträge |
+| `DELETE budgets` | Budget löschen: `currency`, `category` |
+
+## Auswertung und Termine
+
+| Aufruf | Zweck |
+| --- | --- |
+| `GET statistics/{from}/{to}` | ganze Monate, beide eingeschlossen, höchstens 60. `payments` je Vertrag und Monat, `trend` mit den Jahreskosten zum Monatsende |
+| `GET agenda/{month}` | alle Termine eines Monats. Zahlungen haben Betrag und `state`: `paid`, `skipped`, `open`. `null` steht bei geplanten Zahlungen, vor Beginn der Erfassung und bei Fristen |
+| `GET calendar` | iCal-Datei, mit `&lang=en` auf Englisch |
+| `POST calendar` | Abo-Schlüssel erzeugen, Antwort `201` mit `key`. Ein früherer Schlüssel gilt nicht mehr |
+| `DELETE calendar` | Abo beenden |
+| `GET calendar/{key}` | iCal-Datei ohne Sitzung |
+
+## Fehler
+
+```json
+{"error": {"code": "contract.invalid", "field": "cancelBy"}}
+```
+
+`field` steht dabei, wenn das Feld bekannt ist. Die Texte zu den Codes stehen in `frontend/src/lib/api/errors.ts`.
+
+| Status | Code | Ursache |
+| --- | --- | --- |
+| 400 | `request.https` | Aufruf ohne HTTPS |
+| 400 | `request.json` | kein gültiges JSON-Objekt |
+| 400, 404 | `request.route` | `route` ist kein Text oder unbekannt |
+| 401 | `auth.invalid` | Anmeldung falsch |
+| 401 | `auth.required` | keine oder abgelaufene Sitzung |
+| 404 | `contract.not_found` | Vertrag fehlt oder gehört einem anderen Konto |
+| 404 | `calendar.missing` | Kalenderadresse gilt nicht mehr |
+| 405 | `request.method` | Methode passt nicht zum Pfad |
+| 409 | `contract.stale` | Revision fehlt oder ist veraltet |
+| 409 | `contract.terms_conflict` | Konditionen oder Pausenstatus lassen die Änderung nicht zu |
+| 409 | `label.taken`, `label.missing` | Eintrag gibt es schon oder nicht mehr |
+| 409 | `account.taken` | E-Mail oder Benutzername vergeben |
+| 413 | `request.size` | mehr als 32 KiB |
+| 415 | `request.headers` | Inhaltstyp oder `X-Vertragsplaner` fehlt |
+| 422 | `contract.invalid` | ungültiger Wert, auch bei Einträgen und Budgets |
+| 422 | `account.invalid`, `account.password` | Kontodaten ungültig, aktuelles Passwort falsch |
+| 422 | `statistics.period`, `agenda.month` | Zeitraum oder Monat ungültig |
+| 429 | `auth.limit` | zu viele Versuche, siehe [Sicherheit](security.md#anmeldung) |
+| 500 | `server.failure` | unerwarteter Fehler, der Typ steht im PHP-Fehlerprotokoll |
