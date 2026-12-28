@@ -47,9 +47,10 @@ const de = {
   groupBy: 'Gruppieren nach', empty: 'Noch keine Verträge.', noMatch: 'Kein Vertrag passt zu diesen Filtern.', noPrice: 'Kein aktueller Preis',
   perMonth: 'pro Monat', perYear: 'pro Jahr', openCount: '{count} offen', shown: '{count} Verträge',
   overdue: 'Offene Zahlungen', next30: 'In den nächsten 30 Tagen', next90: 'In den nächsten 90 Tagen', later: 'Später', emptyAgenda: 'Keine anstehenden Termine.',
-  statisticsHint: 'Summen, Anteile und Budgets: laufende Verträge mit heutigem Preis, ohne einmalige Zahlungen und pausierte Verträge. Zahlungen je Monat: erfasste Beträge, sonst der Preis am Fälligkeitstag, auch einmalige. Währungen werden nicht umgerechnet.',
-  runningContracts: 'Laufende Verträge', perDay: 'Pro Tag', peakMonth: 'Teuerster Monat (nächste 12)', shares: 'Anteile', mostExpensive: 'Teuerste Verträge',
-  paymentsByMonth: 'Zahlungen je Monat', chartPeriods: {last: 'Letzte 12 Monate', next: 'Nächste 12 Monate'}, values: 'Werte anzeigen',
+  statisticsHint: 'Der Zeitraum gilt für Zahlungen je Monat und laufende Kosten pro Monat. Summen, Anteile und Budgets: laufende Verträge mit heutigem Preis, ohne einmalige Zahlungen und pausierte Verträge. Zahlungen je Monat: erfasste Beträge, sonst der Preis am Fälligkeitstag, auch einmalige. Währungen werden nicht umgerechnet.',
+  runningContracts: 'Laufende Verträge', perDay: 'Pro Tag', peakMonth: 'Teuerster Monat im Zeitraum', shares: 'Anteile', mostExpensive: 'Teuerste Verträge',
+  paymentsByMonth: 'Zahlungen je Monat', chartPeriods: {next: 'Nächste 12 Monate', last: 'Letzte 12 Monate', month: 'Monat', quarter: 'Quartal', year: 'Jahr', custom: 'Eigener Zeitraum'}, range: {from: 'Von', to: 'Bis'}, month: 'Monat', year: 'Jahr', show: 'Anzeigen', earlier: 'Vorheriger Zeitraum', laterPeriod: 'Nächster Zeitraum',
+  paymentsTotal: 'Summe im Zeitraum', pickMonth: 'Ein Klick auf einen Monat zeigt seine Verträge.', others: 'Weitere', total: 'Gesamt', sinceLastMonth: '{amount} zum Vormonat', fromTo: 'von {from} bis {to}.', values: 'Werte anzeigen',
   costTrend: 'Laufende Kosten pro Monat', costTrendHint: 'Alle Turnusse auf den Monat umgerechnet, Stand am Monatsende. Gestrichelt: geplante Entwicklung.', budgetLine: 'Rot: dein Gesamtbudget.',
   budgets: 'Budgets', budget: 'Budget', budgetFor: 'Gilt für', allContracts: 'Alle Verträge', budgetAmount: 'Betrag pro Monat', noBudgets: 'Noch kein Budget festgelegt.',
   budgetUsed: '{used} von {limit} pro Monat', budgetLeft: '{amount} frei', budgetOver: '{amount} über dem Budget', confirmBudget: 'Budget „{name}“ löschen?', confirmDeleteBudget: 'Das Budget der Kategorie wird mitgelöscht.',
@@ -106,9 +107,10 @@ const en: typeof de = {
   groupBy: 'Group by', empty: 'No contracts yet.', noMatch: 'No contract matches these filters.', noPrice: 'No current price',
   perMonth: 'per month', perYear: 'per year', openCount: '{count} open', shown: '{count} contracts',
   overdue: 'Open payments', next30: 'Within 30 days', next90: 'Within 90 days', later: 'Later', emptyAgenda: 'Nothing coming up.',
-  statisticsHint: 'Totals, shares and budgets: current contracts at today’s price, without one-off payments and paused contracts. Payments by month: recorded amounts, otherwise the price on the due date, including one-off payments. Currencies are not converted.',
-  runningContracts: 'Running contracts', perDay: 'Per day', peakMonth: 'Most expensive month (next 12)', shares: 'Shares', mostExpensive: 'Most expensive contracts',
-  paymentsByMonth: 'Payments by month', chartPeriods: {last: 'Last 12 months', next: 'Next 12 months'}, values: 'Show values',
+  statisticsHint: 'The period applies to payments by month and recurring cost per month. Totals, shares and budgets: current contracts at today’s price, without one-off payments and paused contracts. Payments by month: recorded amounts, otherwise the price on the due date, including one-off payments. Currencies are not converted.',
+  runningContracts: 'Running contracts', perDay: 'Per day', peakMonth: 'Most expensive month of the period', shares: 'Shares', mostExpensive: 'Most expensive contracts',
+  paymentsByMonth: 'Payments by month', chartPeriods: {next: 'Next 12 months', last: 'Last 12 months', month: 'Month', quarter: 'Quarter', year: 'Year', custom: 'Custom period'}, range: {from: 'From', to: 'To'}, month: 'Month', year: 'Year', show: 'Show', earlier: 'Previous period', laterPeriod: 'Next period',
+  paymentsTotal: 'Total of the period', pickMonth: 'Select a month to see its contracts.', others: 'Others', total: 'Total', sinceLastMonth: '{amount} from the previous month', fromTo: 'from {from} to {to}.', values: 'Show values',
   costTrend: 'Recurring cost per month', costTrendHint: 'All cycles converted to one month, as of the end of each month. Dashed: planned development.', budgetLine: 'Red: your overall budget.',
   budgets: 'Budgets', budget: 'Budget', budgetFor: 'Applies to', allContracts: 'All contracts', budgetAmount: 'Amount per month', noBudgets: 'No budget set yet.',
   budgetUsed: '{used} of {limit} per month', budgetLeft: '{amount} left', budgetOver: '{amount} over budget', confirmBudget: 'Delete the budget “{name}”?', confirmDeleteBudget: 'The budget of this category is deleted, too.',
@@ -146,10 +148,7 @@ export function dateLabel(iso: string | null, lang: Locale) {
   return new Intl.DateTimeFormat(lang === 'de' ? 'de-DE' : 'en-GB', {dateStyle: 'medium', timeZone: 'UTC'}).format(new Date(`${iso}T00:00:00Z`));
 }
 /** Label for a month such as "2026-12". */
-export function monthLabel(month: string, lang: Locale, style: 'long' | 'short' | 'narrow' = 'long') {
-  const format: Intl.DateTimeFormatOptions = style === 'narrow' ? {month: 'narrow'} : {month: style, year: style === 'long' ? 'numeric' : '2-digit'};
-  return new Intl.DateTimeFormat(lang === 'de' ? 'de-DE' : 'en-GB', {...format, timeZone: 'UTC'}).format(new Date(`${month}-01T00:00:00Z`));
-}
+export {monthLabel} from './months';
 export function unitLabel(unit: Unit, count: number, lang: Locale) {
   return units[lang][unit][count === 1 ? 1 : 2];
 }

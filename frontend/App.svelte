@@ -19,6 +19,7 @@
   import PaymentHistory from './src/features/contracts/PaymentHistory.svelte';
   import TermsHistory from './src/features/contracts/TermsHistory.svelte';
   import LabelManager from './src/features/labels/LabelManager.svelte';
+  import {choose, type Period} from './src/features/statistics/period';
   import Statistics from './src/features/statistics/Statistics.svelte';
   import {changeDraft, cloneDraft, contractPayload, editDraft, emptyContract, termsDraft, termsPayload,
     type ContractDraft, type PaymentDraft, type TermsDraft} from './src/features/contracts/drafts';
@@ -30,6 +31,7 @@
   let account = $state<SignedIn | null>(null);
   let overview = $state<Overview | null>(null);
   let costs = $state<Costs | null>(null);
+  let period = $state<Period | null>(null);
   let calendarKey = $state('');
   let view = $state<typeof views[number] | 'account' | 'labels'>('contracts');
   let saved = $state(false);
@@ -85,9 +87,15 @@
     // The address is shown only once, right after it was created.
     calendarKey = '';
     view = next;
-    if (next === 'statistics') return run(loadCosts);
+    if (next === 'statistics') return run(() => loadCosts());
   }
-  async function loadCosts() { costs = await api<Costs>('statistics'); }
+  /** Keeps the previous period if the new one is rejected. */
+  async function loadCosts(next = period) {
+    if (!overview) return;
+    const wanted = next ?? choose('next', overview.today.slice(0, 7));
+    costs = await api<Costs>(`statistics/${wanted.from}/${wanted.to}`);
+    period = wanted;
+  }
   function invalid(field: string) { failure = {code: 'contract.invalid', field}; }
 
   /** Sends a change of the opened contract and shows the stored result. */
@@ -180,7 +188,7 @@
     });
   }
   function logout() {
-    return run(async () => { await api('logout', 'POST'); overview = null; costs = null; filters = noFilters(); show('contracts'); });
+    return run(async () => { await api('logout', 'POST'); overview = null; costs = null; period = null; filters = noFilters(); show('contracts'); });
   }
   function reload() {
     return run(async () => { await refresh(); if (contract) await load(contract.id); if (view === 'statistics') await loadCosts(); });
@@ -303,7 +311,7 @@
       <CalendarAccess active={!!account?.calendar} {calendarKey} {busy} onCreate={createCalendar} onRevoke={revokeCalendar} />
     </Agenda>
   {:else if view === 'statistics'}
-    <Statistics {overview} {costs} {busy} onOpen={open} onSaveBudget={saveBudget} onRemoveBudget={removeBudget} onInvalid={invalid} />
+    <Statistics {overview} {costs} period={period ?? choose('next', overview.today.slice(0, 7))} {busy} onOpen={open} onPeriod={(next) => run(() => loadCosts(next))} onSaveBudget={saveBudget} onRemoveBudget={removeBudget} onInvalid={invalid} />
   {:else}
     <ContractList cards={overview.contracts} profiles={overview.profiles} icons={overview.icons} {busy} layout={overview.layout} bind:filters bind:sorting bind:descending onOpen={open} onPaid={quickPaid} onLayout={saveLayout} />
   {/if}

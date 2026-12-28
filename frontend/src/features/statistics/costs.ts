@@ -1,19 +1,11 @@
 import type {Budget, Card, Costs} from '../../lib/api/types';
 import {totals, type Grouping} from '../contracts/list';
 
-/** Months before and after the current one that the server delivers. */
-export const reach = 11;
 /** Series with their own colour, all further ones share the last. */
 export const colors = 7;
 export type Series = {labels: string[]; color: number; rest: boolean};
 export type Part = {color: number; minor: number};
 export type Column = {month: string; minor: number; parts: Part[]};
-
-/** Months as "2026-12", relative to the month of `today`. */
-export function months(today: string, first: number, last: number): string[] {
-  const [year, month] = today.split('-').map(Number);
-  return Array.from({length: last - first + 1}, (_, i) => new Date(Date.UTC(year, month - 1 + first + i, 1)).toISOString().slice(0, 7));
-}
 
 /** Labels of a grouping by cost. The order also covers contracts that only appear in payments. */
 export function series(cards: Card[], costs: Costs | null, currency: string, by: Grouping): Series[] {
@@ -39,6 +31,28 @@ export function columns(range: string[], cards: Card[], costs: Costs, currency: 
     const parts = groups.map(({labels: names, color}) => ({color, minor: paid.filter(p => names.includes(labels.get(p.id) ?? '')).reduce((sum, p) => sum + p.minor, 0)}));
     return {month, minor: paid.reduce((sum, p) => sum + p.minor, 0), parts: parts.filter(p => p.minor)};
   });
+}
+
+/** Adds the parts of all months per colour, the largest first. */
+export function sumParts(data: Column[]): Part[] {
+  const sums = new Map<number, number>();
+  for (const {color, minor} of data.flatMap(c => c.parts)) sums.set(color, (sums.get(color) ?? 0) + minor);
+  return [...sums].map(([color, minor]) => ({color, minor})).sort((a, b) => b.minor - a.minor);
+}
+
+export type Slice = Part & {percent: number};
+/** Parts of the same colour form one slice. */
+export function slicesOf(parts: Part[]): Slice[] {
+  const sums = sumParts([{month: '', minor: 0, parts}]).sort((a, b) => a.color - b.color);
+  const total = sums.reduce((sum, p) => sum + p.minor, 0);
+  return sums.map(p => ({...p, percent: total ? p.minor * 100 / total : 0}));
+}
+
+/** Path of a ring segment in a box of 42 units, clockwise from the top. Start and length in percent. */
+export function arc(start: number, percent: number): string {
+  const point = (at: number) => [Math.sin(at * Math.PI / 50), -Math.cos(at * Math.PI / 50)].map(v => (21 + 15.9 * v).toFixed(3)).join(' ');
+  // An arc cannot end where it starts, so a segment consists of two halves.
+  return `M${point(start)}A15.9 15.9 0 0 1 ${point(start + percent / 2)}A15.9 15.9 0 0 1 ${point(start + percent)}`;
 }
 
 /** Recurring cost per month for every month of the range, 0 where nothing runs. */

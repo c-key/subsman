@@ -143,8 +143,18 @@ form > fieldset { margin-bottom: 1.25rem; }
 .series-6, .tone-6, .arc-6 { --series: var(--series-6); }
 .series-7, .tone-7, .arc-7 { --series: var(--series-7); }
 .split { display: grid; grid-template-columns: minmax(8rem, 13rem) 1fr; gap: 1.5rem; align-items: center; }
-.donut { width: 100%; transform: rotate(-90deg); }
-.donut circle { fill: none; stroke: var(--series); stroke-width: 7; }
+.donut { position: relative; width: 100%; }
+.donut svg { display: block; width: 100%; }
+.donut path { fill: none; stroke: var(--series); stroke-width: 7; }
+.donut .faded { opacity: .35; }
+.donut p { position: absolute; inset: 22%; display: grid; align-content: center; margin: 0; text-align: center; line-height: 1.3; pointer-events: none; }
+.donut p > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.donut small { font-size: .75rem; }
+.bars li.active { background: color-mix(in srgb, var(--series) 14%, transparent); box-shadow: 0 0 0 .35rem color-mix(in srgb, var(--series) 14%, transparent); }
+.bars .key { display: flex; align-items: baseline; }
+.bars .key::before { flex: none; }
+.bars .amounts { grid-column: 1 / -1; margin: 0; }
+.bars .amounts li { display: flex; margin: 0; }
 .bars [class*=tone-] progress { --pico-progress-color: var(--series); }
 .key::before { content: ''; display: inline-block; width: .75rem; height: .75rem; margin-inline-end: .5rem; border-radius: 2px; background: var(--series); }
 .budgets { margin-top: 1rem; }
@@ -157,19 +167,35 @@ form > fieldset { margin-bottom: 1.25rem; }
 .designs button { display: inline-flex; align-items: center; gap: .6rem; width: auto; margin: 0; }
 .designs [aria-pressed=true] { background: color-mix(in srgb, var(--accent) 18%, transparent); font-weight: 600; }
 .swatch { width: 1.5rem; height: 1.5rem; border-radius: 50%; border: 1px solid var(--pico-muted-border-color); background: linear-gradient(135deg, var(--first) 50%, var(--second) 50%); }
+.stepper { display: flex; align-items: center; gap: .75rem; }
+.toolbar > :is(.stepper, .chosen, .range) { margin-bottom: calc(var(--pico-spacing) * 1.15); }
+.toolbar > .range { flex: 2 1 100%; }
+.stepper button { flex: 0 0 auto; border-radius: var(--pico-border-radius) !important; width: auto; margin: 0; padding: .25rem .9rem; }
+.stepper strong { min-width: 9rem; text-align: center; }
+.range { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: end; margin: 0; }
+.range fieldset { width: auto; display: grid; grid-template-columns: 9rem 6rem; gap: .5rem; margin: 0; }
+.range :is(input, select, button) { margin: 0; width: auto; }
 .switch.small { margin: 0; }
 .switch.small button { padding: .25rem .75rem; font-size: .875rem; }
 .chart { display: grid; grid-template-columns: auto 1fr; gap: .5rem; margin-block: .75rem; }
 .axis { display: flex; flex-direction: column; justify-content: space-between; margin-block: -.6em; height: calc(12rem + 1.2em); font-size: .75rem; line-height: 1.2em; text-align: end; color: var(--pico-muted-color); white-space: nowrap; }
-.columns { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: clamp(1px, .6vw, .4rem); }
-.columns, .line svg { --rule: linear-gradient(var(--pico-muted-border-color), var(--pico-muted-border-color)); background: var(--rule) 0 0 / 100% 1px, var(--rule) 0 6rem / 100% 1px, var(--rule) 0 12rem / 100% 1px; background-repeat: no-repeat; }
+.columns { position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: clamp(1px, .6vw, .4rem); }
+.chart > .columns, .line svg { --rule: linear-gradient(var(--pico-muted-border-color), var(--pico-muted-border-color)); background: var(--rule) 0 0 / 100% 1px, var(--rule) 0 6rem / 100% 1px, var(--rule) 0 12rem / 100% 1px; background-repeat: no-repeat; }
 .columns button { display: block; width: auto; margin: 0; padding: 0; border: 0; border-radius: var(--pico-border-radius); background: transparent; color: var(--pico-muted-color); }
-.columns button:hover { background: color-mix(in srgb, var(--pico-primary) 10%, transparent); }
+.columns .active { background: color-mix(in srgb, var(--pico-primary) 10%, transparent); }
 .columns [aria-pressed=true] { background: color-mix(in srgb, var(--pico-primary) 18%, transparent); color: inherit; font-weight: 600; }
 .stack { display: flex; flex-direction: column-reverse; height: 12rem; margin-inline: 12%; }
 .stack > * { background: var(--series); }
 .stack > :last-child { border-start-start-radius: 3px; border-start-end-radius: 3px; }
-.tick { display: block; height: 2rem; line-height: 2rem; font-size: .8rem; text-align: center; }
+.dense { gap: 1px; }
+.dense .stack { margin-inline: 0; }
+.tick { white-space: nowrap; display: block; height: 2rem; line-height: 2rem; font-size: .8rem; text-align: center; }
+.line { position: relative; min-width: 0; }
+.line .columns { position: absolute; inset: 0 0 auto; height: 12rem; gap: 0; }
+.line .columns button { height: 100%; border-radius: 0; }
+.tip { position: absolute; z-index: 3; bottom: calc(100% + .5rem); left: var(--place); translate: calc(var(--place) * -1); width: max-content; max-width: 100%; display: grid; gap: .15rem; padding: .5rem .75rem; font-size: .85rem; pointer-events: none; background: var(--pico-card-background-color); border: 1px solid var(--pico-muted-border-color); border-radius: var(--pico-border-radius); box-shadow: 0 .25rem 1rem rgb(0 0 0 / .3); }
+.tip .row { display: flex; justify-content: space-between; gap: 1rem; }
+.tip .active { font-weight: 600; }
 .line svg { display: block; width: 100%; height: 12rem; border-bottom: 1px solid var(--pico-muted-border-color); }
 .line path { fill: none; stroke: var(--pico-primary); stroke-width: 2.5; vector-effect: non-scaling-stroke; }
 .line .area { fill: color-mix(in srgb, var(--pico-primary) 16%, transparent); stroke: none; }

@@ -44,7 +44,9 @@ export interface Entry {kind: 'provider' | 'category' | 'paymentMethod' | 'profi
 /** Monthly limit, an empty category means all contracts. */
 export interface Budget {category: string; currency: string; minor: number}
 /** Payments per contract and month, and recurring cost per year at the end of each month. */
+/** Costs of whole months, `from` and `to` included. */
 export interface Costs {
+  from: string; to: string;
   payments: {id: string; month: string; currency: string; minor: number}[];
   trend: {month: string; currency: string; yearlyMinor: number}[];
 }

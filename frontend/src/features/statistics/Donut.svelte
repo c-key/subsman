@@ -1,10 +1,17 @@
 <script lang="ts">
-  let {slices}: {slices: {color: number; percent: number}[]} = $props();
-  const arcs = $derived(slices.map((slice, i) => ({...slice, start: slices.slice(0, i).reduce((sum, s) => sum + s.percent, 0)})));
+  import {arc, type Slice} from './costs';
+
+  /** `active` is the colour of the highlighted slice. */
+  let {slices, active = $bindable(), title, value, note}: {slices: Slice[]; active: number | null; title: string; value: string; note: string} = $props();
+  const arcs = $derived(slices.map((slice, i) => ({...slice, path: arc(slices.slice(0, i).reduce((sum, s) => sum + s.percent, 0), slice.percent)})));
 </script>
-<!-- The list beside it names the same values. -->
-<svg class="donut" viewBox="0 0 42 42" aria-hidden="true">
-  {#each arcs as {color, percent, start} (color)}
-    <circle class="arc-{color}" cx="21" cy="21" r="15.9" pathLength="100" stroke-dasharray="{percent} {100 - percent}" stroke-dashoffset={-start} />
-  {/each}
-</svg>
+<!-- The list beside it names the same values and highlights the slices as well. -->
+<div class="donut" aria-hidden="true">
+  <svg viewBox="0 0 42 42">
+    {#each arcs as {color, path} (color)}
+      <path role="presentation" class={[`arc-${color}`, {faded: active !== null && active !== color}]} d={path}
+        onpointerenter={() => { active = color; }} onpointerleave={(event) => { if (event.pointerType !== 'touch') active = null; }} />
+    {/each}
+  </svg>
+  <p><small>{title}</small><strong>{value}</strong><small>{note}</small></p>
+</div>

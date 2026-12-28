@@ -345,11 +345,49 @@ test('charts show payments by month and budgets the recurring cost', async ({pag
   await months.nth(5).click();
   await expect(months.nth(5)).toHaveAttribute('aria-pressed', 'true');
   await expect(payments.getByRole('listitem')).toHaveText(/Miete.*9,99/s);
-  await payments.getByRole('button', {name: 'Letzte 12 Monate'}).click();
+  await months.nth(5).click();
+  await expect(payments.getByText('Summe im Zeitraum')).toBeVisible();
+
+  // Details appear below the pointer and for the keyboard, Escape closes them.
+  const tip = page.getByRole('tooltip');
+  await months.nth(3).hover();
+  await expect(tip).toContainText(/Wohnen.*9,99.*100/s);
+  await page.mouse.move(0, 0);
+  await expect(tip).toHaveCount(0);
+  await months.nth(5).focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(months.nth(6)).toBeFocused();
+  await expect(tip).toContainText('9,99');
+  await page.keyboard.press('Escape');
+  await expect(tip).toHaveCount(0);
+
+  const shares = page.getByRole('listitem').filter({has: page.getByRole('progressbar', {name: 'Wohnen'})});
+  await shares.getByRole('button', {name: 'Wohnen'}).click();
+  await expect(shares.getByRole('button', {name: 'Miete'})).toBeVisible();
+
+  const period = page.getByRole('combobox', {name: 'Zeitraum', exact: true});
+  await period.selectOption('Letzte 12 Monate');
   await expect(months.first()).toHaveAccessibleName(/: 0,00/);
+  await period.selectOption('Quartal');
+  await expect(months).toHaveCount(3);
+  await page.getByRole('button', {name: 'Nächster Zeitraum'}).click();
+  await expect(page.getByText(/^\d\. Quartal \d{4}$/)).toBeVisible();
+  await period.selectOption('Monat');
+  await expect(months).toHaveCount(1);
+  await period.selectOption('Eigener Zeitraum');
+  await page.getByLabel('Bis: Jahr').fill('2199');
+  await page.getByRole('button', {name: 'Anzeigen', exact: true}).click();
+  await expect(page.getByRole('alert')).toContainText('höchstens 60 Monate');
+  await expect(months).toHaveCount(1);
+  const year = await page.getByLabel('Von: Jahr').inputValue();
+  await page.getByLabel('Von: Monat').selectOption('Januar');
+  await page.getByLabel('Bis: Monat').selectOption('Dezember');
+  await page.getByLabel('Bis: Jahr').fill(String(Number(year) + 1));
+  await page.getByRole('button', {name: 'Anzeigen', exact: true}).click();
+  await expect(months).toHaveCount(24);
   const trend = page.getByRole('region', {name: 'Laufende Kosten pro Monat'});
   await trend.getByText('Werte anzeigen').click();
-  await expect(trend.getByRole('listitem')).toHaveCount(23);
+  await expect(trend.getByRole('listitem')).toHaveCount(24);
   await expect(trend.getByRole('listitem').last()).toContainText('9,99');
 
   const budgets = page.getByRole('region', {name: 'Budgets'});
@@ -382,6 +420,7 @@ test('charts show payments by month and budgets the recurring cost', async ({pag
   await expect(page.getByRole('button', {name: 'Löschen: Wohnen'})).toHaveCount(0);
   await page.getByRole('button', {name: 'Auswertung'}).click();
   await expect(budgets.getByText('Noch kein Budget festgelegt.')).toBeVisible();
+  await months.nth(12).click();
   await payments.getByRole('button', {name: 'Miete'}).click();
   await expect(page.getByRole('heading', {name: 'Miete'})).toBeVisible();
   await remove(page, 'Miete');

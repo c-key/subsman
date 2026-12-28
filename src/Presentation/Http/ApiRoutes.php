@@ -3,7 +3,6 @@ declare(strict_types=1);
 namespace SubsMan\Presentation\Http;
 
 use League\Route\Router;
-use Psr\Http\Message\ResponseInterface;
 use SubsMan\Application\Port\{BudgetRepository, ContractRepository, LabelRepository, PaymentRepository, PreferenceRepository};
 use SubsMan\Application\Query\{ContractViews, CostViews};
 use SubsMan\Domain\ValueObject\Day;
@@ -48,7 +47,7 @@ final class ApiRoutes
         $router->map('PUT', '/preferences', (new PreferenceController($preferences))->save(...));
         $router->map('PUT', '/budgets', $budget->save(...));
         $router->map('DELETE', '/budgets', $budget->remove(...));
-        $router->map('GET', '/statistics', static fn(): ResponseInterface => JsonResponse::of(['payments' => $costs->payments($today), 'trend' => $costs->trend($today)]));
+        $router->map('GET', '/statistics/{from:[0-9]{4}-[0-9]{2}}/{to:[0-9]{4}-[0-9]{2}}', (new CostController($costs))->show(...));
         return $router;
     }
 }

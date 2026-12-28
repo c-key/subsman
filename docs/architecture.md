@@ -49,7 +49,7 @@ PSR-7-Nachrichten (Nyholm), ein PSR-15-Handler als `Kernel` und league/route fü
 | `PUT profiles` | Farbe und Bild eines Profils |
 | `PUT preferences` | Eine Einstellung des Kontos je Anfrage: `layout` ist `cards` oder `table`, `design` der Name eines Designs |
 | `GET design` | Design der Anmeldeseite, ohne Sitzung |
-| `GET statistics` | `payments` je Vertrag und Monat, `trend` mit den Jahreskosten zum Monatsende, elf Monate zurück bis elf voraus. Erfasste Beträge ersetzen den Preis, übersprungene Zahlungen zählen nicht |
+| `GET statistics/{from}/{to}` | Ganze Monate wie `2026-12`, beide eingeschlossen, höchstens 60, sonst `statistics.period`. `payments` je Vertrag und Monat, `trend` mit den Jahreskosten zum Monatsende. Erfasste Beträge ersetzen den Preis, übersprungene Zahlungen zählen nicht |
 | `PUT`, `DELETE budgets` | Monatsbudget: `currency`, `minor`, `category` leer für alle Verträge. Die Liste steht als `budgets` in `GET contracts` |
 | `GET calendar` | iCal-Datei des Kontos, `&lang=en` für englische Texte |
 | `POST`, `DELETE calendar` | Abo-Schlüssel erzeugen (Antwort `key`, ersetzt den bisherigen), Abo beenden |
@@ -74,7 +74,7 @@ Ein Test prüft Variablennamen und Kontraste jedes Ordners. Die Wahl steht in `p
 
 Kalenderprogramme können sich nicht anmelden, deshalb steht der Abo-Schlüssel in der Adresse. Er gibt nur Lesezugriff auf Namen und Termine. Die Datenbank speichert nur seinen SHA-256-Hash, darum zeigt die Oberfläche die Adresse einmal an. Das Zugriffsprotokoll des Webservers enthält sie vollständig. Ein Passwortwechsel beendet das Abo nicht, weil sonst jeder Kalender neu einzurichten wäre.
 
-Die Diagramme sind eigenes SVG und CSS ohne Bibliothek. Der Server liefert die Beträge, `features/statistics/costs.ts` gruppiert sie.
+Die Diagramme sind eigenes SVG und CSS ohne Bibliothek. Der Server liefert die Beträge, `features/statistics/costs.ts` gruppiert sie, `period.ts` berechnet die Zeiträume. `MonthBands.svelte` zeigt die Einzelheiten eines Monats für Maus, Finger und Tastatur.
 
 Erwartete Fachfehler sind Exceptions, die `HttpError` in Statuscodes übersetzt. Ein eigener `Result`-Typ nach Hazuri ist zurückgestellt: Alle Aufrufer brechen bei einem Konflikt ab, ein zweiter Rückgabeweg brächte hier nur mehr Code.
 
