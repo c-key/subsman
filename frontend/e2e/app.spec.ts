@@ -481,6 +481,50 @@ test('the calendar address works without a session until it is replaced or revok
   await remove(page, 'Vereinsbeitrag');
 });
 
+test('contracts are filtered by several values and chips remove them', async ({page}) => {
+  await login(page, accounts.second);
+  const add = async (name: string, category: string, provider: string) => {
+    const response = await page.request.post('/api.php?route=contracts', {headers: {'X-Vertragsplaner': '1'},
+      data: {name, category, provider, start: today, payment: today, paymentEvery: {count: 1, unit: 'month'}, trackedFrom: today, minor: 500, currency: 'EUR'}});
+    return (await response.json()).id as string;
+  };
+  const ids = [await add('Serien', 'Medien', 'Alpha'), await add('Server', 'Technik', 'Beta'), await add('Sport', 'Freizeit', 'Alpha')];
+  await page.reload();
+  // An earlier test may have left the table.
+  await page.getByRole('group', {name: 'Ansicht der Liste'}).getByRole('button', {name: 'Kacheln'}).click();
+  const names = page.locator('.cards h3');
+  await expect(names).toHaveText(['Serien', 'Server', 'Sport']);
+  const columns = () => page.locator('.cards').first().evaluate(list => getComputedStyle(list).gridTemplateColumns.split(' ').length);
+  for (const [width, count] of [[1100, 3], [1920, 5], [3440, 5]]) {
+    await page.setViewportSize({width, height: 900});
+    expect(await columns()).toBe(count);
+  }
+  const button = page.getByRole('button', {name: 'Filtern'});
+  await button.click();
+  const panel = page.getByRole('region', {name: 'Filtern'});
+  await panel.getByRole('checkbox', {name: 'Medien'}).check();
+  await panel.getByRole('checkbox', {name: 'Technik'}).check();
+  await expect(names).toHaveText(['Serien', 'Server']);
+  await panel.getByRole('checkbox', {name: 'Alpha'}).check();
+  await expect(names).toHaveText(['Serien']);
+  await expect(button).toContainText('3');
+  await button.click();
+  await expect(panel).toHaveCount(0);
+
+  const chips = page.getByRole('list', {name: 'Aktive Filter'}).getByRole('listitem');
+  await expect(chips).toHaveCount(3);
+  await page.getByRole('button', {name: 'Filter entfernen: Anbieter Alpha'}).click();
+  await expect(button).toBeFocused();
+  await expect(names).toHaveText(['Serien', 'Server']);
+  await page.setViewportSize({width: 360, height: 740});
+  await button.click();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+  await page.getByRole('button', {name: 'Alle Filter entfernen'}).click();
+  await expect(chips).toHaveCount(0);
+  await expect(names).toHaveCount(3);
+  for (const id of ids) await page.request.delete('/api.php?route=' + encodeURIComponent('contracts/' + id), {headers: {'X-Vertragsplaner': '1'}, data: {revision: 1}});
+});
+
 test('the schedule switches between list and monthly calendar', async ({page}) => {
   await login(page, accounts.second);
   await create(page, 'Wochenmarkt', async dialog => {
@@ -497,7 +541,11 @@ test('the schedule switches between list and monthly calendar', async ({page}) =
 
   const chosen = month.locator('[aria-current=date]');
   await expect(chosen).toHaveAccessibleName(/1 Termin$/);
-  await chosen.click();
+  // Anywhere in the field, not only on the number.
+  const field = month.locator('td.today');
+  const {width, height} = (await field.boundingBox())!;
+  await field.click({position: {x: width - 6, y: height - 6}});
+  await expect(chosen).toHaveAttribute('aria-pressed', 'true');
   await expect(month.locator('.events > li')).toHaveText(/Wochenmarkt.*Zahlung, 9,99.*Offen/s);
   await page.getByRole('button', {name: /Als bezahlt markieren: Wochenmarkt/}).click();
   await expect(month.locator('.events > li')).toHaveText(/Bezahlt/);

@@ -1,6 +1,6 @@
 import {expect, it} from 'vitest';
 import type {Card} from '../../lib/api/types';
-import {filterCards, noFilters, shares, sortCards, totals, unassigned} from './list';
+import {activeFilters, filterCards, noFilters, replaceFilter, shares, sortCards, totals, unassigned, withoutFilter} from './list';
 
 const card = (data: Partial<Card>): Card => ({
   id: data.name ?? '', revision: 1, name: '', state: 'active', start: '2026-01-01', ends: null, provider: '', category: '', profile: '',
@@ -20,8 +20,25 @@ it('hides ended contracts by default and filters by words and labels', () => {
   expect(names(filterCards(cards, noFilters()))).toEqual(['Musik', 'Hosting', 'Video', 'Zeitung']);
   expect(names(filterCards(cards, {...noFilters(), search: 'KLANG mus'}))).toEqual(['Musik']);
   expect(names(filterCards(cards, {...noFilters(), state: 'open'}))).toEqual(['Video']);
-  expect(names(filterCards(cards, {...noFilters(), category: 'Medien'}))).toEqual(['Musik', 'Video']);
-  expect(names(filterCards(cards, {...noFilters(), state: 'all', category: unassigned}))).toEqual(['Alt', 'Zeitung']);
+  expect(names(filterCards(cards, {...noFilters(), category: ['Medien']}))).toEqual(['Musik', 'Video']);
+  expect(names(filterCards(cards, {...noFilters(), state: 'all', category: [unassigned]}))).toEqual(['Alt', 'Zeitung']);
+});
+
+it('combines several values as alternatives and several fields as conditions', () => {
+  const found = (filters: Partial<ReturnType<typeof noFilters>>) => names(filterCards(cards, {...noFilters(), ...filters}));
+  expect(found({category: ['Medien', 'Technik']})).toEqual(['Musik', 'Hosting', 'Video']);
+  expect(found({category: ['Technik', unassigned]})).toEqual(['Hosting', 'Zeitung']);
+  expect(found({category: ['Medien', 'Technik'], provider: ['Klang AG']})).toEqual(['Musik']);
+});
+
+it('lists, removes and renames single filters', () => {
+  const filters = {...noFilters(), search: 'a', state: 'open', category: ['Medien', 'Technik'], provider: [unassigned]};
+  expect(activeFilters(noFilters())).toEqual([]);
+  expect(activeFilters(filters)).toEqual([{key: 'state', value: 'open'}, {key: 'category', value: 'Medien'}, {key: 'category', value: 'Technik'}, {key: 'provider', value: unassigned}]);
+  expect(withoutFilter(filters, {key: 'category', value: 'Medien'}).category).toEqual(['Technik']);
+  expect(withoutFilter(filters, {key: 'state', value: 'open'}).state).toBe('current');
+  expect(replaceFilter(filters, 'category', 'Medien', 'Technik').category).toEqual(['Technik']);
+  expect(replaceFilter(filters, 'category', 'Medien', '').category).toEqual(['Technik']);
 });
 
 it('searches labels and the displayed texts together', () => {

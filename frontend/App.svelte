@@ -24,7 +24,7 @@
   import Statistics from './src/features/statistics/Statistics.svelte';
   import {changeDraft, cloneDraft, contractPayload, editDraft, emptyContract, termsDraft, termsPayload,
     type ContractDraft, type PaymentDraft, type TermsDraft} from './src/features/contracts/drafts';
-  import {namesOf, noFilters, type Grouping, type Sorting} from './src/features/contracts/list';
+  import {namesOf, noFilters, replaceFilter, type Grouping, type Sorting} from './src/features/contracts/list';
 
   const views = ['contracts', 'agenda', 'statistics'] as const;
   type Failure = {code: string; field: string};
@@ -47,6 +47,8 @@
   let failure = $state<Failure | null>(null);
   let busy = $state(false);
   let ready = $state(false);
+
+  const listing = $derived(!!overview && !contract && view === 'contracts');
 
   async function run(task: () => Promise<void>, initial = false) {
     if (busy) return;
@@ -143,7 +145,7 @@
       if (!from) await api('labels', 'POST', {kind, name: to});
       else if (to !== from) await api('labels', 'PUT', {kind, from, to});
       // A filter for the old name would hide every contract.
-      if (from && filters[kind] === from) filters[kind] = to;
+      if (from) filters = replaceFilter(filters, kind, from, to);
       await refresh();
       done = true;
     });
@@ -159,7 +161,7 @@
         + (limited ? ' ' + $text.confirmDeleteBudget : '');
       if (!window.confirm(question)) return;
       await api('labels', 'DELETE', {kind, name});
-      if (filters[kind] === name) filters[kind] = '';
+      filters = replaceFilter(filters, kind, name, '');
       await refresh();
     });
   }
@@ -311,6 +313,7 @@
       {#if ['contract.stale', 'label.missing'].includes(failure.code)}<button class="text" type="button" onclick={reload}>{$text.reload}</button>{/if}</p>
   {/if}{/snippet}
   {#if !form}{@render alert()}{/if}
+  <div class={{narrow: !listing}}>
   {#if !ready}
     <p aria-busy="true">{$text.loading}</p>
   {:else if !overview}
@@ -337,6 +340,7 @@
   {:else}
     <ContractList cards={overview.contracts} profiles={overview.profiles} icons={overview.icons} {busy} layout={overview.layout} bind:filters bind:sorting bind:descending onOpen={open} onPaid={quickPaid} onLayout={saveLayout} />
   {/if}
+  </div>
   {#if overview && form}
     <ContractForm bind:draft={form} labels={overview.labels} editing={!!contract} {busy} {alert} onSave={saveContract} onCancel={() => { form = null; failure = null; }} />
   {/if}

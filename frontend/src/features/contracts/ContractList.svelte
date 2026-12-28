@@ -5,15 +5,19 @@
   import Symbol from '../../lib/components/Symbol.svelte';
   import Totals from '../../lib/components/Totals.svelte';
   import ContractCards from './ContractCards.svelte';
+  import ContractFilters from './ContractFilters.svelte';
   import ContractTable from './ContractTable.svelte';
-  import {filterCards, groupings, labelsOf, noFilters, sortCards, sortings, totals, unassigned, type Filters, type Sorting} from './list';
+  import FilterChips from './FilterChips.svelte';
+  import {activeFilters, filterCards, sortCards, sortings, totals, type Filters, type Sorting} from './list';
 
   interface Props {
     cards: Card[]; profiles: Profile[]; icons: Icon[]; busy: boolean; layout: Layout; filters: Filters; sorting: Sorting; descending: boolean;
     onOpen: (id: string) => void; onPaid: (card: Card, due: string) => void; onLayout: (layout: Layout) => void;
   }
   let {cards, profiles, icons, busy, layout, filters = $bindable(), sorting = $bindable(), descending = $bindable(), onOpen, onPaid, onLayout}: Props = $props();
-  const states = ['current', 'open', 'suspended', 'upcoming', 'ended', 'all'] as const;
+  let filtering = $state(false);
+  let filterButton = $state<HTMLButtonElement>();
+  const active = $derived(activeFilters(filters).length);
   /** Everything cards and table show besides the labels, so the search finds it. Amounts also without grouping. */
   function displayed({minor, currency, paymentEvery, state, nextPayment, nextDeadline, open}: Card): string[] {
     return [
@@ -34,6 +38,7 @@
   {#if !cards.length}<p>{$text.empty}</p>{:else}
     <div class="toolbar">
       <input type="search" aria-label={$text.search} placeholder={$text.search} bind:value={filters.search}>
+      <button type="button" class="outline" bind:this={filterButton} aria-expanded={filtering} aria-controls="contract-filters" onclick={() => { filtering = !filtering; }}><Symbol name="filter" /> {$text.filter}{#if active} <span class="count">{active}</span>{/if}</button>
       <select aria-label={$text.sortBy} bind:value={sorting}>
         {#each sortings as key}<option value={key}>{$text.sortings[key]}</option>{/each}
       </select>
@@ -44,22 +49,8 @@
         {/each}
       </div>
     </div>
-    <details class="filters">
-      <summary>{$text.filter}</summary>
-      <div class="toolbar">
-        <label>{$text.fields.status}
-          <select bind:value={filters.state}>{#each states as state}<option value={state}>{$text.stateFilters[state]}</option>{/each}</select></label>
-        {#each groupings as key}
-          <label>{$text.fields[key]}
-            <select bind:value={filters[key]}>
-              <option value="">{$text.all}</option>
-              {#each labelsOf(cards, key) as label}<option value={label}>{label}</option>{/each}
-              <option value={unassigned}>{$text.unassigned}</option>
-            </select></label>
-        {/each}
-      </div>
-      <button class="text" type="button" onclick={() => { filters = noFilters(); }}>{$text.resetFilters}</button>
-    </details>
+    {#if filtering}<ContractFilters id="contract-filters" {cards} bind:filters />{/if}
+    <FilterChips bind:filters onRemoved={() => filterButton?.focus()} />
     <Totals totals={totals(visible)} />
     <p aria-live="polite"><small>{visible.length ? fill($text.shown, {count: visible.length}) : $text.noMatch}</small></p>
     {#each groups as {label, cards, heading} (heading)}

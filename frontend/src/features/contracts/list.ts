@@ -6,11 +6,28 @@ export type Grouping = typeof groupings[number];
 export const iconKinds = ['category', 'paymentMethod'] as const;
 export const sortings = ['name', 'nextPayment', 'nextDeadline', 'price', ...groupings] as const;
 export type Sorting = typeof sortings[number];
-export type Filters = {search: string; state: string} & Record<Grouping, string>;
+/** Several values of a kind are alternatives, an empty list means no limit. */
+export type Filters = {search: string; state: string} & Record<Grouping, string[]>;
+export type ActiveFilter = {key: Grouping | 'state'; value: string};
 /** Filter value for contracts without the label; no real label contains a line break. */
 export const unassigned = '\n';
 
-export const noFilters = (): Filters => ({search: '', state: 'current', category: '', profile: '', paymentMethod: '', provider: ''});
+export const noFilters = (): Filters => ({search: '', state: 'current', category: [], profile: [], paymentMethod: [], provider: []});
+
+/** Every single limit besides the search. */
+export function activeFilters(filters: Filters): ActiveFilter[] {
+  const state = filters.state === noFilters().state ? [] : [{key: 'state' as const, value: filters.state}];
+  return [...state, ...groupings.flatMap(key => filters[key].map(value => ({key, value})))];
+}
+
+export function withoutFilter(filters: Filters, {key, value}: ActiveFilter): Filters {
+  return key === 'state' ? {...filters, state: noFilters().state} : {...filters, [key]: filters[key].filter(v => v !== value)};
+}
+
+/** Follows a renamed or deleted entry, otherwise its filter would hide every contract. */
+export function replaceFilter(filters: Filters, kind: Grouping, from: string, to: string): Filters {
+  return {...filters, [kind]: [...new Set(filters[kind].map(v => v === from ? to : v))].filter(Boolean)};
+}
 
 /** All managed entries of a kind, also unused ones. */
 export function namesOf(entries: Entry[], kind: Grouping): string[] {
@@ -37,7 +54,7 @@ export function filterCards(cards: Card[], filters: Filters, displayed: (card: C
     const haystack = [card.name, card.provider, card.category, card.profile, card.paymentMethod, card.tier ?? '', ...displayed(card)].join(' ').toLocaleLowerCase();
     return matchesState(card, filters.state)
       && words.every(word => haystack.includes(word))
-      && groupings.every(key => !filters[key] || card[key] === (filters[key] === unassigned ? '' : filters[key]));
+      && groupings.every(key => !filters[key].length || filters[key].includes(card[key] || unassigned));
   });
 }
 
