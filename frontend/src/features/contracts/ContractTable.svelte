@@ -5,6 +5,7 @@
   import EntryIcon from '../../lib/components/EntryIcon.svelte';
   import ProfileBadge from '../../lib/components/ProfileBadge.svelte';
   import StateMark from '../../lib/components/StateMark.svelte';
+  import Symbol from '../../lib/components/Symbol.svelte';
   import {iconKinds, planOf, type Sorting} from './list';
 
   interface Props {
@@ -27,7 +28,7 @@
     <thead><tr>
       {#each columns as [key, title] (key)}
         <th scope="col" aria-sort={sorting !== key ? undefined : descending ? 'descending' : 'ascending'}>
-          <button class="text" type="button" onclick={() => sort(key)}>{title}</button>{#if sorting === key}<span aria-hidden="true">{descending ? '↓' : '↑'}</span>{/if}</th>
+          <button class="text" type="button" onclick={() => sort(key)}>{title}</button>{#if sorting === key} <Symbol name={descending ? 'descending' : 'ascending'} />{/if}</th>
       {/each}
       <th scope="col">{$text.open}</th>
     </tr></thead>

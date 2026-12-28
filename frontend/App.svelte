@@ -6,8 +6,9 @@
   import {dateLabel, fill, locale, selectLanguage, text, usesLabel} from './src/lib/i18n';
   import {amountText, parseAmount} from './src/lib/money';
   import {showDesign} from './src/lib/design';
-  import {selectTheme, theme} from './src/lib/theme';
+  import {selectTheme, theme, themes} from './src/lib/theme';
   import AccountMenu from './src/lib/components/AccountMenu.svelte';
+  import Symbol from './src/lib/components/Symbol.svelte';
   import AccountForm from './src/features/account/AccountForm.svelte';
   import DesignPicker from './src/features/account/DesignPicker.svelte';
   import Agenda from './src/features/agenda/Agenda.svelte';
@@ -268,9 +269,11 @@
     <select aria-label={$text.language} value={$locale} onchange={(e) => selectLanguage(e.currentTarget.value)}>
       <option value="de">Deutsch</option><option value="en">English</option>
     </select>
-    <select aria-label={$text.theme} value={$theme} onchange={(e) => selectTheme(e.currentTarget.value)}>
-      {#each Object.entries($text.themes) as [value, label]}<option {value}>{label}</option>{/each}
-    </select>
+    <div class="switch" role="group" aria-label={$text.theme}>
+      {#each themes as value}
+        <button type="button" class="outline" aria-pressed={$theme === value} aria-label={$text.themes[value]} title={$text.themes[value]} onclick={() => selectTheme(value)}><Symbol name={value} /></button>
+      {/each}
+    </div>
   </div>
   {#if overview && account}<AccountMenu {account} {busy} onAccount={() => show('account')} onLabels={() => show('labels')} onLogout={logout} />{/if}
 </header>

@@ -1,6 +1,7 @@
 import {writable} from 'svelte/store';
 
-export type Theme = 'auto' | 'light' | 'dark';
+export const themes = ['auto', 'light', 'dark'] as const;
+export type Theme = typeof themes[number];
 
 function initial(): Theme {
   try {
@@ -15,8 +16,7 @@ theme.subscribe(value => {
   if (value === 'auto') delete document.documentElement.dataset.theme;
   else document.documentElement.dataset.theme = value;
 });
-export function selectTheme(value: string) {
-  if (value !== 'auto' && value !== 'light' && value !== 'dark') return;
+export function selectTheme(value: Theme) {
   theme.set(value);
   try { localStorage.setItem('subsman.theme', value); } catch { /* Session only. */ }
 }

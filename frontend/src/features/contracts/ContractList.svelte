@@ -2,6 +2,7 @@
   import type {Card, EntryIcon as Icon, Layout, Profile} from '../../lib/api/types';
   import {cycleLabel, dateLabel, fill, locale, text} from '../../lib/i18n';
   import {amountText, formatPrice} from '../../lib/money';
+  import Symbol from '../../lib/components/Symbol.svelte';
   import Totals from '../../lib/components/Totals.svelte';
   import ContractCards from './ContractCards.svelte';
   import ContractTable from './ContractTable.svelte';
@@ -36,10 +37,10 @@
       <select aria-label={$text.sortBy} bind:value={sorting}>
         {#each sortings as key}<option value={key}>{$text.sortings[key]}</option>{/each}
       </select>
-      <button type="button" class="outline" aria-pressed={descending} aria-label={$text.reverse} title={$text.reverse} onclick={() => { descending = !descending; }}>{descending ? '↓' : '↑'}</button>
+      <button type="button" class="outline" aria-pressed={descending} aria-label={$text.reverse} title={$text.reverse} onclick={() => { descending = !descending; }}><Symbol name={descending ? 'descending' : 'ascending'} /></button>
       <div class="switch" role="group" aria-label={$text.layout}>
         {#each ['cards', 'table'] as const as key}
-          <button type="button" class="outline" aria-pressed={layout === key} disabled={busy} onclick={() => { if (layout !== key) onLayout(key); }}>{$text.layouts[key]}</button>
+          <button type="button" class="outline" aria-pressed={layout === key} aria-label={$text.layouts[key]} title={$text.layouts[key]} disabled={busy} onclick={() => { if (layout !== key) onLayout(key); }}><Symbol name={key} /></button>
         {/each}
       </div>
     </div>

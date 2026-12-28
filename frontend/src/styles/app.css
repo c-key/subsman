@@ -78,6 +78,7 @@ form > fieldset { margin-bottom: 1.25rem; }
 .icons img { width: 1.75rem; height: 1.75rem; }
 .switch { display: flex; margin-bottom: var(--pico-spacing); box-shadow: none; }
 .toolbar > .switch { flex: 0 0 auto; }
+.settings > .switch { margin: 0; }
 .switch button { width: auto; margin: 0; }
 .switch [aria-pressed=true] { background: color-mix(in srgb, var(--pico-primary) 18%, transparent); font-weight: 600; }
 .group { font-size: 1.2rem; margin-top: 1.5rem; }
@@ -92,6 +93,9 @@ form > fieldset { margin-bottom: 1.25rem; }
 .contracts th > .text { margin-inline-end: .25rem; font-weight: 600; }
 .contracts .positive { width: auto; margin: 0; padding: .15rem .6rem; white-space: nowrap; }
 .paused { display: inline-flex; vertical-align: middle; padding: .2rem; border-radius: var(--pico-border-radius); }
+.symbol { width: 1.25rem; height: 1.25rem; vertical-align: -.25em; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+th .symbol { width: 1rem; height: 1rem; vertical-align: -.15em; }
+button:has(> .symbol) { padding-inline: .8rem; }
 .paused svg { width: .9rem; height: .9rem; fill: currentColor; }
 .toggle { margin-bottom: var(--pico-spacing); }
 .timeline { margin: .75rem 0 1rem; }
@@ -113,6 +117,7 @@ form > fieldset { margin-bottom: 1.25rem; }
 .toolbar > * { width: auto; flex: 1 1 9rem; }
 .toolbar > button { flex: 0 0 auto; margin-bottom: var(--pico-spacing); }
 .toolbar > [type=search] { flex: 3 1 14rem; }
+.toolbar > select { min-width: 0; }
 .totals, .cards, .events, .bars { list-style: none; padding: 0; margin: 0 0 1rem; }
 .totals li, .cards li, .events li, .bars li { list-style: none; }
 .totals { display: flex; flex-wrap: wrap; gap: .5rem 2rem; }
@@ -232,6 +237,7 @@ h2:focus { outline: none; }
 @media (max-width: 40rem) {
   .settings { order: 1; flex-wrap: nowrap; width: 100%; }
   .settings > * { flex: 1 1 0; min-width: 0; }
+  .settings > .switch { flex: 0 0 auto; }
   .tabs > * { flex: 1 1 30%; padding-inline: .5rem; }
   .tabs > :last-child { flex-basis: 100%; }
   .stacked thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }

@@ -608,7 +608,7 @@ test('language, dark theme and narrow screens', async ({page}) => {
   await expect(page.getByRole('table').first()).toBeVisible();
   expect(await fits()).toBe(true);
   await page.getByLabel('Sprache').selectOption('en');
-  await page.getByLabel('Appearance').selectOption('dark');
+  await page.getByRole('group', {name: 'Appearance'}).getByRole('button', {name: 'Dark'}).click();
   await page.reload();
   await expect(page.getByRole('button', {name: 'New contract'})).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
