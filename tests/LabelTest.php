@@ -51,6 +51,13 @@ final class LabelTest extends TestCase
         self::assertSame(['Andere', 1], [$this->api->call('GET', "contracts/$other")[$kind], $this->api->call('GET', "contracts/$other")['revision']]);
     }
 
+    public function testRenamingToTheSameNameKeepsTheRevision(): void
+    {
+        $id = $this->api->create(['name' => 'A', 'start' => '2026-01-01', 'minor' => 1, 'category' => 'Medien']);
+        $this->rename('category', 'Medien', 'Medien');
+        self::assertSame(1, $this->api->call('GET', "contracts/$id")['revision']);
+    }
+
     public function testProviderIsRenamedInAllPeriodsAndMergesWithExistingName(): void
     {
         $id = $this->api->create(['name' => 'A', 'start' => '2025-01-01', 'minor' => 1, 'provider' => 'Netz']);
