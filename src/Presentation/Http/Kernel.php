@@ -37,7 +37,7 @@ final readonly class Kernel implements RequestHandlerInterface
         session_write_close();
         $account = $this->app->accounts->get($id) ?? throw new HttpError(401, 'auth.required');
         $store = $this->app->store($id);
-        $router = ApiRoutes::router($store->contracts, $store->payments, $store->labels, $store->views, $this->app->today());
+        $router = ApiRoutes::router($store->contracts, $store->payments, $store->labels, $store->preferences, $store->views, $this->app->today());
         $router->map('GET', '/account', static fn(): ResponseInterface => JsonResponse::of(['username' => $account->username ?? '', 'email' => $account->email]));
         $router->map('GET', '/export', fn(): ResponseInterface => $this->export($store));
         return $router->dispatch($request);

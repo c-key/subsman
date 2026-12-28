@@ -1,21 +1,23 @@
 <script lang="ts">
-  import type {Card, EntryIcon as Icon, Profile} from '../../lib/api/types';
-  import {cycleLabel, dateLabel, fill, locale, text} from '../../lib/i18n';
-  import {formatPrice} from '../../lib/money';
-  import EntryIcon from '../../lib/components/EntryIcon.svelte';
-  import ProfileBadge from '../../lib/components/ProfileBadge.svelte';
+  import type {Card, EntryIcon as Icon, Layout, Profile} from '../../lib/api/types';
+  import {fill, text} from '../../lib/i18n';
   import Totals from '../../lib/components/Totals.svelte';
+  import ContractCards from './ContractCards.svelte';
+  import ContractTable from './ContractTable.svelte';
   import {filterCards, groupings, labelsOf, noFilters, sortCards, sortings, totals, unassigned, type Filters, type Sorting} from './list';
 
   interface Props {
-    cards: Card[]; profiles: Profile[]; icons: Icon[]; busy: boolean; filters: Filters; sorting: Sorting; descending: boolean;
-    onOpen: (id: string) => void; onPaid: (card: Card, due: string) => void;
+    cards: Card[]; profiles: Profile[]; icons: Icon[]; busy: boolean; layout: Layout; filters: Filters; sorting: Sorting; descending: boolean;
+    onOpen: (id: string) => void; onPaid: (card: Card, due: string) => void; onLayout: (layout: Layout) => void;
   }
-  let {cards, profiles, icons, busy, filters = $bindable(), sorting = $bindable(), descending = $bindable(), onOpen, onPaid}: Props = $props();
+  let {cards, profiles, icons, busy, layout, filters = $bindable(), sorting = $bindable(), descending = $bindable(), onOpen, onPaid, onLayout}: Props = $props();
   const states = ['current', 'open', 'suspended', 'upcoming', 'ended', 'all'] as const;
   const visible = $derived(sortCards(filterCards(cards, filters), sorting, descending));
-  const labels = (card: Card) => [card.provider, card.tier].filter(Boolean).join(' · ');
-  const iconKinds = ['category', 'paymentMethod'] as const;
+  // Paused contracts stand below all others.
+  const groups = $derived([
+    {label: $text.contracts, heading: false, cards: visible.filter(c => c.state !== 'suspended')},
+    {label: $text.stateFilters.suspended, heading: true, cards: visible.filter(c => c.state === 'suspended')},
+  ].filter(group => group.cards.length));
 </script>
 <section aria-label={$text.contracts}>
   {#if !cards.length}<p>{$text.empty}</p>{:else}
@@ -25,6 +27,11 @@
         {#each sortings as key}<option value={key}>{$text.sortings[key]}</option>{/each}
       </select>
       <button type="button" class="outline" aria-pressed={descending} aria-label={$text.reverse} title={$text.reverse} onclick={() => { descending = !descending; }}>{descending ? '↓' : '↑'}</button>
+      <div class="switch" role="group" aria-label={$text.layout}>
+        {#each ['cards', 'table'] as const as key}
+          <button type="button" class="outline" aria-pressed={layout === key} disabled={busy} onclick={() => { if (layout !== key) onLayout(key); }}>{$text.layouts[key]}</button>
+        {/each}
+      </div>
     </div>
     <details class="filters">
       <summary>{$text.filter}</summary>
@@ -44,33 +51,10 @@
     </details>
     <Totals totals={totals(visible)} />
     <p aria-live="polite"><small>{visible.length ? fill($text.shown, {count: visible.length}) : $text.noMatch}</small></p>
-    <ul class="cards">
-      {#each visible as card (card.id)}
-        <li class={['tinted', {muted: card.state !== 'active'}]} style:--tint={card.color}>
-          <div class="heading">
-            <h3><button class="text cover" type="button" disabled={busy} onclick={() => onOpen(card.id)}>{card.name}</button></h3>
-            <strong>{card.minor !== null && card.currency ? formatPrice(card.minor, card.currency, $locale) : '–'}</strong>
-          </div>
-          <div class="heading"><span>{labels(card)}</span>
-            {#if card.minor !== null}<small>{cycleLabel(card.paymentEvery, $locale)}</small>{/if}</div>
-          {#if card.category || card.paymentMethod}
-            <div class="entries">{#each iconKinds as kind}{#if card[kind]}<span class="entry"><EntryIcon {kind} name={card[kind]} {icons} />{card[kind]}</span>{/if}{/each}</div>
-          {/if}
-          {#if card.profile}<div><ProfileBadge name={card.profile} {profiles} /></div>{/if}
-          <small>
-            {#if card.state !== 'active'}<mark>{$text.states[card.state]}</mark>{/if}
-            {#if card.nextPayment}{$text.nextPayment}: {dateLabel(card.nextPayment, $locale)}{/if}
-            {#if card.nextDeadline}<br>{$text.nextDeadline}: {dateLabel(card.nextDeadline, $locale)}{/if}
-          </small>
-          {#if card.open.length}
-            <div class="heading open">
-              <mark>{fill($text.openCount, {count: card.open.length})}: {dateLabel(card.open[0].due, $locale)}</mark>
-              <button class="positive" type="button" disabled={busy} aria-label="{$text.markPaid}: {card.name}, {dateLabel(card.open[0].due, $locale)}"
-                onclick={() => onPaid(card, card.open[0].due)}>{$text.paid}</button>
-            </div>
-          {/if}
-        </li>
-      {/each}
-    </ul>
+    {#each groups as {label, cards, heading} (heading)}
+      {#if heading}<h2 class="group">{label}</h2>{/if}
+      {#if layout === 'table'}<ContractTable {label} {cards} {profiles} {icons} {busy} bind:sorting bind:descending {onOpen} {onPaid} />
+      {:else}<ContractCards {cards} {profiles} {icons} {busy} {onOpen} {onPaid} />{/if}
+    {/each}
   {/if}
 </section>

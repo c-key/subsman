@@ -1,0 +1,40 @@
+<script lang="ts">
+  import type {Card, EntryIcon as Icon, Profile} from '../../lib/api/types';
+  import {cycleLabel, dateLabel, fill, locale, text} from '../../lib/i18n';
+  import {formatPrice} from '../../lib/money';
+  import EntryIcon from '../../lib/components/EntryIcon.svelte';
+  import ProfileBadge from '../../lib/components/ProfileBadge.svelte';
+  import StateMark from '../../lib/components/StateMark.svelte';
+  import {iconKinds, planOf} from './list';
+
+  interface Props {cards: Card[]; profiles: Profile[]; icons: Icon[]; busy: boolean; onOpen: (id: string) => void; onPaid: (card: Card, due: string) => void}
+  let {cards, profiles, icons, busy, onOpen, onPaid}: Props = $props();
+</script>
+<ul class="cards">
+  {#each cards as card (card.id)}
+    <li class={['tinted', {muted: card.state !== 'active'}]} style:--tint={card.color}>
+      <div class="heading">
+        <h3><button class="text cover" type="button" disabled={busy} onclick={() => onOpen(card.id)}>{card.name}</button></h3>
+        <strong>{card.minor !== null && card.currency ? formatPrice(card.minor, card.currency, $locale) : '–'}</strong>
+      </div>
+      <div class="heading"><span>{planOf(card)}</span>
+        {#if card.minor !== null}<small>{cycleLabel(card.paymentEvery, $locale)}</small>{/if}</div>
+      {#if card.category || card.paymentMethod}
+        <div class="entries">{#each iconKinds as kind}{#if card[kind]}<span class="entry"><EntryIcon {kind} name={card[kind]} {icons} />{card[kind]}</span>{/if}{/each}</div>
+      {/if}
+      {#if card.profile}<div><ProfileBadge name={card.profile} {profiles} /></div>{/if}
+      <small>
+        <StateMark state={card.state} />
+        {#if card.nextPayment}{$text.nextPayment}: {dateLabel(card.nextPayment, $locale)}{/if}
+        {#if card.nextDeadline}<br>{$text.nextDeadline}: {dateLabel(card.nextDeadline, $locale)}{/if}
+      </small>
+      {#if card.open.length}
+        <div class="heading open">
+          <mark>{fill($text.openCount, {count: card.open.length})}: {dateLabel(card.open[0].due, $locale)}</mark>
+          <button class="positive" type="button" disabled={busy} aria-label="{$text.markPaid}: {card.name}, {dateLabel(card.open[0].due, $locale)}"
+            onclick={() => onPaid(card, card.open[0].due)}>{$text.paid}</button>
+        </div>
+      {/if}
+    </li>
+  {/each}
+</ul>

@@ -37,22 +37,24 @@ PSR-7-Nachrichten (Nyholm), ein PSR-15-Handler als `Kernel` und league/route fü
 | Methode und Pfad | Zweck |
 | --- | --- |
 | `POST login`, `POST logout` | Sitzung, 12 Stunden Leerlauf. `login` ist Benutzername oder E-Mail |
-| `GET account`, `PUT account` | Benutzername und E-Mail des angemeldeten Kontos, ändern mit `currentPassword`, `newPassword` ist leer oder das neue Passwort |
-| `GET contracts`, `POST contracts` | Liste mit Agenda und allen bisherigen Anbietern (`providers`) und dem Aussehen der Einträge (`profiles`, `icons`), Anlage mit ersten Konditionen |
+| `GET account`, `PUT account` | Benutzername und E-Mail des angemeldeten Kontos, `newPassword` ist leer oder das neue Passwort. `currentPassword` prüft der Server nur bei neuer E-Mail oder neuem Passwort |
+| `GET contracts`, `POST contracts` | Liste mit Agenda, allen Einträgen samt Anzahl der Verträge (`labels`), ihrem Aussehen (`profiles`, `icons`) und der Listenansicht (`layout`), Anlage mit ersten Konditionen |
 | `GET`, `PUT`, `DELETE contracts/{id}` | Details, Stammdaten ändern, löschen |
 | `POST contracts/{id}/suspend`, `…/resume` | pausieren, fortsetzen |
 | `POST`, `PUT`, `DELETE contracts/{id}/terms` | Konditionen planen, berichtigen, zurückziehen |
 | `PUT`, `DELETE contracts/{id}/payments` | Zahlung eintragen, wieder öffnen |
-| `PUT labels` | Eintrag umbenennen: `kind` (`provider`, `paymentMethod`, `category`, `profile`), `from`, `to`. Ein vorhandener Zielname führt beide zusammen |
+| `POST`, `DELETE labels` | Eintrag anlegen oder löschen: `kind` (`provider`, `paymentMethod`, `category`, `profile`), `name`. Löschen leert das Feld in allen Verträgen und Zeiträumen |
+| `PUT labels` | Eintrag umbenennen: `kind`, `from`, `to`. Ein vorhandener Zielname führt beide zusammen |
 | `PUT icons` | Icon einer Kategorie oder Zahlungsart: `kind`, `name`, `icon`, leer zum Entfernen |
 | `PUT profiles` | Farbe und Bild eines Profils |
+| `PUT preferences` | Listenansicht des Kontos: `layout` ist `cards` oder `table` |
 | `GET export` | SQLite-Datei des Kontos |
 
 Schreibende Anfragen brauchen `Content-Type: application/json`, `X-Vertragsplaner: 1` und ein JSON-Objekt mit höchstens 32 KiB. Beträge stehen als ganze Zahl in der kleinsten Einheit (`minor`), Intervalle als `{"count": 3, "unit": "month"}` mit `day`, `week`, `month` oder `year`. Gegenüber dem früheren Entwicklungsstand ersetzt `paymentEvery` das Feld `paymentMonths`.
 
 Fehler haben die Form `{"error":{"code":"contract.stale"}}`. Bei ungültigen Eingaben nennt `field` das Feld, wenn es bekannt ist. Die Oberfläche übersetzt den Code. Frontend und API zusammen ausliefern.
 
-Anbieter, Zahlungsart, Kategorie und Profil sind Texte am Vertrag, keine eigenen Datensätze. Umbenennen ist deshalb ein SQL-Update in einer Transaktion. Es erhöht die Revision jedes betroffenen Vertrags, damit ein noch offenes Formular den alten Namen nicht zurückschreibt. Profilbilder verkleinert der Browser auf 96 × 96 Pixel. Der Server nimmt nur PNG, JPEG und WebP bis 24.000 Zeichen als Data-URL an und prüft den Inhalt. SVG ist ausgeschlossen, weil es Skripte enthalten kann.
+Anbieter, Zahlungsart, Kategorie und Profil sind Texte am Vertrag. Die Tabelle `labels` führt zusätzlich die Liste aller Einträge, damit es auch welche ohne Vertrag gibt. Beim Speichern eines Vertrags kommen neue Namen dazu. Umbenennen und Löschen sind SQL-Updates in einer Transaktion. Sie erhöhen die Revision jedes betroffenen Vertrags, damit ein noch offenes Formular den alten Namen nicht zurückschreibt. Profilbilder verkleinert der Browser auf 96 × 96 Pixel. Der Server nimmt nur PNG, JPEG und WebP bis 24.000 Zeichen als Data-URL an und prüft den Inhalt. SVG ist ausgeschlossen, weil es Skripte enthalten kann.
 
 Die Icons sind Fluent Emoji von Microsoft (MIT) und liegen als einzelne Dateien im Repo. Gespeichert ist nur der Dateiname. Neue Icons brauchen eine Datei unter `frontend/src/assets/fluent-emoji` und einen Namen in `frontend/src/lib/icons.ts`, ein Test vergleicht beides. Logos von Zahlungsdiensten fehlen, weil sie Marken sind.
 

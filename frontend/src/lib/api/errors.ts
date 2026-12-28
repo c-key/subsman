@@ -10,6 +10,7 @@ const messages: Record<string, Record<Locale, string>> = {
   'account.mismatch': {de:'Die neuen Passwörter stimmen nicht überein.', en:'The new passwords do not match.'},
   'label.image': {de:'Dieses Bild lässt sich nicht lesen. Bitte PNG, JPEG oder WebP wählen.', en:'This picture cannot be read. Please choose PNG, JPEG or WebP.'},
   'label.missing': {de:'Diesen Eintrag gibt es nicht mehr.', en:'This entry no longer exists.'},
+  'label.taken': {de:'Diesen Eintrag gibt es schon.', en:'This entry already exists.'},
   'contract.not_found': {de:'Vertrag nicht gefunden.', en:'Contract not found.'},
   'contract.stale': {de:'Der Vertrag wurde inzwischen geändert. Bitte neu laden.', en:'This contract has changed. Please reload it.'},
   'contract.terms_conflict': {de:'Die Konditionen wurden nicht geändert. Bitte Datum und bestehende Einträge prüfen.', en:'Terms were not changed. Check the date and existing entries.'},

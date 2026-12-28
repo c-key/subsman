@@ -22,16 +22,6 @@ final readonly class ContractViews
         );
     }
 
-    /** @return list<string> providers of all periods, also of ended contracts */
-    public function providers(): array
-    {
-        $names = [];
-        foreach ($this->contracts->all() as $contract) {
-            foreach ($contract->conditions() as $terms) { $names[] = $terms->provider; }
-        }
-        return array_values(array_unique(array_filter($names, static fn(string $name): bool => $name !== '')));
-    }
-
     /** @return list<array{id:string,name:string,kind:string,date:string,notify:?string,key:string}> */
     public function agenda(Day $today): array
     {

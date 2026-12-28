@@ -2,5 +2,5 @@
 declare(strict_types=1);
 namespace SubsMan\Application\Exception;
 
-/** No contract uses the entry any more. */
+/** The entry was renamed or deleted meanwhile. */
 final class LabelMissing extends \RuntimeException {}

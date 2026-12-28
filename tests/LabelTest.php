@@ -28,6 +28,8 @@ final class LabelTest extends TestCase
         self::fail('Anfrage wurde angenommen.');
     }
 
+    private function labels(): array { return $this->api->call('GET', 'contracts')['labels']; }
+
     /** @return iterable<array{string}> */
     public static function contractLabels(): iterable { yield ['category']; yield ['profile']; yield ['paymentMethod']; }
 
@@ -50,7 +52,7 @@ final class LabelTest extends TestCase
         $this->api->call('POST', "contracts/$id/terms", ['revision' => 1, 'from' => '2026-01-01', 'minor' => 2, 'provider' => 'Netz AG']);
         $this->rename('provider', 'Netz', 'Netz AG');
         self::assertSame(['Netz AG', 'Netz AG'], array_column($this->api->call('GET', "contracts/$id")['terms'], 'provider'));
-        self::assertSame(['Netz AG'], $this->api->call('GET', 'contracts')['providers']);
+        self::assertSame([['kind' => 'provider', 'name' => 'Netz AG', 'contracts' => 1]], $this->labels());
         self::assertSame(3, $this->api->call('GET', "contracts/$id")['revision']);
     }
 
@@ -93,6 +95,58 @@ final class LabelTest extends TestCase
         self::assertSame([$category, ['kind' => 'paymentMethod', 'name' => 'Lastschrift', 'icon' => 'bank']], $this->api->call('GET', 'contracts')['icons']);
         $this->api->call('PUT', 'icons', ['kind' => 'paymentMethod', 'name' => 'Lastschrift', 'icon' => '']);
         self::assertSame([$category], $this->api->call('GET', 'contracts')['icons']);
+    }
+
+    public function testEntriesExistWithoutContractsAndCanBeRenamed(): void
+    {
+        $this->api->call('POST', 'labels', ['kind' => 'category', 'name' => 'Medien']);
+        self::assertSame([['kind' => 'category', 'name' => 'Medien', 'contracts' => 0]], $this->labels());
+        self::assertSame('label.taken', $this->failure(fn() => $this->api->call('POST', 'labels', ['kind' => 'category', 'name' => 'Medien']))->key);
+        self::assertSame('category', $this->failure(fn() => $this->api->call('POST', 'labels', ['kind' => 'category', 'name' => ' ']))->field);
+        $this->rename('category', 'Medien', 'Presse');
+        self::assertSame(['Presse'], array_column($this->labels(), 'name'));
+    }
+
+    public function testEntryStaysWhenItsLastContractIsDeleted(): void
+    {
+        $id = $this->api->create(['name' => 'A', 'start' => '2026-01-01', 'minor' => 1, 'category' => 'Medien']);
+        $this->api->call('DELETE', "contracts/$id", ['revision' => 1]);
+        self::assertSame([['kind' => 'category', 'name' => 'Medien', 'contracts' => 0]], $this->labels());
+    }
+
+    #[DataProvider('contractLabels')]
+    public function testDeletedEntryClearsOnlyItsFieldAndItsAppearance(string $kind): void
+    {
+        $all = ['category' => 'Alt', 'profile' => 'Alt', 'paymentMethod' => 'Alt'];
+        $id = $this->api->create(['name' => 'A', 'start' => '2026-01-01', 'minor' => 1] + $all);
+        $this->api->call('PUT', 'profiles', ['name' => 'Alt', 'color' => '#aa0000']);
+        foreach (['category', 'paymentMethod'] as $with) { $this->api->call('PUT', 'icons', ['kind' => $with, 'name' => 'Alt', 'icon' => 'bank']); }
+        $this->api->call('DELETE', 'labels', ['kind' => $kind, 'name' => 'Alt']);
+        $contract = $this->api->call('GET', "contracts/$id");
+        self::assertEquals([$kind => ''] + $all, array_intersect_key($contract, $all));
+        self::assertSame(2, $contract['revision']);
+        $overview = $this->api->call('GET', 'contracts');
+        self::assertNotContains($kind, [...array_column($overview['labels'], 'kind'), ...array_column($overview['icons'], 'kind')]);
+        self::assertCount($kind === 'profile' ? 0 : 1, $overview['profiles']);
+        self::assertSame('label.missing', $this->failure(fn() => $this->api->call('DELETE', 'labels', ['kind' => $kind, 'name' => 'Alt']))->key);
+    }
+
+    public function testDeletedProviderIsClearedInAllPeriodsAndCountedOncePerContract(): void
+    {
+        $id = $this->api->create(['name' => 'A', 'start' => '2025-01-01', 'minor' => 1, 'provider' => 'Netz']);
+        $this->api->call('POST', "contracts/$id/terms", ['revision' => 1, 'from' => '2026-01-01', 'minor' => 2, 'provider' => 'Netz']);
+        self::assertSame([['kind' => 'provider', 'name' => 'Netz', 'contracts' => 1]], $this->labels());
+        $this->api->call('DELETE', 'labels', ['kind' => 'provider', 'name' => 'Netz']);
+        self::assertSame(['', ''], array_column($this->api->call('GET', "contracts/$id")['terms'], 'provider'));
+        self::assertSame(3, $this->api->call('GET', "contracts/$id")['revision']);
+    }
+
+    public function testListLayoutIsStored(): void
+    {
+        self::assertSame('cards', $this->api->call('GET', 'contracts')['layout']);
+        $this->api->call('PUT', 'preferences', ['layout' => 'table']);
+        self::assertSame('table', $this->api->call('GET', 'contracts')['layout']);
+        self::assertSame('layout', $this->failure(fn() => $this->api->call('PUT', 'preferences', ['layout' => 'tiles']))->field);
     }
 
     public function testInvalidIconsAreRejected(): void

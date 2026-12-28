@@ -9,11 +9,17 @@
   const id = $props.id();
   let draft = $state<AccountChange>(untrack(() => ({...account, newPassword: '', currentPassword: ''})));
   let repeated = $state('');
+  // Hidden fields cannot be filled by a password manager by accident.
+  let changing = $state(false);
+  const confirming = $derived(changing || draft.email.trim().toLowerCase() !== account.email);
 
   // Passwords stay in the form only until they have been accepted.
-  $effect(() => { if (saved) { draft.newPassword = ''; draft.currentPassword = ''; repeated = ''; } });
+  $effect(() => { if (saved) { draft.newPassword = ''; draft.currentPassword = ''; repeated = ''; changing = false; } });
 </script>
-<form class="panel account-form" onsubmit={(event) => { event.preventDefault(); onSave($state.snapshot(draft), repeated); }}>
+<form class="panel account-form" onsubmit={(event) => { event.preventDefault();
+  const fields = $state.snapshot(draft);
+  onSave({...fields, newPassword: changing ? fields.newPassword : '', currentPassword: confirming ? fields.currentPassword : ''}, changing ? repeated : '');
+}}>
   <h2 {@attach focusHeading}>{$text.myData}</h2>
   {#if saved}<p role="status"><mark>{$text.accountSaved}</mark></p>{/if}
   <fieldset>
@@ -25,16 +31,16 @@
     <input id="{id}-email" aria-describedby="{id}-email-hint" type="email" autocomplete="email" required maxlength="254" bind:value={draft.email}>
     <small id="{id}-email-hint">{$text.emailHint}</small>
   </fieldset>
-  <fieldset>
-    <legend>{$text.changePassword}</legend>
+  <label class="toggle"><input type="checkbox" role="switch" bind:checked={changing}> {$text.changePassword}</label>
+  {#if changing}<fieldset aria-label={$text.changePassword}>
     <label for="{id}-newPassword">{$text.fields.newPassword}</label>
-    <input id="{id}-newPassword" aria-describedby="{id}-newPassword-hint" type="password" autocomplete="new-password" minlength="12" maxlength="72" bind:value={draft.newPassword}>
+    <input id="{id}-newPassword" aria-describedby="{id}-newPassword-hint" type="password" autocomplete="new-password" required minlength="12" maxlength="72" bind:value={draft.newPassword}>
     <small id="{id}-newPassword-hint">{$text.passwordHint}</small>
     <label>{$text.repeatPassword}
-      <input type="password" autocomplete="new-password" maxlength="72" required={!!draft.newPassword} bind:value={repeated}></label>
-  </fieldset>
-  <label for="{id}-currentPassword">{$text.fields.currentPassword}</label>
+      <input type="password" autocomplete="new-password" maxlength="72" required bind:value={repeated}></label>
+  </fieldset>{/if}
+  {#if confirming}<label for="{id}-currentPassword">{$text.fields.currentPassword}</label>
     <input id="{id}-currentPassword" aria-describedby="{id}-currentPassword-hint" type="password" autocomplete="current-password" required bind:value={draft.currentPassword}>
-    <small id="{id}-currentPassword-hint">{$text.currentPasswordHint}</small>
+    <small id="{id}-currentPassword-hint">{$text.currentPasswordHint}</small>{/if}
   <div class="actions"><button disabled={busy}>{$text.save}</button></div>
 </form>

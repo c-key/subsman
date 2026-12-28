@@ -36,6 +36,13 @@ final class ChangeAccountTest extends TestCase
         self::assertSame('other-hash', $this->users->credentials('b')?->hash);
     }
 
+    public function testUsernameAloneNeedsNoPassword(): void
+    {
+        $this->change(username: 'Annika', current: '');
+        self::assertSame('Annika', $this->users->get('a')?->username);
+        self::assertTrue(password_verify(self::PASSWORD, (string)$this->users->credentials('a')?->hash));
+    }
+
     public function testNewPasswordReplacesTheOldOne(): void
     {
         $this->change(new: 'another-password');
@@ -48,6 +55,7 @@ final class ChangeAccountTest extends TestCase
     public static function rejected(): iterable
     {
         yield 'wrong password' => [['new' => 'another-password', 'current' => 'guess'], 'password', 'currentPassword'];
+        yield 'address without password' => [['email' => 'new@example.org', 'current' => ''], 'password', 'currentPassword'];
         yield 'short password' => [['new' => 'short'], 'invalid', 'newPassword'];
         yield 'no address' => [['email' => 'nobody'], 'invalid', 'email'];
         yield 'name like an address' => [['username' => 'two@example.org'], 'invalid', 'username'];

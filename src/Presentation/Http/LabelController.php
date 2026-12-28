@@ -3,7 +3,8 @@ declare(strict_types=1);
 namespace SubsMan\Presentation\Http;
 
 use Psr\Http\Message\{ResponseInterface, ServerRequestInterface};
-use SubsMan\Application\Label\{LabelIcon, LabelKind, RenameLabelCommand, RenameLabelHandler};
+use SubsMan\Application\Label\{Label, LabelIcon, LabelKind, RenameLabelCommand, RenameLabelHandler};
+use SubsMan\Application\Exception\{LabelMissing, LabelTaken};
 use SubsMan\Application\Port\LabelRepository;
 use SubsMan\Domain\Exception\InvalidValue;
 use SubsMan\Domain\ValueObject\Profile;
@@ -11,6 +12,18 @@ use SubsMan\Domain\ValueObject\Profile;
 final readonly class LabelController
 {
     public function __construct(private LabelRepository $labels) {}
+
+    public function add(ServerRequestInterface $request): ResponseInterface
+    {
+        if (!$this->labels->add(self::label($request))) { throw new LabelTaken('Eintrag schon vorhanden.'); }
+        return JsonResponse::ok();
+    }
+
+    public function remove(ServerRequestInterface $request): ResponseInterface
+    {
+        if (!$this->labels->remove(self::label($request))) { throw new LabelMissing('Eintrag nicht mehr vorhanden.'); }
+        return JsonResponse::ok();
+    }
 
     public function rename(ServerRequestInterface $request): ResponseInterface
     {
@@ -24,6 +37,12 @@ final readonly class LabelController
         $in = Input::from($request);
         $this->labels->saveIcon(new LabelIcon(self::kind($in), $in->text('name'), $in->text('icon', '')));
         return JsonResponse::ok();
+    }
+
+    private static function label(ServerRequestInterface $request): Label
+    {
+        $in = Input::from($request);
+        return new Label(self::kind($in), $in->text('name'));
     }
 
     private static function kind(Input $in): LabelKind

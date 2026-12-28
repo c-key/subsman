@@ -61,6 +61,8 @@ test('contract from creation to deletion', async ({page}) => {
   await terms.getByRole('button', {name: 'Speichern'}).click();
   await expect(terms.getByRole('row').nth(1)).toContainText(/seit 01\.01\.2026.*Ökostrom GmbH.*Grün.*12,50/s);
   await expect(terms.getByRole('row').nth(2)).toContainText(/01\.01\.2025 – 31\.12\.2025.*Stadtwerke.*Basis.*9,99/s);
+  const prices = terms.getByRole('list', {name: 'Preisverlauf'}).getByRole('listitem');
+  await expect(prices).toHaveText([/9,99.*ab 01\.01\.2025.*Startpreis/s, /12,50.*ab 01\.01\.2026.*▲ \+25,1/s]);
 
   await page.getByRole('button', {name: 'Zurück zur Übersicht'}).click();
   await expect(page.getByText('150,00\u00a0€ pro Jahr')).toBeVisible();
@@ -165,17 +167,24 @@ test('account data and password can be changed', async ({page, browser}) => {
   await page.getByRole('button', {name: 'Meine Daten'}).click();
   const save = page.getByRole('button', {name: 'Speichern'});
 
+  await expect(page.locator('input[type=password]')).toHaveCount(0);
   await page.getByLabel('Benutzername').fill('erika');
-  await page.getByLabel('Aktuelles Passwort').fill('falsch');
-  await save.click();
-  await expect(page.getByRole('alert')).toContainText('Aktuelles Passwort');
-  await page.getByLabel('Aktuelles Passwort').fill(accounts.third.password);
   await save.click();
   await expect(page.getByRole('alert')).toContainText('vergeben');
+
+  await page.getByLabel('Benutzername').fill('Nummer3');
+  await save.click();
+  await expect(page.getByRole('status')).toContainText('gespeichert');
+  await expect(page.getByRole('button', {name: 'Menü: Nummer3'})).toBeVisible();
 
   const changed = {email: 'neu@example.org', username: 'Dritte', password: 'only-for-e2e-tests-4'};
   await page.getByLabel('Benutzername').fill(changed.username);
   await page.getByLabel('E-Mail').fill(changed.email);
+  await page.getByLabel('Aktuelles Passwort').fill('falsch');
+  await save.click();
+  await expect(page.getByRole('alert')).toContainText('Aktuelles Passwort');
+  await page.getByLabel('Aktuelles Passwort').fill(accounts.third.password);
+  await page.getByRole('switch', {name: 'Passwort ändern'}).check();
   await page.getByLabel('Neues Passwort', {exact: true}).fill(changed.password);
   await page.getByLabel('Neues Passwort wiederholen').fill('vertippt-vertippt');
   await save.click();
@@ -183,7 +192,7 @@ test('account data and password can be changed', async ({page, browser}) => {
   await page.getByLabel('Neues Passwort wiederholen').fill(changed.password);
   await save.click();
   await expect(page.getByRole('status')).toContainText('gespeichert');
-  await expect(page.getByLabel('Aktuelles Passwort')).toHaveValue('');
+  await expect(page.locator('input[type=password]')).toHaveCount(0);
   await expect(page.getByRole('button', {name: 'Menü: Dritte'})).toBeVisible();
 
   await page.reload();
@@ -242,6 +251,74 @@ test('entries can be renamed and merged and get icons, profiles get a colour and
   await page.getByRole('button', {name: 'Tagblatt', exact: true}).click();
   await expect(page.locator('.facts .badge')).toContainText('Erna Muster');
   await expect(page.locator('.facts .badge img')).toHaveCSS('border-color', 'rgb(194, 24, 91)');
+});
+
+test('entries can be added and deleted after showing where they are used', async ({page}) => {
+  await login(page);
+  await page.getByRole('button', {name: /^Menü/}).click();
+  await page.getByRole('button', {name: 'Einträge verwalten'}).click();
+  const categories = page.getByRole('region', {name: 'Kategorien', exact: true});
+  const row = categories.getByRole('listitem').filter({hasText: 'Verein'});
+  const add = async () => {
+    await categories.getByRole('button', {name: 'Hinzufügen: Kategorien'}).click();
+    await categories.getByLabel('Name').fill('Verein');
+    await categories.getByRole('radio', {name: 'Sport'}).check();
+    await categories.getByRole('button', {name: 'Speichern'}).click();
+  };
+  await add();
+  await expect(row).toContainText('nicht verwendet');
+  await expect(row.locator('img')).toHaveCount(1);
+  await add();
+  await expect(page.getByRole('alert')).toContainText('gibt es schon');
+
+  await page.getByRole('button', {name: 'Verträge', exact: true}).click();
+  await create(page, 'Sportverein', async dialog => {
+    await dialog.getByRole('combobox', {name: 'Kategorie'}).click();
+    await dialog.getByRole('option', {name: 'Verein', exact: true}).click();
+  });
+  await page.getByRole('button', {name: /^Menü/}).click();
+  await page.getByRole('button', {name: 'Einträge verwalten'}).click();
+  await expect(row).toContainText('1 Vertrag');
+  let question = '';
+  page.once('dialog', dialog => { question = dialog.message(); return dialog.dismiss(); });
+  await row.getByRole('button', {name: 'Löschen: Verein'}).click();
+  await expect.poll(() => question).toContain('eingetragen in: 1 Vertrag');
+  await expect(row).toHaveCount(1);
+  page.once('dialog', dialog => dialog.accept());
+  await row.getByRole('button', {name: 'Löschen: Verein'}).click();
+  await expect(row).toHaveCount(0);
+  await page.getByRole('button', {name: 'Verträge', exact: true}).click();
+  await expect(page.getByRole('listitem').filter({hasText: 'Sportverein'}).locator('.entry')).toHaveCount(0);
+});
+
+test('the table layout is stored with the account and lists paused contracts separately', async ({page, browser}) => {
+  await login(page, accounts.second);
+  await create(page, 'Läuft');
+  await create(page, 'Ruht');
+  await page.getByRole('button', {name: 'Pausieren'}).click();
+  await page.getByRole('button', {name: 'Zurück zur Übersicht'}).click();
+  await expect(page.getByRole('heading', {name: 'Pausiert', exact: true})).toBeVisible();
+  await expect(page.getByRole('list').filter({hasText: 'Ruht'})).not.toContainText('Läuft');
+  await page.getByRole('button', {name: 'Tabelle'}).click();
+  await expect(page.getByRole('table')).toHaveCount(2);
+
+  const other = await browser.newContext();
+  const elsewhere = await other.newPage();
+  await login(elsewhere, accounts.second);
+  const running = elsewhere.getByRole('table', {name: 'Verträge'});
+  const paused = elsewhere.getByRole('table', {name: 'Pausiert'});
+  await expect(running).toContainText('Läuft');
+  await expect(running).not.toContainText('Ruht');
+  await expect(paused.getByRole('row').nth(1).getByRole('img', {name: 'pausiert'})).toBeVisible();
+  await running.getByRole('button', {name: 'Preis'}).click();
+  await expect(running.getByRole('columnheader', {name: 'Preis'})).toHaveAttribute('aria-sort', 'ascending');
+  await other.close();
+  for (const name of ['Läuft', 'Ruht']) {
+    await page.getByRole('button', {name, exact: true}).click();
+    page.once('dialog', dialog => dialog.accept());
+    await page.getByRole('button', {name: 'Löschen'}).click();
+    await expect(page.getByRole('button', {name, exact: true})).toHaveCount(0);
+  }
 });
 
 test('payments are confirmed, adjusted and reopened', async ({page}) => {
@@ -305,7 +382,8 @@ test('a stale contract is not overwritten', async ({page, context}) => {
   await expect(other.getByRole('alert')).toContainText('inzwischen geändert');
   await expect(other.getByLabel('Name', {exact: true})).toHaveValue('Überschrieben');
   await other.getByRole('button', {name: 'Neu laden'}).click();
-  await expect(other.getByRole('heading', {name: 'Doppelt'})).toContainText('pausiert');
+  await expect(other.getByRole('heading', {name: 'Doppelt'})).toBeVisible();
+  await expect(other.getByRole('heading', {name: 'Doppelt'}).getByRole('img', {name: 'pausiert'})).toBeVisible();
 });
 
 test('language, dark theme and narrow screens', async ({page}) => {
@@ -321,6 +399,9 @@ test('language, dark theme and narrow screens', async ({page}) => {
     await page.getByRole('button', {name, exact: true}).click();
     expect(await fits()).toBe(true);
   }
+  await page.getByRole('button', {name: 'Tabelle', exact: true}).click();
+  await expect(page.getByRole('table').first()).toBeVisible();
+  expect(await fits()).toBe(true);
   await page.getByLabel('Sprache').selectOption('en');
   await page.getByLabel('Appearance').selectOption('dark');
   await page.reload();

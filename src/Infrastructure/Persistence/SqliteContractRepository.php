@@ -79,6 +79,7 @@ final readonly class SqliteContractRepository implements ContractRepository
         foreach ($contract->conditions() as $terms) {
             $insert->execute(TermsMapper::parameters($contract->id, $terms));
         }
+        $this->sql->execute('labels/remember', ['id' => $contract->id]);
     }
 
     private function expectOne(\PDOStatement $statement): void

@@ -5,6 +5,7 @@
 
   import EntryIcon from '../../lib/components/EntryIcon.svelte';
   import ProfileBadge from '../../lib/components/ProfileBadge.svelte';
+  import StateMark from '../../lib/components/StateMark.svelte';
 
   interface Props {
     contract: Contract; profiles: Profile[]; icons: Icon[]; busy: boolean;
@@ -26,7 +27,7 @@
 </script>
 <section class="panel tinted" style:--tint={contract.color}>
   <button class="text" type="button" onclick={onClose}>← {$text.back}</button>
-  <h2 {@attach focusHeading}>{contract.name} {#if contract.state !== 'active'}<mark>{$text.states[contract.state]}</mark>{/if}</h2>
+  <h2 {@attach focusHeading}>{contract.name} <StateMark state={contract.state} /></h2>
   <dl class="facts">
     {#each facts as [label, value] (label)}<div><dt>{label}</dt><dd>{value}</dd></div>{/each}
     {#each ['category', 'paymentMethod'] as const as kind}

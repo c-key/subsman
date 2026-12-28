@@ -73,7 +73,7 @@ final class HttpTest extends TestCase
             array_map(static fn(array $t): array => [$t['from'], $t['until'], $t['provider'], $t['minor']], $terms));
         $overview = $this->api->call('GET', 'contracts');
         self::assertSame('Neu', $overview['contracts'][0]['provider']);
-        self::assertSame(['Alt', 'Neu'], $overview['providers']);
+        self::assertSame(['Alt', 'Neu'], array_column($overview['labels'], 'name'));
     }
 
     /** @return iterable<string, array{string, mixed}> */

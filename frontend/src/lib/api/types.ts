@@ -38,4 +38,7 @@ export interface Card extends Pick<Labels, 'category' | 'profile' | 'paymentMeth
 export interface Profile {name: string; color: string; image: string}
 export interface EntryIcon {kind: 'category' | 'paymentMethod'; name: string; icon: string}
 export interface AgendaEvent {id: string; key: string; name: string; kind: string; date: string}
-export interface Overview {today: string; contracts: Card[]; providers: string[]; profiles: Profile[]; icons: EntryIcon[]; upcoming: AgendaEvent[]}
+/** Managed entry, `contracts` counts the contracts using it in any period. */
+export interface Entry {kind: 'provider' | 'category' | 'paymentMethod' | 'profile'; name: string; contracts: number}
+export type Layout = 'cards' | 'table';
+export interface Overview {today: string; layout: Layout; contracts: Card[]; labels: Entry[]; profiles: Profile[]; icons: EntryIcon[]; upcoming: AgendaEvent[]}

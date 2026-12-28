@@ -1,8 +1,9 @@
-import type {Card} from '../../lib/api/types';
+import type {Card, Entry} from '../../lib/api/types';
 import {compareNames} from '../../lib/sort';
 
 export const groupings = ['category', 'profile', 'paymentMethod', 'provider'] as const;
 export type Grouping = typeof groupings[number];
+export const iconKinds = ['category', 'paymentMethod'] as const;
 export const sortings = ['name', 'nextPayment', 'nextDeadline', 'price', ...groupings] as const;
 export type Sorting = typeof sortings[number];
 export type Filters = {search: string; state: string} & Record<Grouping, string>;
@@ -11,6 +12,14 @@ export const unassigned = '\n';
 
 export const noFilters = (): Filters => ({search: '', state: 'current', category: '', profile: '', paymentMethod: '', provider: ''});
 
+/** All managed entries of a kind, also unused ones. */
+export function namesOf(entries: Entry[], kind: Grouping): string[] {
+  return entries.filter(e => e.kind === kind).map(e => e.name).sort(compareNames);
+}
+
+export const planOf = (card: Card) => [card.provider, card.tier].filter(Boolean).join(' · ');
+
+/** Labels in use, for filters. */
 export function labelsOf(cards: Card[], key: Grouping): string[] {
   return [...new Set(cards.map(c => c[key]).filter(Boolean))].sort(compareNames);
 }

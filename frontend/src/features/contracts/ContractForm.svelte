@@ -1,19 +1,19 @@
 <script lang="ts">
   import type {Snippet} from 'svelte';
-  import type {Card} from '../../lib/api/types';
+  import type {Entry} from '../../lib/api/types';
   import {text} from '../../lib/i18n';
   import {focusHeading} from '../../lib/focus';
   import CycleField from '../../lib/components/CycleField.svelte';
   import LabelField from '../../lib/components/LabelField.svelte';
   import TermsFields from './TermsFields.svelte';
   import type {ContractDraft} from './drafts';
-  import {labelsOf} from './list';
+  import {namesOf} from './list';
 
   interface Props {
-    draft: ContractDraft; cards: Card[]; providers: string[]; editing: boolean; busy: boolean; alert: Snippet;
+    draft: ContractDraft; labels: Entry[]; editing: boolean; busy: boolean; alert: Snippet;
     onSave: () => void; onCancel: () => void;
   }
-  let {draft = $bindable(), cards, providers, editing, busy, alert, onSave, onCancel}: Props = $props();
+  let {draft = $bindable(), labels, editing, busy, alert, onSave, onCancel}: Props = $props();
 
   const untouched = JSON.stringify($state.snapshot(draft));
 
@@ -47,7 +47,7 @@
   <fieldset>
     <legend>{$text.terms}</legend>
     {#if editing}<p><small>{$text.priceHint}</small></p>
-    {:else}<TermsFields bind:draft={draft.terms} {providers} />{/if}
+    {:else}<TermsFields bind:draft={draft.terms} providers={namesOf(labels, 'provider')} />{/if}
   </fieldset>
   <fieldset>
     <legend>{$text.billing}</legend>
@@ -56,7 +56,7 @@
       <CycleField label={$text.fields.paymentEvery} bind:value={draft.paymentEvery} empty={$text.once} disabled={!draft.payment} />
     </div>
     <div class="grid">
-      <LabelField label={$text.fields.paymentMethod} bind:value={draft.paymentMethod} known={labelsOf(cards, 'paymentMethod')} />
+      <LabelField label={$text.fields.paymentMethod} bind:value={draft.paymentMethod} known={namesOf(labels, 'paymentMethod')} />
       <label>{$text.fields.tracking}
         <select bind:value={draft.tracking}>
           <option value="manual">{$text.tracking.manual}</option><option value="auto">{$text.tracking.auto}</option>
@@ -86,8 +86,8 @@
   <fieldset>
     <legend>{$text.assignment}</legend>
     <div class="grid">
-      <LabelField label={$text.fields.category} bind:value={draft.category} known={labelsOf(cards, 'category')} />
-      <LabelField label={$text.fields.profile} bind:value={draft.profile} known={labelsOf(cards, 'profile')} />
+      <LabelField label={$text.fields.category} bind:value={draft.category} known={namesOf(labels, 'category')} />
+      <LabelField label={$text.fields.profile} bind:value={draft.profile} known={namesOf(labels, 'profile')} />
     </div>
     <label>{$text.fields.link} <input type="url" maxlength="2000" placeholder="https://" pattern="https?://.+" bind:value={draft.link}></label>
     <label>{$text.fields.notes} <textarea rows="3" maxlength="4000" bind:value={draft.notes}></textarea></label>

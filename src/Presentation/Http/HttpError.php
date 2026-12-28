@@ -4,7 +4,7 @@ namespace SubsMan\Presentation\Http;
 
 use League\Route\Http\Exception\{MethodNotAllowedException, NotFoundException};
 use Psr\Http\Message\ResponseInterface;
-use SubsMan\Application\Exception\{AccountRejected, Conflict, LabelMissing, NotFound};
+use SubsMan\Application\Exception\{AccountRejected, Conflict, LabelMissing, LabelTaken, NotFound};
 use SubsMan\Domain\Exception\InvalidValue;
 
 final class HttpError extends \RuntimeException
@@ -35,6 +35,7 @@ final class HttpError extends \RuntimeException
             $cause instanceof AccountRejected => new self($cause->reason === 'taken' ? 409 : 422, 'account.' . $cause->reason, $cause->field),
             $cause instanceof InvalidValue => new self(422, 'contract.invalid', $cause->field),
             $cause instanceof LabelMissing => new self(409, 'label.missing'),
+            $cause instanceof LabelTaken => new self(409, 'label.taken'),
             default => null,
         };
     }

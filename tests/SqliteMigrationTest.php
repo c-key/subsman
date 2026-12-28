@@ -11,8 +11,8 @@ final class SqliteMigrationTest extends TestCase
     public function testFreshUserDatabaseIsMigrated(): void
     {
         $store = new Sqlite(':memory:');
-        self::assertSame(4, (int) $store->db->query('PRAGMA user_version')->fetchColumn());
-        self::assertSame(['contracts', 'deliveries', 'icons', 'payments', 'profiles', 'terms'], $store->db->query("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name")->fetchAll(PDO::FETCH_COLUMN));
+        self::assertSame(5, (int) $store->db->query('PRAGMA user_version')->fetchColumn());
+        self::assertSame(['contracts', 'deliveries', 'icons', 'labels', 'payments', 'preferences', 'profiles', 'terms'], $store->db->query("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name")->fetchAll(PDO::FETCH_COLUMN));
     }
 
     public function testExistingAccountsAndLoginLimitsSurviveUpgradeAndRerun(): void
@@ -56,6 +56,19 @@ final class SqliteMigrationTest extends TestCase
             self::assertSame('old-reminder', $store->db->query('SELECT event_key FROM deliveries')->fetchColumn());
             unset($store);
         } finally { unlink($file); }
+    }
+
+    public function testUsedEntriesAreListedAfterTheUpgrade(): void
+    {
+        $db = new PDO('sqlite::memory:');
+        foreach (['001-contracts', '002-v1-planning', '003-profiles', '004-icons'] as $step) {
+            $db->exec((string)file_get_contents(__DIR__ . "/../sql/migrations/user/$step.sql"));
+        }
+        $db->exec("INSERT INTO contracts (id, name, start, lead_days, revision, category) VALUES ('a', 'A', '2026-01-01', 7, 1, 'Medien'), ('b', 'B', '2026-01-01', 7, 1, 'Medien');
+            INSERT INTO terms (contract_id, starts, minor, currency, tier, description, provider) VALUES ('a', '2026-01-01', 1, 'EUR', '', '', 'Netz');
+            PRAGMA user_version=4;");
+        (new SqliteMigrator(__DIR__ . '/../sql/migrations/user'))->migrate($db);
+        self::assertSame(['category' => 'Medien', 'provider' => 'Netz'], $db->query('SELECT kind, name FROM labels ORDER BY kind')->fetchAll(PDO::FETCH_KEY_PAIR));
     }
 
     public function testMigrationFailureRollsBackSchemaAndVersion(): void

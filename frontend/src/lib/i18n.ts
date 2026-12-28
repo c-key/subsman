@@ -6,11 +6,14 @@ const de = {
   language: 'Sprache', theme: 'Darstellung', loading: 'Lädt …', login: 'Anmelden', loginName: 'Benutzername oder E-Mail', menu: 'Menü', signedInAs: 'Angemeldet als',
   myData: 'Meine Daten', signIn: 'Anmeldung und Erinnerungen', changePassword: 'Passwort ändern', repeatPassword: 'Neues Passwort wiederholen', accountSaved: 'Deine Daten sind gespeichert.',
   usernameHint: '2 bis 40 Zeichen: Buchstaben ohne Umlaute, Ziffern, Punkt, Binde- und Unterstrich. Leer lassen, um nur die E-Mail zu nutzen.',
-  emailHint: 'An diese Adresse gehen auch die Erinnerungen.', passwordHint: 'Mindestens 12 Zeichen. Leer lassen, um es zu behalten. Andere Geräte werden abgemeldet.',
-  currentPasswordHint: 'Zur Bestätigung jeder Änderung.', knownValues: 'Bisherige Einträge: {field}',
+  emailHint: 'An diese Adresse gehen auch die Erinnerungen.', passwordHint: 'Mindestens 12 Zeichen. Andere Geräte werden abgemeldet.',
+  currentPasswordHint: 'Zur Bestätigung einer neuen E-Mail oder eines neuen Passworts.', knownValues: 'Bisherige Einträge: {field}',
   labels: 'Einträge verwalten', labelsHint: 'Ein neuer Name gilt in allen Verträgen, auch in früheren Zeiträumen. Gibt es ihn schon, werden beide Einträge zusammengeführt.',
   labelKinds: {provider: 'Anbieter', paymentMethod: 'Zahlungsarten', category: 'Kategorien', profile: 'Profile'}, noLabels: 'Noch keine Einträge.',
-  confirmMerge: '„{to}“ gibt es schon. „{from}“ damit zusammenführen? Das lässt sich nicht rückgängig machen.', preview: 'Vorschau', removeImage: 'Bild entfernen', icon: 'Icon', noIcon: 'Kein Icon', password: 'Passwort', logout: 'Abmelden',
+  confirmMerge: '„{to}“ gibt es schon. „{from}“ damit zusammenführen? Das lässt sich nicht rückgängig machen.', add: 'Hinzufügen', unused: 'nicht verwendet', oneContract: '1 Vertrag',
+  confirmDelete: '„{name}“ löschen?', confirmDeleteUsed: '„{name}“ ist eingetragen in: {uses}. Trotzdem löschen? Das Feld ist dort danach leer, auch in früheren Zeiträumen. Das lässt sich nicht rückgängig machen.',
+  layout: 'Ansicht der Liste', layouts: {cards: 'Kacheln', table: 'Tabelle'},
+  priceTimeline: 'Preisverlauf', startPrice: 'Startpreis', samePrice: {same: 'Preis unverändert', other: 'Neuer Preis'}, today: 'Heute', preview: 'Vorschau', removeImage: 'Bild entfernen', icon: 'Icon', noIcon: 'Kein Icon', password: 'Passwort', logout: 'Abmelden',
   views: 'Ansichten', contracts: 'Verträge', agenda: 'Termine', statistics: 'Auswertung', create: 'Neuer Vertrag', edit: 'Bearbeiten',
   editTitle: 'Vertrag bearbeiten', exportDb: 'SQLite exportieren', save: 'Speichern', cancel: 'Abbrechen', back: 'Zurück zur Übersicht', reload: 'Neu laden',
   clone: 'Klonen', copySuffix: '(Kopie)', suspend: 'Pausieren', resume: 'Fortsetzen', remove: 'Löschen',
@@ -50,11 +53,14 @@ const en: typeof de = {
   language: 'Language', theme: 'Appearance', loading: 'Loading …', login: 'Sign in', loginName: 'Username or email', menu: 'Menu', signedInAs: 'Signed in as',
   myData: 'My data', signIn: 'Sign-in and reminders', changePassword: 'Change password', repeatPassword: 'Repeat new password', accountSaved: 'Your data has been saved.',
   usernameHint: '2 to 40 characters: a-z, digits, dot, hyphen and underscore. Leave empty to use the email address only.',
-  emailHint: 'Reminders are sent to this address, too.', passwordHint: 'At least 12 characters. Leave empty to keep it. Other devices are signed out.',
-  currentPasswordHint: 'Confirms every change.', knownValues: 'Previous entries: {field}',
+  emailHint: 'Reminders are sent to this address, too.', passwordHint: 'At least 12 characters. Other devices are signed out.',
+  currentPasswordHint: 'Confirms a new email address or password.', knownValues: 'Previous entries: {field}',
   labels: 'Manage entries', labelsHint: 'A new name applies to all contracts, including earlier periods. If it already exists, both entries are merged.',
   labelKinds: {provider: 'Providers', paymentMethod: 'Payment methods', category: 'Categories', profile: 'Profiles'}, noLabels: 'No entries yet.',
-  confirmMerge: '“{to}” already exists. Merge “{from}” into it? This cannot be undone.', preview: 'Preview', removeImage: 'Remove picture', icon: 'Icon', noIcon: 'No icon', password: 'Password', logout: 'Sign out',
+  confirmMerge: '“{to}” already exists. Merge “{from}” into it? This cannot be undone.', add: 'Add', unused: 'not used', oneContract: '1 contract',
+  confirmDelete: 'Delete “{name}”?', confirmDeleteUsed: '“{name}” is used in: {uses}. Delete it anyway? The field will be empty there, including earlier periods. This cannot be undone.',
+  layout: 'List layout', layouts: {cards: 'Cards', table: 'Table'},
+  priceTimeline: 'Price history', startPrice: 'Initial price', samePrice: {same: 'Price unchanged', other: 'New price'}, today: 'Today', preview: 'Preview', removeImage: 'Remove picture', icon: 'Icon', noIcon: 'No icon', password: 'Password', logout: 'Sign out',
   views: 'Views', contracts: 'Contracts', agenda: 'Schedule', statistics: 'Statistics', create: 'New contract', edit: 'Edit',
   editTitle: 'Edit contract', exportDb: 'Export SQLite', save: 'Save', cancel: 'Cancel', back: 'Back to overview', reload: 'Reload',
   clone: 'Clone', copySuffix: '(copy)', suspend: 'Pause', resume: 'Resume', remove: 'Delete',
@@ -128,6 +134,10 @@ export function cycleLabel(cycle: Cycle | null, lang: Locale) {
 /** "3 Monate" for notice periods and contract terms. */
 export function spanLabel(cycle: Cycle, lang: Locale) {
   return `${cycle.count} ${unitLabel(cycle.unit, cycle.count, lang)}`;
+}
+export function usesLabel(count: number, lang: Locale) {
+  const {unused, oneContract, shown} = lang === 'de' ? de : en;
+  return count === 0 ? unused : count === 1 ? oneContract : fill(shown, {count});
 }
 export function fill(template: string, values: Record<string, string | number>) {
   return template.replace(/\{(\w+)\}/g, (match, key: string) => String(values[key] ?? match));

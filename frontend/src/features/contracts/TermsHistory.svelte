@@ -3,6 +3,7 @@
   import {cycleLabel, dateLabel, fill, locale, text} from '../../lib/i18n';
   import {formatPrice} from '../../lib/money';
   import CycleField from '../../lib/components/CycleField.svelte';
+  import PriceTimeline from './PriceTimeline.svelte';
   import TermsFields from './TermsFields.svelte';
   import {currentTerms, type TermsDraft} from './drafts';
 
@@ -44,6 +45,7 @@
       </div>
     </form>
   {/if}
+  <PriceTimeline {contract} {today} />
   <table class="stacked">
     <thead><tr>
       <th scope="col">{$text.period}</th><th scope="col">{$text.fields.provider}</th><th scope="col">{$text.fields.tier}</th>
