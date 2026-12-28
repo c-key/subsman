@@ -215,6 +215,33 @@ button:has(> .symbol) { padding-inline: .8rem; }
 td small { display: block; }
 td:has(> .text) { white-space: nowrap; }
 tr.current { font-weight: 600; }
+.switch.end { width: fit-content; margin-inline-start: auto; }
+.events .positive { margin: 0; padding: .25rem .75rem; }
+.compact { width: auto; margin: 0; padding: .25rem .9rem; }
+.month { table-layout: fixed; margin-block: .75rem 1rem; --payment: var(--pico-primary); --deadline: var(--pico-del-color); --change: var(--positive); }
+.month :is(th, td) { background: transparent; border: 1px solid color-mix(in srgb, var(--pico-muted-color) 35%, transparent); padding: .25rem; vertical-align: top; }
+.month th { text-align: center; font-size: .85rem; }
+.month abbr { border: 0; text-decoration: none; cursor: inherit; }
+.month td { height: 6.5rem; }
+.month .outside { color: var(--pico-muted-color); font-size: .85rem; opacity: .6; padding: .4rem .6rem; }
+.month .picked { background: color-mix(in srgb, var(--pico-primary) 14%, transparent); }
+.month ul { list-style: none; margin: 0; padding: 0; }
+.month li { list-style: none; margin: .15rem 0 0; }
+.month .more { font-size: .75rem; color: var(--pico-muted-color); padding-inline: .35rem; }
+.month button { margin: 0; border: 0; background: transparent; color: inherit; }
+.month .day { width: auto; min-width: 1.75rem; padding: .1rem .35rem; font-size: .85rem; border-radius: 1rem; }
+.month .day:hover { background: color-mix(in srgb, var(--pico-primary) 18%, transparent); }
+.month .today .day { background: var(--pico-primary-background); color: var(--pico-primary-inverse); font-weight: 600; }
+.month .event { --mark: var(--payment); display: block; width: 100%; padding: .1rem .35rem; border-inline-start: .25rem solid var(--mark); border-radius: .2rem; background: color-mix(in srgb, var(--mark) 14%, transparent); font-size: .75rem; line-height: 1.4; text-align: start; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.month .event:hover { background: color-mix(in srgb, var(--mark) 28%, transparent); }
+.month .deadline { --mark: var(--deadline); }
+.month .change { --mark: var(--change); }
+.month .paid span::before { content: '✓ ' / ''; }
+.month .skipped span { text-decoration: line-through; }
+.month .open { font-weight: 600; background: color-mix(in srgb, var(--mark) 32%, transparent); }
+.kind::before { content: ''; display: inline-block; width: .6rem; height: .6rem; margin-inline-end: .4rem; border-radius: 50%; background: var(--pico-primary); }
+.kind.deadline::before { background: var(--pico-del-color); }
+.kind.change::before { background: var(--positive); }
 button.text { background: transparent; padding: 0; margin: 0 .5rem 0 0; border: 0; color: var(--pico-primary); text-decoration: underline; width: auto; text-align: start; }
 button.positive { --pico-background-color: var(--positive); --pico-border-color: var(--positive); --pico-color: var(--on-positive); }
 button.positive:is(:hover, :active, :focus) { --pico-background-color: var(--positive-hover); --pico-border-color: var(--positive-hover); }
@@ -238,8 +265,9 @@ h2:focus { outline: none; }
   .settings { order: 1; flex-wrap: nowrap; width: 100%; }
   .settings > * { flex: 1 1 0; min-width: 0; }
   .settings > .switch { flex: 0 0 auto; }
-  .tabs > * { flex: 1 1 30%; padding-inline: .5rem; }
-  .tabs > :last-child { flex-basis: 100%; }
+  .tabs > * { flex: 1 1 auto; padding-inline: .4rem; }
+  .tabs { gap: .4rem; }
+  .tabs > :last-child { flex: 0 0 auto; padding-inline: .7rem; }
   .stacked thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .stacked tr { display: block; border-bottom: 1px solid var(--pico-muted-border-color); padding-block: .5rem; }
   .stacked.contracts tr { padding-inline: .75rem; }
@@ -247,6 +275,17 @@ h2:focus { outline: none; }
   .stacked td > * { grid-column: 2; justify-self: start; }
   .stacked td::before { content: attr(data-label); color: var(--pico-muted-color); font-size: .85rem; font-weight: 400; }
   .events li { grid-template-columns: 1fr auto; }
+  /* Dots instead of names, a tap on the day lists its events. */
+  .stepper strong { min-width: 7.5rem; }
+  .stepper { gap: .4rem; }
+  .month td { position: relative; height: 3.25rem; padding: .15rem; }
+  .month td .day::after { content: ''; position: absolute; inset: 0; }
+  .month ul { display: flex; flex-wrap: wrap; justify-content: center; gap: .15rem; }
+  .month li { margin: 0; }
+  .month .event { width: .5rem; height: .5rem; padding: 0; border: 0; border-radius: 50%; background: var(--mark); }
+  .month .event span { display: none; }
+  .month .more { padding: 0; font-size: .65rem; line-height: .5rem; }
+  .month .outside { padding: .25rem; }
   .split { grid-template-columns: 1fr; }
   .budgets li { grid-template-columns: 1fr; }
   .donut { max-width: 12rem; margin-inline: auto; }

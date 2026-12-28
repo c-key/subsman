@@ -4,7 +4,7 @@ namespace SubsMan\Presentation\Http;
 
 use Psr\Http\Message\{ResponseInterface, ServerRequestInterface};
 use SubsMan\Application\Port\PreferenceRepository;
-use SubsMan\Application\Preference\{Design, Layout};
+use SubsMan\Application\Preference\{AgendaLayout, Design, Layout};
 use SubsMan\Domain\Exception\InvalidValue;
 
 final readonly class PreferenceController
@@ -16,7 +16,9 @@ final readonly class PreferenceController
     {
         $input = Input::from($request);
         $design = $input->text('design', '');
+        $agenda = $input->text('agendaLayout', '');
         if ($design !== '') { $this->preferences->saveDesign(new Design($design)); }
+        elseif ($agenda !== '') { $this->preferences->saveAgendaLayout(AgendaLayout::tryFrom($agenda) ?? throw new InvalidValue('agendaLayout')); }
         else { $this->preferences->saveLayout(Layout::tryFrom($input->text('layout')) ?? throw new InvalidValue('layout')); }
         return JsonResponse::ok();
     }

@@ -15,6 +15,7 @@ const messages: Record<string, Record<Locale, string>> = {
   'contract.stale': {de:'Der Vertrag wurde inzwischen geändert. Bitte neu laden.', en:'This contract has changed. Please reload it.'},
   'contract.terms_conflict': {de:'Die Konditionen wurden nicht geändert. Bitte Datum und bestehende Einträge prüfen.', en:'Terms were not changed. Check the date and existing entries.'},
   'statistics.period': {de:'Der Zeitraum muss mit dem früheren Monat beginnen und darf höchstens 60 Monate umfassen.', en:'The period must start with the earlier month and may cover at most 60 months.'},
+  'agenda.month': {de:'Diesen Monat kann der Kalender nicht anzeigen.', en:'The calendar cannot show this month.'},
   'contract.invalid': {de:'Bitte Vertragsdaten, Termine und Beträge prüfen.', en:'Please check contract details, dates and amounts.'},
   'calendar.missing': {de:'Diese Kalenderadresse gilt nicht mehr.', en:'This calendar address is no longer valid.'},
   'request.route': {de:'Unbekannter API-Pfad.', en:'Unknown API route.'},

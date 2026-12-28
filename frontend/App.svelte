@@ -2,7 +2,7 @@
   import {onMount} from 'svelte';
   import {errorMessage} from './src/lib/api/errors';
   import {api} from './src/lib/api/client.js';
-  import type {AccountChange, Budget, Card, Contract, Costs, Credentials, EntryIcon, Layout, OpenPayment, Overview, Payment, Profile, SignedIn, Terms} from './src/lib/api/types';
+  import type {AccountChange, AgendaLayout, AgendaMonth, Budget, Card, Contract, Costs, Credentials, EntryIcon, Layout, OpenPayment, Overview, Payment, Profile, SignedIn, Terms} from './src/lib/api/types';
   import {dateLabel, fill, locale, selectLanguage, text, usesLabel} from './src/lib/i18n';
   import {amountText, parseAmount} from './src/lib/money';
   import {showDesign} from './src/lib/design';
@@ -33,6 +33,7 @@
   let overview = $state<Overview | null>(null);
   let costs = $state<Costs | null>(null);
   let period = $state<Period | null>(null);
+  let agendaMonth = $state<AgendaMonth | null>(null);
   let calendarKey = $state('');
   let view = $state<typeof views[number] | 'account' | 'labels'>('contracts');
   let saved = $state(false);
@@ -61,7 +62,15 @@
     } finally { busy = false; ready = true; }
   }
 
-  async function refresh() { overview = await api<Overview>('contracts'); }
+  async function refresh() {
+    overview = await api<Overview>('contracts');
+    await loadView();
+  }
+  /** Data that only one view needs. */
+  async function loadView() {
+    if (view === 'statistics') await loadCosts();
+    if (view === 'agenda' && overview?.agendaLayout === 'calendar') await loadMonth();
+  }
   async function enter() {
     account = await api<SignedIn>('account');
     showDesign(account.design);
@@ -88,7 +97,7 @@
     // The address is shown only once, right after it was created.
     calendarKey = '';
     view = next;
-    if (next === 'statistics') return run(() => loadCosts());
+    if (next === 'statistics' || next === 'agenda') return run(loadView);
   }
   /** Keeps the previous period if the new one is rejected. */
   async function loadCosts(next = period) {
@@ -96,6 +105,9 @@
     const wanted = next ?? choose('next', overview.today.slice(0, 7));
     costs = await api<Costs>(`statistics/${wanted.from}/${wanted.to}`);
     period = wanted;
+  }
+  async function loadMonth(month = agendaMonth?.month ?? overview?.today.slice(0, 7)) {
+    agendaMonth = await api<AgendaMonth>(`agenda/${month}`);
   }
   function invalid(field: string) { failure = {code: 'contract.invalid', field}; }
 
@@ -182,6 +194,13 @@
       if (overview) overview.layout = layout;
     });
   }
+  function saveAgendaLayout(agendaLayout: AgendaLayout) {
+    return run(async () => {
+      await api('preferences', 'PUT', {agendaLayout});
+      if (overview) overview.agendaLayout = agendaLayout;
+      await loadView();
+    });
+  }
   function saveDesign(design: string) {
     return run(async () => {
       await api('preferences', 'PUT', {design});
@@ -189,10 +208,10 @@
     });
   }
   function logout() {
-    return run(async () => { await api('logout', 'POST'); overview = null; costs = null; period = null; filters = noFilters(); show('contracts'); });
+    return run(async () => { await api('logout', 'POST'); overview = null; costs = null; period = null; agendaMonth = null; filters = noFilters(); show('contracts'); });
   }
   function reload() {
-    return run(async () => { await refresh(); if (contract) await load(contract.id); if (view === 'statistics') await loadCosts(); });
+    return run(async () => { await refresh(); if (contract) await load(contract.id); });
   }
 
   function newContract() {
@@ -283,7 +302,7 @@
       {#each views as key}
         <button type="button" class="outline" aria-current={view === key ? 'page' : undefined} disabled={busy} onclick={() => show(key)}>{$text[key]}</button>
       {/each}
-      <button type="button" disabled={busy} onclick={newContract}>{$text.create}</button>
+      <button type="button" disabled={busy} aria-label={$text.create} title={$text.create} onclick={newContract}><Symbol name="add" /></button>
     </nav>
   {/if}
   {#snippet alert()}{#if failure}
@@ -310,7 +329,7 @@
   {:else if view === 'labels'}
     <LabelManager {overview} {busy} onSave={saveLabel} onRemove={removeLabel} onProblem={(code) => { failure = {code, field: ''}; }} />
   {:else if view === 'agenda'}
-    <Agenda {overview} {busy} onOpen={open} onPaid={quickPaid}>
+    <Agenda {overview} month={agendaMonth} {busy} onOpen={open} onPaid={quickPaid} onLayout={saveAgendaLayout} onMonth={(month) => run(() => loadMonth(month))}>
       <CalendarAccess active={!!account?.calendar} {calendarKey} {busy} onCreate={createCalendar} onRevoke={revokeCalendar} />
     </Agenda>
   {:else if view === 'statistics'}

@@ -47,6 +47,7 @@ const de = {
   groupBy: 'Gruppieren nach', empty: 'Noch keine Verträge.', noMatch: 'Kein Vertrag passt zu diesen Filtern.', noPrice: 'Kein aktueller Preis',
   perMonth: 'pro Monat', perYear: 'pro Jahr', openCount: '{count} offen', shown: '{count} Verträge',
   overdue: 'Offene Zahlungen', next30: 'In den nächsten 30 Tagen', next90: 'In den nächsten 90 Tagen', later: 'Später', emptyAgenda: 'Keine anstehenden Termine.',
+  agendaLayout: 'Ansicht der Termine', agendaLayouts: {list: 'Liste', calendar: 'Monatskalender'}, previousMonth: 'Vorheriger Monat', nextMonth: 'Nächster Monat', wholeMonth: 'Im ganzen Monat', noEvents: 'Keine Termine.',
   statisticsHint: 'Der Zeitraum gilt für Zahlungen je Monat und laufende Kosten pro Monat. Summen, Anteile und Budgets: laufende Verträge mit heutigem Preis, ohne einmalige Zahlungen und pausierte Verträge. Zahlungen je Monat: erfasste Beträge, sonst der Preis am Fälligkeitstag, auch einmalige. Währungen werden nicht umgerechnet.',
   runningContracts: 'Laufende Verträge', perDay: 'Pro Tag', peakMonth: 'Teuerster Monat im Zeitraum', shares: 'Anteile', mostExpensive: 'Teuerste Verträge',
   paymentsByMonth: 'Zahlungen je Monat', chartPeriods: {next: 'Nächste 12 Monate', last: 'Letzte 12 Monate', month: 'Monat', quarter: 'Quartal', year: 'Jahr', custom: 'Eigener Zeitraum'}, range: {from: 'Von', to: 'Bis'}, month: 'Monat', year: 'Jahr', show: 'Anzeigen', earlier: 'Vorheriger Zeitraum', laterPeriod: 'Nächster Zeitraum',
@@ -107,6 +108,7 @@ const en: typeof de = {
   groupBy: 'Group by', empty: 'No contracts yet.', noMatch: 'No contract matches these filters.', noPrice: 'No current price',
   perMonth: 'per month', perYear: 'per year', openCount: '{count} open', shown: '{count} contracts',
   overdue: 'Open payments', next30: 'Within 30 days', next90: 'Within 90 days', later: 'Later', emptyAgenda: 'Nothing coming up.',
+  agendaLayout: 'Schedule layout', agendaLayouts: {list: 'List', calendar: 'Monthly calendar'}, previousMonth: 'Previous month', nextMonth: 'Next month', wholeMonth: 'Whole month', noEvents: 'No events.',
   statisticsHint: 'The period applies to payments by month and recurring cost per month. Totals, shares and budgets: current contracts at today’s price, without one-off payments and paused contracts. Payments by month: recorded amounts, otherwise the price on the due date, including one-off payments. Currencies are not converted.',
   runningContracts: 'Running contracts', perDay: 'Per day', peakMonth: 'Most expensive month of the period', shares: 'Shares', mostExpensive: 'Most expensive contracts',
   paymentsByMonth: 'Payments by month', chartPeriods: {next: 'Next 12 months', last: 'Last 12 months', month: 'Month', quarter: 'Quarter', year: 'Year', custom: 'Custom period'}, range: {from: 'From', to: 'To'}, month: 'Month', year: 'Year', show: 'Show', earlier: 'Previous period', laterPeriod: 'Next period',
@@ -169,4 +171,8 @@ export function usesLabel(count: number, lang: Locale) {
 }
 export function fill(template: string, values: Record<string, string | number>) {
   return template.replace(/\{(\w+)\}/g, (match, key: string) => String(values[key] ?? match));
+}
+export function eventsLabel(count: number, lang: Locale) {
+  if (lang === 'de') return count === 1 ? '1 Termin' : `${count} Termine`;
+  return count === 1 ? '1 event' : `${count} events`;
 }

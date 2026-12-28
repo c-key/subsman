@@ -1,15 +1,11 @@
 import type {Locale} from '../../lib/i18n';
-import {monthLabel} from '../../lib/months';
+import {addMonths, monthLabel} from '../../lib/months';
 
 export const presets = ['next', 'last', 'month', 'quarter', 'year', 'custom'] as const;
 export type Preset = typeof presets[number];
 /** Whole months such as "2026-12", both included. */
 export type Period = {preset: Preset; from: string; to: string};
 
-export function addMonths(month: string, count: number): string {
-  const [year, number] = month.split('-').map(Number);
-  return new Date(Date.UTC(year, number - 1 + count, 1)).toISOString().slice(0, 7);
-}
 export function monthsBetween(from: string, to: string): string[] {
   const range = [];
   for (let month = from; month <= to; month = addMonths(month, 1)) range.push(month);

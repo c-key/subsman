@@ -4,7 +4,7 @@ namespace SubsMan\Infrastructure;
 
 use PDO;
 use SubsMan\Application\Port\{BudgetRepository, ContractRepository, LabelRepository, PaymentRepository, PreferenceRepository, ReminderSchedule};
-use SubsMan\Application\Query\{ContractViews, CostViews};
+use SubsMan\Application\Query\{ContractViews, CostViews, MonthView};
 use SubsMan\Infrastructure\Persistence\{ConnectionFactory, SqlStatements, SqliteBudgetRepository, SqliteContractRepository, SqliteLabelRepository, SqlitePaymentRepository, SqlitePreferenceRepository, SqliteReminderRepository};
 
 /** One account's adapters share a single migrated connection. */
@@ -18,6 +18,7 @@ final readonly class Sqlite
     public BudgetRepository $budgets;
     public ContractViews $views;
     public CostViews $costs;
+    public MonthView $month;
     public ReminderSchedule $reminders;
     private SqlStatements $sql;
 
@@ -31,6 +32,7 @@ final readonly class Sqlite
         $this->preferences = new SqlitePreferenceRepository($this->sql);
         $this->budgets = new SqliteBudgetRepository($this->sql);
         $this->costs = new CostViews($this->contracts, $this->payments);
+        $this->month = new MonthView($this->contracts, $this->payments);
         $this->views = new ContractViews($this->contracts, $this->payments);
         $this->reminders = new SqliteReminderRepository($this->sql, $this->views);
     }

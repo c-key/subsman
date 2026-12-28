@@ -3,7 +3,7 @@ declare(strict_types=1);
 namespace SubsMan\Infrastructure\Persistence;
 
 use SubsMan\Application\Port\PreferenceRepository;
-use SubsMan\Application\Preference\{Design, Layout};
+use SubsMan\Application\Preference\{AgendaLayout, Design, Layout};
 
 final readonly class SqlitePreferenceRepository implements PreferenceRepository
 {
@@ -19,6 +19,18 @@ final readonly class SqlitePreferenceRepository implements PreferenceRepository
     public function saveLayout(Layout $layout): void
     {
         $this->sql->execute('preferences/put', ['layout', $layout->value]);
+    }
+
+    #[\Override]
+    public function agendaLayout(): AgendaLayout
+    {
+        return AgendaLayout::tryFrom((string)$this->sql->execute('preferences/get', ['agenda'])->fetchColumn()) ?? AgendaLayout::List;
+    }
+
+    #[\Override]
+    public function saveAgendaLayout(AgendaLayout $layout): void
+    {
+        $this->sql->execute('preferences/put', ['agenda', $layout->value]);
     }
 
     #[\Override]

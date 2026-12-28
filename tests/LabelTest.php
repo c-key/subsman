@@ -154,6 +154,15 @@ final class LabelTest extends TestCase
         self::assertSame('layout', $this->failure(fn() => $this->api->call('PUT', 'preferences', ['layout' => 'tiles']))->field);
     }
 
+    public function testAgendaLayoutIsStoredBesideTheListLayout(): void
+    {
+        self::assertSame('list', $this->api->call('GET', 'contracts')['agendaLayout']);
+        $this->api->call('PUT', 'preferences', ['agendaLayout' => 'calendar']);
+        $overview = $this->api->call('GET', 'contracts');
+        self::assertSame(['calendar', 'cards'], [$overview['agendaLayout'], $overview['layout']]);
+        self::assertSame('agendaLayout', $this->failure(fn() => $this->api->call('PUT', 'preferences', ['agendaLayout' => 'week']))->field);
+    }
+
     public function testDesignIsStoredBesideTheLayout(): void
     {
         self::assertNull($this->store->preferences->design());

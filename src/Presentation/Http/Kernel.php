@@ -48,7 +48,7 @@ final readonly class Kernel implements RequestHandlerInterface
         $account = $this->app->accounts->get($id) ?? throw new HttpError(401, 'auth.required');
         $store = $this->app->store($id);
         $router = ApiRoutes::router(
-            $store->contracts, $store->payments, $store->labels, $store->preferences, $store->budgets, $store->views, $store->costs, $this->app->today(),
+            $store->contracts, $store->payments, $store->labels, $store->preferences, $store->budgets, $store->views, $store->costs, $store->month, $this->app->today(),
         );
         $router->map('GET', '/account', fn(): ResponseInterface => JsonResponse::of([
             'username' => $account->username ?? '', 'email' => $account->email, 'calendar' => $this->app->calendars->isOpen($id),

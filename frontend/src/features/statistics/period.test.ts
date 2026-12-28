@@ -1,5 +1,6 @@
 import {expect, test} from 'vitest';
-import {addMonths, choose, monthsBetween, periodLabel, step, tick} from './period';
+import {addMonths} from '../../lib/months';
+import {choose, monthsBetween, periodLabel, step, tick} from './period';
 
 test('months cross the turn of the year', () => {
   expect(monthsBetween('2026-11', '2027-02')).toEqual(['2026-11', '2026-12', '2027-01', '2027-02']);

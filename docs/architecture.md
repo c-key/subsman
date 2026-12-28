@@ -38,7 +38,7 @@ PSR-7-Nachrichten (Nyholm), ein PSR-15-Handler als `Kernel` und league/route fü
 | --- | --- |
 | `POST login`, `POST logout` | Sitzung, 12 Stunden Leerlauf. `login` ist Benutzername oder E-Mail |
 | `GET account`, `PUT account` | Benutzername, E-Mail und Design des angemeldeten Kontos. Bei `PUT` ist `newPassword` leer oder das neue Passwort. `currentPassword` prüft der Server nur bei neuer E-Mail oder neuem Passwort |
-| `GET contracts`, `POST contracts` | Liste mit Agenda, allen Einträgen samt Anzahl der Verträge (`labels`), ihrem Aussehen (`profiles`, `icons`) und der Listenansicht (`layout`), Anlage mit ersten Konditionen |
+| `GET contracts`, `POST contracts` | Liste mit Agenda, allen Einträgen samt Anzahl der Verträge (`labels`), ihrem Aussehen (`profiles`, `icons`) und der Listenansicht (`layout`) und der Terminansicht (`agendaLayout`), Anlage mit ersten Konditionen |
 | `GET`, `PUT`, `DELETE contracts/{id}` | Details, Stammdaten ändern, löschen |
 | `POST contracts/{id}/suspend`, `…/resume` | pausieren, fortsetzen |
 | `POST`, `PUT`, `DELETE contracts/{id}/terms` | Konditionen planen, berichtigen, zurückziehen |
@@ -47,9 +47,10 @@ PSR-7-Nachrichten (Nyholm), ein PSR-15-Handler als `Kernel` und league/route fü
 | `PUT labels` | Eintrag umbenennen: `kind`, `from`, `to`. Ein vorhandener Zielname führt beide zusammen |
 | `PUT icons` | Icon einer Kategorie oder Zahlungsart: `kind`, `name`, `icon`, leer zum Entfernen |
 | `PUT profiles` | Farbe und Bild eines Profils |
-| `PUT preferences` | Eine Einstellung des Kontos je Anfrage: `layout` ist `cards` oder `table`, `design` der Name eines Designs |
+| `PUT preferences` | Eine Einstellung des Kontos je Anfrage: `layout` ist `cards` oder `table`, `agendaLayout` ist `list` oder `calendar`, `design` der Name eines Designs |
 | `GET design` | Design der Anmeldeseite, ohne Sitzung |
 | `GET statistics/{from}/{to}` | Ganze Monate wie `2026-12`, beide eingeschlossen, höchstens 60, sonst `statistics.period`. `payments` je Vertrag und Monat, `trend` mit den Jahreskosten zum Monatsende. Erfasste Beträge ersetzen den Preis, übersprungene Zahlungen zählen nicht |
+| `GET agenda/{month}` | Alle Termine eines Monats wie `2026-12`, sonst `agenda.month`. Zahlungen mit Betrag und `state` (`paid`, `skipped`, `open`). `state` ist `null` bei geplanten Zahlungen, bei Zahlungen vor Beginn der Erfassung und bei Fristen |
 | `PUT`, `DELETE budgets` | Monatsbudget: `currency`, `minor`, `category` leer für alle Verträge. Die Liste steht als `budgets` in `GET contracts` |
 | `GET calendar` | iCal-Datei des Kontos, `&lang=en` für englische Texte |
 | `POST`, `DELETE calendar` | Abo-Schlüssel erzeugen (Antwort `key`, ersetzt den bisherigen), Abo beenden |

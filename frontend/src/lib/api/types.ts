@@ -39,6 +39,9 @@ export interface Card extends Pick<Labels, 'category' | 'profile' | 'paymentMeth
 export interface Profile {name: string; color: string; image: string}
 export interface EntryIcon {kind: 'category' | 'paymentMethod'; name: string; icon: string}
 export interface AgendaEvent {id: string; key: string; name: string; kind: string; date: string}
+/** `state` is null for planned payments, untracked ones and deadlines. */
+export interface MonthEvent extends AgendaEvent {state: 'paid' | 'skipped' | 'open' | null; minor: number | null; currency: string | null}
+export interface AgendaMonth {month: string; events: MonthEvent[]}
 /** Managed entry, `contracts` counts the contracts using it in any period. */
 export interface Entry {kind: 'provider' | 'category' | 'paymentMethod' | 'profile'; name: string; contracts: number}
 /** Monthly limit, an empty category means all contracts. */
@@ -51,4 +54,5 @@ export interface Costs {
   trend: {month: string; currency: string; yearlyMinor: number}[];
 }
 export type Layout = 'cards' | 'table';
-export interface Overview {today: string; layout: Layout; contracts: Card[]; budgets: Budget[]; labels: Entry[]; profiles: Profile[]; icons: EntryIcon[]; upcoming: AgendaEvent[]}
+export type AgendaLayout = 'list' | 'calendar';
+export interface Overview {today: string; layout: Layout; agendaLayout: AgendaLayout; contracts: Card[]; budgets: Budget[]; labels: Entry[]; profiles: Profile[]; icons: EntryIcon[]; upcoming: AgendaEvent[]}

@@ -481,6 +481,50 @@ test('the calendar address works without a session until it is replaced or revok
   await remove(page, 'Vereinsbeitrag');
 });
 
+test('the schedule switches between list and monthly calendar', async ({page}) => {
+  await login(page, accounts.second);
+  await create(page, 'Wochenmarkt', async dialog => {
+    await dialog.getByLabel('Beginn').fill(today);
+    await dialog.getByLabel('Zahlungen erfassen ab').fill(today);
+    await dialog.getByLabel('Zahlungsturnus: Einheit').selectOption('week');
+  });
+  await page.getByRole('button', {name: 'Termine', exact: true}).click();
+  const layout = page.getByRole('group', {name: 'Ansicht der Termine'});
+  const month = page.getByRole('region', {name: 'Monatskalender'});
+  await expect(layout.getByRole('button', {name: 'Liste'})).toHaveAttribute('aria-pressed', 'true');
+  await expect(month).toHaveCount(0);
+  await layout.getByRole('button', {name: 'Monatskalender'}).click();
+
+  const chosen = month.locator('[aria-current=date]');
+  await expect(chosen).toHaveAccessibleName(/1 Termin$/);
+  await chosen.click();
+  await expect(month.locator('.events > li')).toHaveText(/Wochenmarkt.*Zahlung, 9,99.*Offen/s);
+  await page.getByRole('button', {name: /Als bezahlt markieren: Wochenmarkt/}).click();
+  await expect(month.locator('.events > li')).toHaveText(/Bezahlt/);
+
+  // Later months show every payment, not only the next one.
+  await month.getByRole('button', {name: 'Nächster Monat'}).click();
+  await expect(month.getByRole('heading', {name: 'Im ganzen Monat'})).toBeVisible();
+  expect(await month.locator('.events > li').count()).toBeGreaterThanOrEqual(4);
+  const label = await month.locator('.stepper strong').innerText();
+  await month.locator('.event').first().click();
+  await expect(page.getByRole('heading', {name: 'Wochenmarkt'})).toBeVisible();
+  await page.getByRole('button', {name: 'Zurück zur Übersicht'}).click();
+  await expect(month.locator('.stepper strong')).toHaveText(label);
+  await month.getByRole('button', {name: 'Heute', exact: true}).click();
+  await expect(chosen).toBeVisible();
+
+  await page.reload();
+  await page.getByRole('button', {name: 'Termine', exact: true}).click();
+  await expect(month).toBeVisible();
+  await page.setViewportSize({width: 360, height: 740});
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+  await layout.getByRole('button', {name: 'Liste'}).click();
+  await expect(month).toHaveCount(0);
+  await page.getByRole('button', {name: 'Verträge', exact: true}).click();
+  await remove(page, 'Wochenmarkt');
+});
+
 test('payments are confirmed, adjusted and reopened', async ({page}) => {
   await login(page);
   await create(page, 'Zeitung', async dialog => {

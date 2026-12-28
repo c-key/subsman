@@ -33,6 +33,7 @@ final readonly class ContractController
             'today' => $this->today->value,
             'contracts' => $this->views->overview($this->today),
             'layout' => $this->preferences->layout(),
+            'agendaLayout' => $this->preferences->agendaLayout(),
             'budgets' => BudgetController::output($this->budgets),
             'labels' => $this->labels->all(),
             'profiles' => $this->labels->profiles(),
