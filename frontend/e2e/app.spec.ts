@@ -487,6 +487,26 @@ test('a stale contract is not overwritten', async ({page, context}) => {
   await expect(other.getByRole('heading', {name: 'Doppelt'}).getByRole('img', {name: 'pausiert'})).toBeVisible();
 });
 
+test('a lowercase first letter is pointed out but can be saved', async ({page}) => {
+  await login(page);
+  const hint = page.getByText('Beginnt mit einem Kleinbuchstaben');
+  await create(page, 'eBook', async dialog => {
+    await expect(hint).toHaveCount(1);
+    await dialog.getByLabel('Name', {exact: true}).fill('EBook');
+    await expect(hint).toHaveCount(0);
+    await dialog.getByLabel('Name', {exact: true}).fill('eBook');
+    await dialog.getByLabel('Kategorie').fill('lesen');
+    await expect(hint).toHaveCount(2);
+  });
+  await page.getByRole('button', {name: 'Bearbeiten'}).first().click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await expect(hint).toHaveCount(0);
+  await page.getByRole('dialog').getByRole('button', {name: 'Abbrechen'}).click();
+  page.once('dialog', dialog => dialog.accept());
+  await page.getByRole('button', {name: 'Löschen'}).click();
+  await expect(page.getByRole('button', {name: 'eBook', exact: true})).toHaveCount(0);
+});
+
 test('the design is stored with the account, the sign-in page uses the default', async ({page, browser}) => {
   const root = page.locator('html');
   await login(page);

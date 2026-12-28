@@ -3,6 +3,7 @@
   import {focusHeading} from '../../lib/focus';
   import {fill, locale, text, usesLabel} from '../../lib/i18n';
   import {compareNames} from '../../lib/sort';
+  import CaseHint from '../../lib/components/CaseHint.svelte';
   import EntryIcon from '../../lib/components/EntryIcon.svelte';
   import ProfileBadge from '../../lib/components/ProfileBadge.svelte';
   import {groupings, type Grouping} from '../contracts/list';
@@ -56,6 +57,7 @@
 {#snippet editor(kind: Grouping)}{#if draft}
   <form onsubmit={save}>
     <label>{$text.fields.name} <input required maxlength="80" autocomplete="off" bind:value={draft.to} {@attach focus}></label>
+    <CaseHint value={draft.to} known={entries[kind].map(e => e.name)} />
     {#if kind === 'profile'}
       <div class="look">
         <label>{$text.fields.color} <input type="color" bind:value={draft.color}></label>

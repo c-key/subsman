@@ -3,6 +3,7 @@
   import type {Entry} from '../../lib/api/types';
   import {text} from '../../lib/i18n';
   import {focusHeading} from '../../lib/focus';
+  import CaseHint from '../../lib/components/CaseHint.svelte';
   import CycleField from '../../lib/components/CycleField.svelte';
   import LabelField from '../../lib/components/LabelField.svelte';
   import TermsFields from './TermsFields.svelte';
@@ -38,6 +39,7 @@
       <label>{$text.fields.name} <input required maxlength="180" bind:value={draft.name}></label>
       <label>{$text.fields.color} <input type="color" bind:value={draft.color}></label>
     </div>
+    <CaseHint value={draft.name} />
     <div class="grid">
       <label>{$text.fields.start}
         <input type="date" required disabled={editing} value={draft.start} onchange={(e) => changeStart(e.currentTarget.value)}></label>

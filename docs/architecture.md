@@ -37,7 +37,7 @@ PSR-7-Nachrichten (Nyholm), ein PSR-15-Handler als `Kernel` und league/route fü
 | Methode und Pfad | Zweck |
 | --- | --- |
 | `POST login`, `POST logout` | Sitzung, 12 Stunden Leerlauf. `login` ist Benutzername oder E-Mail |
-| `GET account`, `PUT account` | Benutzername, E-Mail und Design des angemeldeten Kontos. Bei `PUT` ist `newPassword` ist leer oder das neue Passwort. `currentPassword` prüft der Server nur bei neuer E-Mail oder neuem Passwort |
+| `GET account`, `PUT account` | Benutzername, E-Mail und Design des angemeldeten Kontos. Bei `PUT` ist `newPassword` leer oder das neue Passwort. `currentPassword` prüft der Server nur bei neuer E-Mail oder neuem Passwort |
 | `GET contracts`, `POST contracts` | Liste mit Agenda, allen Einträgen samt Anzahl der Verträge (`labels`), ihrem Aussehen (`profiles`, `icons`) und der Listenansicht (`layout`), Anlage mit ersten Konditionen |
 | `GET`, `PUT`, `DELETE contracts/{id}` | Details, Stammdaten ändern, löschen |
 | `POST contracts/{id}/suspend`, `…/resume` | pausieren, fortsetzen |

@@ -1,6 +1,7 @@
 <script lang="ts">
   import {fill, text} from '../i18n';
   import {compareNames} from '../sort';
+  import CaseHint from './CaseHint.svelte';
 
   let {label, value = $bindable(), known}: {label: string; value: string; known: string[]} = $props();
   const id = $props.id();
@@ -36,6 +37,7 @@
     aria-activedescendant={visible && active >= 0 ? `${id}-${active}` : undefined}
     bind:value onfocus={show} onclick={() => { if (!open) show(); }} onblur={() => { open = false; }}
     oninput={() => { open = true; typed = true; active = -1; }} onkeydown={move}>
+  <CaseHint {value} {known} />
   {#if visible}
     <ul id="{id}-list" role="listbox" aria-label={fill($text.knownValues, {field: label})} {@attach reveal}>
       {#each options as option, index (option)}
