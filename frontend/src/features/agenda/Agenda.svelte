@@ -19,7 +19,7 @@
           <time datetime={due}>{dateLabel(due, $locale)}</time>
           <button class="text" type="button" disabled={busy} onclick={() => onOpen(card.id)}>{card.name}</button>
           <span>{formatPrice(minor, currency, $locale)}</span>
-          <button class="outline" type="button" disabled={busy} aria-label="{$text.markPaid}: {card.name}, {dateLabel(due, $locale)}" onclick={() => onPaid(card, due)}>{$text.paid}</button>
+          <button class="positive" type="button" disabled={busy} aria-label="{$text.markPaid}: {card.name}, {dateLabel(due, $locale)}" onclick={() => onPaid(card, due)}>{$text.paid}</button>
         </li>
       {/each}
     </ul>

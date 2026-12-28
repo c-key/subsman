@@ -1,11 +1,12 @@
 <script lang="ts">
   import {onMount} from 'svelte';
   import {errorMessage} from './src/lib/api/errors';
-  import {api, apiUrl} from './src/lib/api/client.js';
-  import type {Card, Contract, Credentials, OpenPayment, Overview, Payment, Terms} from './src/lib/api/types';
+  import {api} from './src/lib/api/client.js';
+  import type {Account, Card, Contract, Credentials, OpenPayment, Overview, Payment, Terms} from './src/lib/api/types';
   import {dateLabel, fill, locale, selectLanguage, text} from './src/lib/i18n';
   import {amountText, parseAmount} from './src/lib/money';
   import {selectTheme, theme} from './src/lib/theme';
+  import AccountMenu from './src/lib/components/AccountMenu.svelte';
   import Agenda from './src/features/agenda/Agenda.svelte';
   import LoginForm from './src/features/auth/LoginForm.svelte';
   import ContractForm from './src/features/contracts/ContractForm.svelte';
@@ -21,6 +22,7 @@
   const views = ['contracts', 'agenda', 'statistics'] as const;
   type Failure = {code: string; field: string};
 
+  let account = $state<Account | null>(null);
   let overview = $state<Overview | null>(null);
   let view = $state<typeof views[number]>('contracts');
   let contract = $state<Contract | null>(null);
@@ -48,6 +50,7 @@
   }
 
   async function refresh() { overview = await api<Overview>('contracts'); }
+  async function enter() { account = await api<Account>('account'); await refresh(); }
   async function load(id: string) {
     const loaded = await api<Contract>('contracts/' + id);
     close();
@@ -69,7 +72,7 @@
     });
   }
   function login(credentials: Credentials) {
-    return run(async () => { await api('login', 'POST', credentials); await refresh(); });
+    return run(async () => { await api('login', 'POST', credentials); await enter(); });
   }
   function logout() {
     return run(async () => { await api('logout', 'POST'); overview = null; filters = noFilters(); close(); });
@@ -80,7 +83,7 @@
 
   function newContract() {
     if (!overview) return;
-    close();
+    show('contracts');
     form = emptyContract(overview.today);
   }
   function clone() {
@@ -142,7 +145,7 @@
       await refresh();
     });
   }
-  onMount(() => { void run(refresh, true); });
+  onMount(() => { void run(enter, true); });
 </script>
 
 <header class="container masthead">
@@ -154,8 +157,8 @@
     <select aria-label={$text.theme} value={$theme} onchange={(e) => selectTheme(e.currentTarget.value)}>
       {#each Object.entries($text.themes) as [value, label]}<option {value}>{label}</option>{/each}
     </select>
-    {#if overview}<button class="secondary outline" type="button" disabled={busy} onclick={logout}>{$text.logout}</button>{/if}
   </div>
+  {#if overview && account}<AccountMenu {account} {busy} onLogout={logout} />{/if}
 </header>
 <main class="container">
   {#if overview}
@@ -166,17 +169,16 @@
       <button type="button" disabled={busy} onclick={newContract}>{$text.create}</button>
     </nav>
   {/if}
-  {#if failure}
+  {#snippet alert()}{#if failure}
     <p role="alert">{errorMessage(failure.code, $locale)}
       {#if failure.field}<strong>{$text.fields[failure.field] ?? failure.field}</strong>{/if}
       {#if failure.code === 'contract.stale'}<button class="text" type="button" onclick={reload}>{$text.reload}</button>{/if}</p>
-  {/if}
+  {/if}{/snippet}
+  {#if !form}{@render alert()}{/if}
   {#if !ready}
     <p aria-busy="true">{$text.loading}</p>
   {:else if !overview}
     <LoginForm {busy} onLogin={login} />
-  {:else if form}
-    <ContractForm bind:draft={form} cards={overview.contracts} editing={!!contract} {busy} onSave={saveContract} onCancel={() => { form = null; failure = null; }} />
   {:else if contract}
     <ContractSummary {contract} {busy} onClose={close} onClone={clone} onRemove={remove}
       onEdit={() => { if (contract) form = editDraft($state.snapshot(contract)); }}
@@ -191,6 +193,8 @@
     <Statistics cards={overview.contracts} />
   {:else}
     <ContractList cards={overview.contracts} {busy} bind:filters bind:sorting bind:descending onOpen={open} onPaid={quickPaid} />
-    <p><a href={apiUrl('export')}>{$text.exportDb}</a></p>
+  {/if}
+  {#if overview && form}
+    <ContractForm bind:draft={form} cards={overview.contracts} editing={!!contract} {busy} {alert} onSave={saveContract} onCancel={() => { form = null; failure = null; }} />
   {/if}
 </main>

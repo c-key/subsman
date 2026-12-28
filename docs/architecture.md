@@ -36,7 +36,8 @@ PSR-7-Nachrichten (Nyholm), ein PSR-15-Handler als `Kernel` und league/route fü
 
 | Methode und Pfad | Zweck |
 | --- | --- |
-| `POST login`, `POST logout` | Sitzung, 12 Stunden Leerlauf |
+| `POST login`, `POST logout` | Sitzung, 12 Stunden Leerlauf. `login` ist Benutzername oder E-Mail |
+| `GET account` | Name und E-Mail des angemeldeten Kontos |
 | `GET contracts`, `POST contracts` | Liste mit Agenda, Anlage mit ersten Konditionen |
 | `GET`, `PUT`, `DELETE contracts/{id}` | Details, Stammdaten ändern, löschen |
 | `POST contracts/{id}/suspend`, `…/resume` | pausieren, fortsetzen |
@@ -58,6 +59,6 @@ Der Schlüssel `Vertrag:Art:Datum:Zusatz` wird erst nach erfolgreichem Versand m
 
 ## A5: Oberfläche
 
-Svelte 5 mit TypeScript, Vite und lokalem Pico CSS, kein CDN. `App.svelte` koordiniert Sitzung und Ansicht. Unter `frontend/src/features/` liegen `auth`, `contracts`, `agenda` und `statistics`, unter `frontend/src/lib/` API-Client, Texte, Beträge und gemeinsame Komponenten. Sprache und Thema speichert der Browser.
+Svelte 5 mit TypeScript, Vite und lokalem Pico CSS, kein CDN. `App.svelte` koordiniert Sitzung und Ansicht. Unter `frontend/src/features/` liegen `auth`, `contracts`, `agenda` und `statistics`, unter `frontend/src/lib/` API-Client, Texte, Beträge und gemeinsame Komponenten. Sprache und Thema speichert der Browser. Anlegen, Bearbeiten und Klonen öffnen dasselbe Formular als modalen Dialog. Die Farben stehen als Variablen am Anfang von `styles/app.css`: Orange für Aktionen im dunklen Thema, Blau im hellen, Grün für bezahlte Zahlungen, Rot zum Löschen.
 
 Der Build schreibt eine Content Security Policy ohne Inline-Skripte in die Seite. `frame-ancestors` wirkt nur als Header, deshalb steht es in `public/.htaccess`.

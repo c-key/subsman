@@ -1,13 +1,30 @@
 :root { --pico-font-size: 100%; }
+/* Same specificity as Pico's theme rules. light-dark() follows the color-scheme that Pico sets. */
+:root:root {
+  --pico-primary: light-dark(#0172ad, #ffa352);
+  --pico-primary-hover: light-dark(#015887, #ffbe85);
+  --pico-primary-background: light-dark(#0172ad, #f28c33);
+  --pico-primary-border: var(--pico-primary-background);
+  --pico-primary-hover-background: light-dark(#015887, #ffa352);
+  --pico-primary-hover-border: var(--pico-primary-hover-background);
+  --pico-primary-underline: light-dark(rgb(1 114 173 / .5), rgb(255 163 82 / .5));
+  --pico-primary-hover-underline: var(--pico-primary-hover);
+  --pico-primary-focus: light-dark(rgb(2 154 232 / .5), rgb(255 163 82 / .45));
+  --pico-primary-inverse: light-dark(#fff, #1f1206);
+  --positive: light-dark(#23773a, #5fc27a);
+  --positive-hover: light-dark(#1a5c2c, #82d498);
+  --positive-inverse: light-dark(#fff, #08210f);
+}
 .container { max-width: 64rem; }
 .masthead, .settings, .actions, .tabs, .heading { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem .75rem; }
 .masthead, .heading { justify-content: space-between; }
 .masthead { padding-block: 1rem; }
+.masthead h1 { margin: 0 auto 0 0; }
 main.container { padding-top: 0; }
 h1, h2, h3, h4 { margin-bottom: .5rem; }
-.masthead h1, .settings > *, .actions > *, .tabs > *, .heading > * { margin: 0; width: auto; }
+.settings > *, .actions > *, .tabs > *, .heading > * { margin: 0; width: auto; }
 .tabs { margin-bottom: 1.25rem; }
-.tabs [aria-current] { background: var(--pico-primary-background); color: var(--pico-primary-inverse); }
+.tabs [aria-current] { background: color-mix(in srgb, var(--pico-primary) 18%, transparent); font-weight: 600; }
 .tabs > :last-child { margin-inline-start: auto; }
 .panel { background: var(--pico-card-background-color); box-shadow: var(--pico-card-box-shadow); border-radius: var(--pico-border-radius); padding: clamp(.85rem, 3vw, 1.5rem); margin-bottom: 1rem; min-width: 0; overflow-wrap: anywhere; }
 .panel.login { max-width: 26rem; margin: 2rem auto; }
@@ -53,12 +70,25 @@ td small { display: block; }
 td:has(> .text) { white-space: nowrap; }
 tr.current { font-weight: 600; }
 button.text { background: transparent; padding: 0; margin: 0 .5rem 0 0; border: 0; color: var(--pico-primary); text-decoration: underline; width: auto; text-align: start; }
+button.positive { --pico-background-color: var(--positive); --pico-border-color: var(--positive); --pico-color: var(--positive-inverse); }
+button.positive:is(:hover, :active, :focus) { --pico-background-color: var(--positive-hover); --pico-border-color: var(--positive-hover); }
+.menu { position: relative; }
+.menu > button { display: flex; align-items: center; justify-content: center; gap: .5rem; margin: 0; width: 100%; }
+.account { max-width: 12rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.menu-items { position: absolute; z-index: 10; inset: calc(100% + .35rem) 0 auto auto; min-width: 15rem; max-width: calc(100vw - 2rem); display: grid; gap: .75rem; padding: 1rem; overflow-wrap: anywhere; background: var(--pico-card-background-color); border: 1px solid var(--pico-muted-border-color); border-radius: var(--pico-border-radius); box-shadow: 0 .5rem 1.5rem rgb(0 0 0 / .3); }
+.menu-items[hidden] { display: none; }
+.menu-items p { margin: 0; padding-bottom: .75rem; border-bottom: 1px solid var(--pico-muted-border-color); }
+.menu-items p > * { display: block; }
+html:has(dialog[open]) { overflow: hidden; }
+.sheet { width: min(100%, 52rem); max-height: calc(100dvh - 2rem); overflow-y: auto; margin: 0; padding-bottom: 0; }
+.sheet-actions { position: sticky; bottom: 0; z-index: 1; padding-block: .75rem; background: var(--pico-card-background-color); border-top: 1px solid var(--pico-muted-border-color); }
+.sheet-actions [role=alert] { margin-bottom: .75rem; }
 button.outline.danger { --pico-color: var(--pico-del-color); --pico-border-color: var(--pico-del-color); }
 .heading > span { flex: 1; }
 [role=alert] { border-inline-start: .25rem solid var(--pico-del-color); padding-inline: .75rem; }
 h2:focus { outline: none; }
 @media (max-width: 40rem) {
-  .settings { flex-wrap: nowrap; width: 100%; }
+  .settings { order: 1; flex-wrap: nowrap; width: 100%; }
   .settings > * { flex: 1 1 0; min-width: 0; }
   .tabs > * { flex: 1 1 30%; padding-inline: .5rem; }
   .tabs > :last-child { flex-basis: 100%; }

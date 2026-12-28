@@ -1,1 +1,1 @@
-INSERT INTO accounts (id, email, hash) VALUES (?, ?, ?);
+INSERT INTO accounts (id, email, hash, username) VALUES (?, ?, ?, ?);

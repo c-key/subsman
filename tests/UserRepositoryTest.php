@@ -15,7 +15,28 @@ final class UserRepositoryTest extends TestCase
         self::assertSame('a', $users->findLogin(' ONE@example.org ')?->id);
         self::assertSame('second-hash', $users->findLogin('two@example.org')?->hash);
         self::assertNull($users->findLogin('missing@example.org'));
-        self::assertSame(['id'=>'a','email'=>'one@example.org'], get_object_vars($users->all()[0]));
+        self::assertSame(['id'=>'a','email'=>'one@example.org','username'=>null], get_object_vars($users->all()[0]));
+    }
+
+    public function testLoginByUsername(): void
+    {
+        $users = new SqliteUserRepository(ConnectionFactory::accounts(':memory:'));
+        $users->add(new Account('a', 'one@example.org', 'Anna'), 'first-hash');
+        $users->add(new Account('b', 'two@example.org'), 'second-hash');
+        $users->add(new Account('c', 'three@example.org'), 'third-hash');
+        self::assertSame('a', $users->findLogin(' anna ')?->id);
+        self::assertSame('a', $users->findLogin('one@example.org')?->id);
+        self::assertTrue($users->rename('TWO@example.org', 'Bernd'));
+        self::assertSame('Bernd', $users->get('b')?->username);
+        self::assertFalse($users->rename('missing@example.org', 'Clara'));
+        $this->expectException(PDOException::class);
+        $users->rename('two@example.org', 'ANNA');
+    }
+
+    public function testUsernameCannotLookLikeAnEmailAddress(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        new Account('a', 'one@example.org', 'two@example.org');
     }
 
     public function testAttemptsExpirePerAddress(): void

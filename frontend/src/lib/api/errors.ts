@@ -1,7 +1,7 @@
 import type { Locale } from '../i18n';
 
 const messages: Record<string, Record<Locale, string>> = {
-  'auth.invalid': {de:'E-Mail oder Passwort stimmt nicht.', en:'Incorrect email or password.'},
+  'auth.invalid': {de:'Benutzername, E-Mail oder Passwort stimmt nicht.', en:'Incorrect username, email or password.'},
   'auth.required': {de:'Bitte erneut anmelden.', en:'Please sign in again.'},
   'auth.limit': {de:'Zu viele Anmeldeversuche. Bitte später erneut versuchen.', en:'Too many sign-in attempts. Try again later.'},
   'contract.not_found': {de:'Vertrag nicht gefunden.', en:'Contract not found.'},

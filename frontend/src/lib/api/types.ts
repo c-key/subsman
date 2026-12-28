@@ -1,4 +1,5 @@
-export type Credentials = {email: string; password: string};
+export type Credentials = {login: string; password: string};
+export type Account = {name: string; email: string};
 export type Unit = 'day' | 'week' | 'month' | 'year';
 export type Cycle = {count: number; unit: Unit};
 export type State = 'active' | 'upcoming' | 'suspended' | 'ended';

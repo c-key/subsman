@@ -3,12 +3,12 @@ import type {Cycle, Unit} from './api/types';
 
 export type Locale = 'de' | 'en';
 const de = {
-  language: 'Sprache', theme: 'Darstellung', loading: 'Lädt …', login: 'Anmelden', email: 'E-Mail', password: 'Passwort', logout: 'Abmelden',
+  language: 'Sprache', theme: 'Darstellung', loading: 'Lädt …', login: 'Anmelden', loginName: 'Benutzername oder E-Mail', menu: 'Menü', signedInAs: 'Angemeldet als', password: 'Passwort', logout: 'Abmelden',
   views: 'Ansichten', contracts: 'Verträge', agenda: 'Termine', statistics: 'Auswertung', create: 'Neuer Vertrag', edit: 'Bearbeiten',
   editTitle: 'Vertrag bearbeiten', exportDb: 'SQLite exportieren', save: 'Speichern', cancel: 'Abbrechen', back: 'Zurück zur Übersicht', reload: 'Neu laden',
   clone: 'Klonen', copySuffix: '(Kopie)', suspend: 'Pausieren', resume: 'Fortsetzen', remove: 'Löschen',
   confirmRemove: '„{name}“ mit allen Konditionen und Zahlungen endgültig löschen?', confirmWithdraw: 'Geplante Änderung ab {date} zurückziehen?',
-  confirmReopen: 'Zahlung vom {date} wieder als offen führen?',
+  confirmDiscard: 'Eingaben verwerfen?', confirmReopen: 'Zahlung vom {date} wieder als offen führen?',
   basics: 'Vertrag', terms: 'Konditionen', billing: 'Zahlung', renewalAndNotice: 'Verlängerung und Kündigung', reminder: 'Erinnerung', assignment: 'Einordnung',
   fields: {
     name: 'Name', start: 'Beginn', ends: 'Vertragsende', provider: 'Anbieter', tier: 'Tarif', description: 'Leistung', minor: 'Betrag', currency: 'Währung',
@@ -39,12 +39,12 @@ const de = {
   events: {Zahlung: 'Zahlung', Kündigungsfrist: 'Kündigen bis', Verlängerung: 'Verlängerung', Tarifänderung: 'Neue Konditionen', Entscheidungsfrist: 'Entscheidung bis'} as Record<string, string>,
 };
 const en: typeof de = {
-  language: 'Language', theme: 'Appearance', loading: 'Loading …', login: 'Sign in', email: 'Email', password: 'Password', logout: 'Sign out',
+  language: 'Language', theme: 'Appearance', loading: 'Loading …', login: 'Sign in', loginName: 'Username or email', menu: 'Menu', signedInAs: 'Signed in as', password: 'Password', logout: 'Sign out',
   views: 'Views', contracts: 'Contracts', agenda: 'Schedule', statistics: 'Statistics', create: 'New contract', edit: 'Edit',
   editTitle: 'Edit contract', exportDb: 'Export SQLite', save: 'Save', cancel: 'Cancel', back: 'Back to overview', reload: 'Reload',
   clone: 'Clone', copySuffix: '(copy)', suspend: 'Pause', resume: 'Resume', remove: 'Delete',
   confirmRemove: 'Permanently delete “{name}” with all terms and payments?', confirmWithdraw: 'Withdraw the change scheduled for {date}?',
-  confirmReopen: 'Mark the payment of {date} as open again?',
+  confirmDiscard: 'Discard your input?', confirmReopen: 'Mark the payment of {date} as open again?',
   basics: 'Contract', terms: 'Terms', billing: 'Payment', renewalAndNotice: 'Renewal and cancellation', reminder: 'Reminder', assignment: 'Organisation',
   fields: {
     name: 'Name', start: 'Start date', ends: 'End date', provider: 'Provider', tier: 'Plan', description: 'Benefits', minor: 'Amount', currency: 'Currency',

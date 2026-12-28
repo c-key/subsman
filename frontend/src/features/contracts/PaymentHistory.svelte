@@ -26,7 +26,7 @@
       </div>
       <label>{$text.fields.note} <input maxlength="500" bind:value={draft.note}></label>
       <div class="actions">
-        <button disabled={busy}>{$text.markPaid}</button>
+        <button class="positive" disabled={busy}>{$text.markPaid}</button>
         <button class="outline" type="button" disabled={busy} onclick={() => onSave('skipped')}>{$text.markSkipped}</button>
         <button class="secondary outline" type="button" disabled={busy} onclick={onCancel}>{$text.cancel}</button>
       </div>

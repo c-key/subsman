@@ -1,7 +1,7 @@
 import {execFileSync} from 'node:child_process';
 import {readdirSync, readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
-import {expect, test as base, type Page} from '@playwright/test';
+import {expect, test as base, type Locator, type Page} from '@playwright/test';
 import {accounts, data, env, php, root} from './setup.js';
 
 /** Fails on script errors and on anything the Content Security Policy blocks. */
@@ -20,27 +20,28 @@ const shift = (days: number) => new Date(Date.parse(today) + days * 86_400_000).
 
 async function login(page: Page, account = accounts.first) {
   await page.goto('/');
-  await page.getByLabel('E-Mail').fill(account.email);
+  await page.getByLabel('Benutzername oder E-Mail').fill(account.username || account.email);
   await page.getByLabel('Passwort').fill(account.password);
   await page.getByRole('button', {name: 'Anmelden'}).click();
   await expect(page.getByRole('button', {name: 'Neuer Vertrag'})).toBeVisible();
 }
-async function create(page: Page, name: string, fill?: () => Promise<void>) {
+async function create(page: Page, name: string, fill?: (dialog: Locator) => Promise<void>) {
   await page.getByRole('button', {name: 'Neuer Vertrag'}).click();
-  await page.getByLabel('Name', {exact: true}).fill(name);
-  await page.getByLabel('Betrag').fill('9,99');
-  await fill?.();
-  await page.getByRole('button', {name: 'Speichern'}).click();
+  const dialog = page.getByRole('dialog', {name: 'Neuer Vertrag'});
+  await dialog.getByLabel('Name', {exact: true}).fill(name);
+  await dialog.getByLabel('Betrag').fill('9,99');
+  await fill?.(dialog);
+  await dialog.getByRole('button', {name: 'Speichern'}).click();
   await expect(page.getByRole('heading', {name})).toBeVisible();
 }
 
 test('contract from creation to deletion', async ({page}) => {
   await login(page);
-  await create(page, 'Strom', async () => {
-    await page.getByLabel('Beginn').fill('2025-01-01');
-    await page.getByLabel('Anbieter').fill('Stadtwerke');
-    await page.getByLabel('Tarif').fill('Basis');
-    await page.getByLabel('Kategorie').fill('Wohnen');
+  await create(page, 'Strom', async dialog => {
+    await dialog.getByLabel('Beginn').fill('2025-01-01');
+    await dialog.getByLabel('Anbieter').fill('Stadtwerke');
+    await dialog.getByLabel('Tarif').fill('Basis');
+    await dialog.getByLabel('Kategorie').fill('Wohnen');
   });
   const terms = page.getByRole('region', {name: 'Konditionen'});
 
@@ -78,13 +79,56 @@ test('contract from creation to deletion', async ({page}) => {
   await expect(page.getByRole('button', {name: 'Strom (Kopie)'})).toHaveCount(0);
 });
 
+test('the dialog keeps input until it is discarded', async ({page}) => {
+  await login(page);
+  await page.getByRole('button', {name: 'Auswertung'}).click();
+  const trigger = page.getByRole('button', {name: 'Neuer Vertrag'});
+  const dialog = page.getByRole('dialog', {name: 'Neuer Vertrag'});
+  await trigger.click();
+  await expect(page.getByLabel('Suchen')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+
+  await trigger.click();
+  await dialog.getByLabel('Name', {exact: true}).fill('Halbfertig');
+  await dialog.getByLabel('Betrag').fill('keine Zahl');
+  await dialog.getByRole('button', {name: 'Speichern'}).click();
+  await expect(dialog.getByRole('alert')).toContainText('Betrag');
+  page.once('dialog', question => question.dismiss());
+  await page.keyboard.press('Escape');
+  await expect(dialog.getByLabel('Name', {exact: true})).toHaveValue('Halbfertig');
+  page.once('dialog', question => question.accept());
+  await dialog.getByRole('button', {name: 'Abbrechen'}).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByRole('alert')).toHaveCount(0);
+});
+
+test('the menu shows the account and offers export and sign-out', async ({page}) => {
+  await login(page);
+  const toggle = page.getByRole('button', {name: 'Menü: Erika'});
+  await expect(toggle).toContainText('Erika');
+  await toggle.click();
+  await expect(page.getByText(accounts.first.email)).toBeVisible();
+  const download = page.waitForEvent('download');
+  await page.getByRole('link', {name: 'SQLite exportieren'}).click();
+  expect((await download).suggestedFilename()).toBe('vertraege.sqlite');
+  await toggle.click();
+  await page.keyboard.press('Escape');
+  await expect(toggle).toBeFocused();
+  await expect(page.getByRole('button', {name: 'Abmelden'})).toBeHidden();
+  await toggle.click();
+  await page.getByRole('button', {name: 'Abmelden'}).click();
+  await expect(page.getByLabel('Passwort')).toBeVisible();
+  await login(page, {...accounts.first, username: ''});
+});
+
 test('payments are confirmed, adjusted and reopened', async ({page}) => {
   await login(page);
-  await create(page, 'Zeitung', async () => {
-    await page.getByLabel('Beginn').fill(shift(-20));
-    await page.getByLabel('Zahlungen erfassen ab').fill(shift(-20));
-    await page.getByLabel('Zahlungsturnus: Einheit').selectOption('week');
-    await page.getByLabel('Zahlungsturnus: Anzahl').fill('2');
+  await create(page, 'Zeitung', async dialog => {
+    await dialog.getByLabel('Beginn').fill(shift(-20));
+    await dialog.getByLabel('Zahlungen erfassen ab').fill(shift(-20));
+    await dialog.getByLabel('Zahlungsturnus: Einheit').selectOption('week');
+    await dialog.getByLabel('Zahlungsturnus: Anzahl').fill('2');
   });
   const history = page.getByRole('region', {name: 'Zahlungshistorie'});
   await expect(history.getByRole('row')).toHaveCount(3);
@@ -160,16 +204,18 @@ test('language, dark theme and narrow screens', async ({page}) => {
   await page.reload();
   await expect(page.getByRole('button', {name: 'New contract'})).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await page.getByRole('button', {name: 'Menu: Erika'}).click();
+  expect(await fits()).toBe(true);
   await page.getByRole('button', {name: 'Sign out'}).click();
   await expect(page.getByRole('heading', {name: 'Sign in'})).toBeVisible();
 });
 
 test('a reminder is written once', async ({page}) => {
   await login(page);
-  await create(page, 'Erinnerung', async () => {
-    await page.getByLabel('Nächste Verlängerung am').fill(shift(40));
-    await page.getByLabel('Kündigungsfrist: Einheit').selectOption('month');
-    await page.getByLabel('Tage vorher').fill('30');
+  await create(page, 'Erinnerung', async dialog => {
+    await dialog.getByLabel('Nächste Verlängerung am').fill(shift(40));
+    await dialog.getByLabel('Kündigungsfrist: Einheit').selectOption('month');
+    await dialog.getByLabel('Tage vorher').fill('30');
   });
   const outbox = resolve(data, 'mail-outbox');
   const notify = () => {

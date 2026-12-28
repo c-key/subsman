@@ -13,23 +13,35 @@ final readonly class SqliteUserRepository implements UserRepository
     #[\Override]
     public function add(Account $account, string $hash): void
     {
-        $this->execute('insert', [$account->id, strtolower(trim($account->email)), $hash]);
+        $this->execute('insert', [$account->id, strtolower(trim($account->email)), $hash, $account->username]);
     }
 
     #[\Override]
     public function all(): array
     {
         $accounts = [];
-        foreach ($this->execute('list') as $row) {
-            $accounts[] = new Account($row['id'], $row['email']);
-        }
+        foreach ($this->execute('list') as $row) { $accounts[] = self::account($row); }
         return $accounts;
     }
 
     #[\Override]
-    public function findLogin(string $email): ?LoginRecord
+    public function get(string $id): ?Account
     {
-        $row = $this->execute('login', [strtolower(trim($email))])->fetch();
+        $row = $this->execute('get', [$id])->fetch();
+        return $row ? self::account($row) : null;
+    }
+
+    #[\Override]
+    public function rename(string $email, string $username): bool
+    {
+        Account::assertUsername($username);
+        return $this->execute('rename', [$username, strtolower(trim($email))])->rowCount() === 1;
+    }
+
+    #[\Override]
+    public function findLogin(string $login): ?LoginRecord
+    {
+        $row = $this->execute('login', [strtolower(trim($login)), trim($login)])->fetch();
         return $row ? new LoginRecord($row['id'], $row['hash']) : null;
     }
 
@@ -48,7 +60,10 @@ final readonly class SqliteUserRepository implements UserRepository
         finally { $query->closeCursor(); }
     }
 
-    /** @param list<int|string> $params */
+    /** @param array<string, mixed> $row */
+    private static function account(array $row): Account { return new Account($row['id'], $row['email'], $row['username']); }
+
+    /** @param list<int|string|null> $params */
     private function execute(string $name, array $params = []): \PDOStatement
     {
         $sql = file_get_contents(dirname(__DIR__, 3) . '/sql/accounts/' . $name . '.sql');

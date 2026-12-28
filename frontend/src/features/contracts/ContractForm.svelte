@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type {Snippet} from 'svelte';
   import type {Card} from '../../lib/api/types';
   import {text} from '../../lib/i18n';
   import {focusHeading} from '../../lib/focus';
@@ -9,18 +10,28 @@
   import {labelsOf} from './list';
 
   interface Props {
-    draft: ContractDraft; cards: Card[]; editing: boolean; busy: boolean;
+    draft: ContractDraft; cards: Card[]; editing: boolean; busy: boolean; alert: Snippet;
     onSave: () => void; onCancel: () => void;
   }
-  let {draft = $bindable(), cards, editing, busy, onSave, onCancel}: Props = $props();
+  let {draft = $bindable(), cards, editing, busy, alert, onSave, onCancel}: Props = $props();
 
+  const untouched = JSON.stringify($state.snapshot(draft));
+
+  function modal(node: HTMLDialogElement) {
+    node.showModal();
+    return () => node.close();
+  }
+  function cancel() {
+    if (JSON.stringify($state.snapshot(draft)) === untouched || window.confirm($text.confirmDiscard)) onCancel();
+  }
   function changeStart(value: string) {
     if (draft.payment === draft.start) draft.payment = value;
     draft.start = value;
   }
 </script>
-<form class="panel" onsubmit={(event) => { event.preventDefault(); onSave(); }}>
-  <h2 {@attach focusHeading}>{editing ? $text.editTitle : $text.create}</h2>
+<dialog aria-labelledby="contract-form-title" {@attach modal} oncancel={(event) => { event.preventDefault(); if (!busy) cancel(); }}>
+<form class="panel sheet" onsubmit={(event) => { event.preventDefault(); onSave(); }}>
+  <h2 id="contract-form-title" {@attach focusHeading}>{editing ? $text.editTitle : $text.create}</h2>
   <fieldset>
     <legend>{$text.basics}</legend>
     <div class="name-row">
@@ -81,8 +92,12 @@
     <label>{$text.fields.link} <input type="url" maxlength="2000" placeholder="https://" pattern="https?://.+" bind:value={draft.link}></label>
     <label>{$text.fields.notes} <textarea rows="3" maxlength="4000" bind:value={draft.notes}></textarea></label>
   </fieldset>
-  <div class="actions">
+  <div class="sheet-actions">
+    {@render alert()}
+    <div class="actions">
     <button disabled={busy}>{$text.save}</button>
-    <button class="secondary outline" type="button" disabled={busy} onclick={onCancel}>{$text.cancel}</button>
+    <button class="secondary outline" type="button" disabled={busy} onclick={cancel}>{$text.cancel}</button>
+    </div>
   </div>
 </form>
+</dialog>

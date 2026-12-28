@@ -1,1 +1,1 @@
-SELECT id, hash FROM accounts WHERE email = ?;
+SELECT id, hash FROM accounts WHERE email = ? OR username = ? COLLATE NOCASE;

@@ -21,7 +21,7 @@
 <section class="panel" aria-labelledby="terms-title">
   <div class="heading">
     <h3 id="terms-title">{$text.terms}</h3>
-    <button type="button" class="outline" disabled={busy} onclick={() => onEdit(null)}>{$text.change}</button>
+    <button type="button" disabled={busy} onclick={() => onEdit(null)}>{$text.change}</button>
   </div>
   {#if draft}
     <form class="inset" onsubmit={(event) => { event.preventDefault(); onSave(); }}>

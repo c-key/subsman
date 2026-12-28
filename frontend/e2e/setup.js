@@ -6,6 +6,6 @@ export const php = process.env.PHP_BINARY ?? 'php';
 export const env = {...process.env, SUBSMAN_CONFIG: resolve(root, 'build/e2e/config.php')};
 /** Accounts of the throwaway installation, created anew for every run. */
 export const accounts = {
-  first: {email: 'first@example.org', password: 'only-for-e2e-tests-1'},
-  second: {email: 'second@example.org', password: 'only-for-e2e-tests-2'},
+  first: {email: 'first@example.org', username: 'Erika', password: 'only-for-e2e-tests-1'},
+  second: {email: 'second@example.org', username: '', password: 'only-for-e2e-tests-2'},
 };

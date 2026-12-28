@@ -58,7 +58,7 @@
           {#if card.open.length}
             <div class="heading open">
               <mark>{fill($text.openCount, {count: card.open.length})}: {dateLabel(card.open[0].due, $locale)}</mark>
-              <button class="outline" type="button" disabled={busy} aria-label="{$text.markPaid}: {card.name}, {dateLabel(card.open[0].due, $locale)}"
+              <button class="positive" type="button" disabled={busy} aria-label="{$text.markPaid}: {card.name}, {dateLabel(card.open[0].due, $locale)}"
                 onclick={() => onPaid(card, card.open[0].due)}>{$text.paid}</button>
             </div>
           {/if}
