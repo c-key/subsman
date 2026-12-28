@@ -24,6 +24,15 @@ it('hides ended contracts by default and filters by words and labels', () => {
   expect(names(filterCards(cards, {...noFilters(), state: 'all', category: unassigned}))).toEqual(['Alt', 'Zeitung']);
 });
 
+it('searches labels and the displayed texts together', () => {
+  const displayed = (c: Card) => c.name === 'Musik' ? ['1.234,50 €', '1234,50', '01.02.2026'] : [];
+  const found = (search: string) => names(filterCards(cards, {...noFilters(), search}, displayed));
+  expect(found('1.234,50 €')).toEqual(['Musik']);
+  expect(found('1234,5')).toEqual(['Musik']);
+  expect(found('medien 02.2026')).toEqual(['Musik']);
+  expect(found('technik 02.2026')).toEqual([]);
+});
+
 it('keeps missing values last in both directions', () => {
   expect(names(sortCards(cards, 'nextPayment', false))).toEqual(['Hosting', 'Musik', 'Alt', 'Video', 'Zeitung']);
   expect(names(sortCards(cards, 'nextPayment', true))).toEqual(['Musik', 'Hosting', 'Alt', 'Video', 'Zeitung']);

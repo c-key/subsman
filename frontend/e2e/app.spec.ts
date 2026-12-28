@@ -86,6 +86,26 @@ test('contract from creation to deletion', async ({page}) => {
   await expect(page.getByRole('button', {name: 'Strom (Kopie)'})).toHaveCount(0);
 });
 
+test('the search finds what cards and table show', async ({page}) => {
+  await login(page);
+  await create(page, 'Suchstrom', async dialog => {
+    await dialog.getByLabel('Betrag').fill('1234,56');
+    await dialog.getByLabel('Anbieter').fill('Suchwerke');
+    await dialog.getByLabel('Kategorie').fill('Suchkategorie');
+  });
+  await page.getByRole('button', {name: 'Zurück zur Übersicht'}).click();
+  await create(page, 'Suchmusik');
+  await page.getByRole('button', {name: 'Zurück zur Übersicht'}).click();
+  const search = page.getByLabel('Suchen');
+  for (const words of ['1.234,56 €', '1234,56', 'suchwerke', 'suchkategorie', 'monatlich 1234']) {
+    await search.fill(words);
+    await expect(page.getByRole('button', {name: 'Suchstrom', exact: true})).toBeVisible();
+    await expect(page.getByRole('button', {name: 'Suchmusik', exact: true})).toHaveCount(0);
+  }
+  await search.fill('monatlich such');
+  await expect(page.getByRole('button', {name: 'Suchmusik', exact: true})).toBeVisible();
+});
+
 test('the dialog keeps input until it is discarded', async ({page}) => {
   await login(page);
   await page.getByRole('button', {name: 'Auswertung'}).click();

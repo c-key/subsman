@@ -1,6 +1,7 @@
 <script lang="ts">
   import type {Card, EntryIcon as Icon, Layout, Profile} from '../../lib/api/types';
-  import {fill, text} from '../../lib/i18n';
+  import {cycleLabel, dateLabel, fill, locale, text} from '../../lib/i18n';
+  import {amountText, formatPrice} from '../../lib/money';
   import Totals from '../../lib/components/Totals.svelte';
   import ContractCards from './ContractCards.svelte';
   import ContractTable from './ContractTable.svelte';
@@ -12,7 +13,16 @@
   }
   let {cards, profiles, icons, busy, layout, filters = $bindable(), sorting = $bindable(), descending = $bindable(), onOpen, onPaid, onLayout}: Props = $props();
   const states = ['current', 'open', 'suspended', 'upcoming', 'ended', 'all'] as const;
-  const visible = $derived(sortCards(filterCards(cards, filters), sorting, descending));
+  /** Everything cards and table show besides the labels, so the search finds it. Amounts also without grouping. */
+  function displayed({minor, currency, paymentEvery, state, nextPayment, nextDeadline, open}: Card): string[] {
+    return [
+      ...(minor !== null && currency ? [formatPrice(minor, currency, $locale), amountText(minor, currency, $locale), currency, cycleLabel(paymentEvery, $locale)] : []),
+      ...(state === 'active' ? [] : [$text.states[state]]),
+      ...[nextPayment, nextDeadline].filter(date => date !== null).map(date => dateLabel(date, $locale)),
+      ...(open.length ? [fill($text.openCount, {count: open.length}), dateLabel(open[0].due, $locale)] : []),
+    ];
+  }
+  const visible = $derived(sortCards(filterCards(cards, filters, displayed), sorting, descending));
   // Paused contracts stand below all others.
   const groups = $derived([
     {label: $text.contracts, heading: false, cards: visible.filter(c => c.state !== 'suspended')},

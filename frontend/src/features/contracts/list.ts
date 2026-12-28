@@ -30,10 +30,11 @@ function matchesState(card: Card, state: string): boolean {
   return state === 'current' ? card.state !== 'ended' : card.state === state;
 }
 
-export function filterCards(cards: Card[], filters: Filters): Card[] {
+/** `displayed` adds texts that depend on the language, such as prices and dates. */
+export function filterCards(cards: Card[], filters: Filters, displayed: (card: Card) => string[] = () => []): Card[] {
   const words = filters.search.toLocaleLowerCase().split(/\s+/).filter(Boolean);
   return cards.filter(card => {
-    const haystack = [card.name, card.provider, card.category, card.profile, card.paymentMethod, card.tier ?? ''].join(' ').toLocaleLowerCase();
+    const haystack = [card.name, card.provider, card.category, card.profile, card.paymentMethod, card.tier ?? '', ...displayed(card)].join(' ').toLocaleLowerCase();
     return matchesState(card, filters.state)
       && words.every(word => haystack.includes(word))
       && groupings.every(key => !filters[key] || card[key] === (filters[key] === unassigned ? '' : filters[key]));
