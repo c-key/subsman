@@ -219,7 +219,11 @@ test('entries can be renamed and merged and get icons, profiles get a colour and
 
   await group('Kategorien').getByRole('button', {name: 'Bearbeiten: Medein'}).click();
   await group('Kategorien').getByLabel('Name').fill('Medien');
-  await group('Kategorien').getByRole('radio', {name: 'Zeitung'}).check();
+  await group('Kategorien').getByLabel('Icon suchen').fill('zeit');
+  await expect(group('Kategorien').getByRole('radio', {name: 'Katze'})).toHaveCount(0);
+  await group('Kategorien').getByRole('radio', {name: 'Zeitung', exact: true}).check();
+  await group('Kategorien').getByLabel('Icon suchen').fill('gibt es nicht');
+  await expect(group('Kategorien').getByText('Kein Icon passt zur Suche.')).toBeVisible();
   await group('Kategorien').getByRole('button', {name: 'Speichern'}).click();
   await expect(group('Kategorien').getByText('Medien', {exact: true})).toBeVisible();
   await expect(group('Kategorien').getByText('Medein')).toHaveCount(0);
@@ -262,7 +266,7 @@ test('entries can be added and deleted after showing where they are used', async
   const add = async () => {
     await categories.getByRole('button', {name: 'Hinzufügen: Kategorien'}).click();
     await categories.getByLabel('Name').fill('Verein');
-    await categories.getByRole('radio', {name: 'Sport'}).check();
+    await categories.getByRole('radio', {name: 'Sport', exact: true}).check();
     await categories.getByRole('button', {name: 'Speichern'}).click();
   };
   await add();

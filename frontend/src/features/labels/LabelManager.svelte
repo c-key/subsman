@@ -3,10 +3,10 @@
   import {focusHeading} from '../../lib/focus';
   import {fill, locale, text, usesLabel} from '../../lib/i18n';
   import {compareNames} from '../../lib/sort';
-  import {icons, iconUrl} from '../../lib/icons';
   import EntryIcon from '../../lib/components/EntryIcon.svelte';
   import ProfileBadge from '../../lib/components/ProfileBadge.svelte';
   import {groupings, type Grouping} from '../contracts/list';
+  import IconPicker from './IconPicker.svelte';
   import {profileImage} from './image';
 
   /** `from` is empty for a new entry. */
@@ -67,13 +67,7 @@
       {/if}
     {/if}
     {#if hasIcon(kind)}
-      <fieldset class="icons">
-        <legend>{$text.icon}</legend>
-        <label title={$text.noIcon}><input type="radio" name="icon" value="" aria-label={$text.noIcon} bind:group={draft.icon}><span aria-hidden="true">–</span></label>
-        {#each Object.entries(icons) as [icon, label] (icon)}
-          <label title={label[$locale]}><input type="radio" name="icon" value={icon} aria-label={label[$locale]} bind:group={draft.icon}><img src={iconUrl(icon)} alt=""></label>
-        {/each}
-      </fieldset>
+      <IconPicker bind:icon={draft.icon} />
     {/if}
     <div class="actions">
       <button disabled={busy}>{$text.save}</button>

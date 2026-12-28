@@ -1,7 +1,20 @@
 import {expect, test} from 'vitest';
-import {iconFiles, icons, iconUrl} from './icons';
+import {findIcons, iconFiles, iconGroups, iconUrl} from './icons';
+
+const all = iconGroups.flatMap(group => Object.entries(group.icons));
 
 test('every icon has a file and every file a label', () => {
-  expect(iconFiles().toSorted()).toEqual(Object.keys(icons).toSorted());
+  expect(iconFiles().toSorted()).toEqual(all.map(([name]) => name).toSorted());
   expect(iconUrl('unknown')).toBeUndefined();
+});
+
+test.each(['de', 'en'] as const)('labels are unique (%s)', locale => {
+  expect(new Set(all.map(([, label]) => label[locale])).size).toBe(all.length);
+});
+
+test('search looks at labels and groups in the chosen language', () => {
+  expect(findIcons('', 'de').size).toBe(all.length);
+  expect([...findIcons(' KATZE ', 'de')]).toEqual(['cat-face']);
+  expect(findIcons('Katze', 'en').size).toBe(0);
+  expect([...findIcons('trinken', 'de')]).toContain('pizza');
 });
