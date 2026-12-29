@@ -9,5 +9,6 @@ export const accounts = {
   first: {email: 'first@example.org', username: 'Erika', password: 'only-for-e2e-tests-1'},
   second: {email: 'second@example.org', username: '', password: 'only-for-e2e-tests-2'},
   third: {email: 'third@example.org', username: '', password: 'only-for-e2e-tests-3'},
+  fifth: {email: 'fifth@example.org', username: 'Frida', password: 'only-for-e2e-tests-6'},
   fourth: {email: 'fourth@example.org', username: '', password: 'only-for-e2e-tests-5'},
 };

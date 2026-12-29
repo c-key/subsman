@@ -19,6 +19,8 @@ interface UserRepository
     public function update(Account $account, ?string $hash = null): void;
     /** Returns false instead of taking away the last active admin. */
     public function setAccess(string $id, Role $role, bool $blocked): bool;
+    /** Ends shares and links of the account too. Returns false instead of removing the last active admin. */
+    public function remove(string $id): bool;
     /** Null for blocked accounts, which ends their sessions. */
     public function credentials(string $id): ?LoginRecord;
     /** @param string $login email address or username */

@@ -52,6 +52,14 @@ if ($command === 'set-role') {
     echo "Rolle gespeichert.\n";
     exit;
 }
+if ($command === 'remove-user') {
+    $account = $find($argv[2] ?? '');
+    fwrite(STDERR, "Löscht das Konto und alle seine Verträge endgültig. Zur Bestätigung die E-Mail wiederholen: ");
+    if (strtolower(trim((string) fgets(STDIN))) !== $account->email) { fwrite(STDERR, "Abgebrochen, nichts gelöscht.\n"); exit(1); }
+    if (!$app->removeAccount($account->id)) { fwrite(STDERR, "Das ist der letzte Admin. Ernenne zuerst einen anderen.\n"); exit(1); }
+    echo "Konto gelöscht.\n";
+    exit;
+}
 if ($command === 'reset-link') {
     $key = $app->linkService->reset($find($argv[2] ?? ''), time());
     echo rtrim((string)($app->config['url'] ?? ''), '/') . "/#reset=$key\nDer Link gilt einen Tag und nur einmal. Gib ihn nur dem Inhaber des Kontos.\n";
@@ -63,7 +71,7 @@ if ($command === 'migrate') {
     echo "Kontendatenbank und " . count($accounts) . " Nutzer-Datenbanken auf aktuellem Stand.\n";
     exit;
 }
-if ($command !== 'notify') { fwrite(STDERR, "Befehle: add-user EMAIL [BENUTZERNAME] | set-username EMAIL BENUTZERNAME | set-role EMAIL ROLLE | reset-link EMAIL | migrate | notify\n"); exit(1); }
+if ($command !== 'notify') { fwrite(STDERR, "Befehle: add-user EMAIL [BENUTZERNAME] | set-username EMAIL BENUTZERNAME | set-role EMAIL ROLLE | remove-user EMAIL | reset-link EMAIL | migrate | notify\n"); exit(1); }
 $lock = fopen($app->data . '/notify.lock', 'c');
 if (!$lock) { throw new RuntimeException('Cron-Sperre kann nicht geöffnet werden.'); }
 if (!flock($lock, LOCK_EX | LOCK_NB)) { exit; }
@@ -71,7 +79,8 @@ $today = $app->today();
 $sender = MailSenderFactory::create($app->config, $app->data);
 $failed = false;
 foreach ($app->accounts->all() as $user) {
-    if (!$user->isActiveEditor()) { continue; }
+    // Read again, because opening the file of an account removed meanwhile would create it anew.
+    if (!$app->accounts->get($user->id)?->isActiveEditor()) { continue; }
     try {
         (new SendReminders($app->store($user->id)->reminders, $sender))->run($user->email, $today);
     } catch (Throwable $e) { $failed = true; fwrite(STDERR, 'Erinnerungsfehler für Konto ' . $user->id . ' (' . $e::class . ").\n"); }

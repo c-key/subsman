@@ -177,3 +177,31 @@ test('roles change after a question and invitations can be withdrawn', async ({p
   await page.goto(address);
   await expect(page.getByRole('alert')).toContainText('abgelaufen, zurückgezogen');
 });
+
+test('an admin deletes an account only after typing its name', async ({page, browser}) => {
+  await page.setViewportSize({width: 360, height: 740});
+  await login(page);
+  await menu(page, 'Konten');
+  const {email, username} = accounts.fifth;
+  const row = page.getByRole('listitem').filter({hasText: email});
+  const remove = row.getByRole('button', {name: `Löschen: ${username}`});
+  expect(await fits(page)).toBe(true);
+
+  await visitor(browser, async guest => {
+    await login(guest, accounts.fifth);
+    page.once('dialog', question => question.dismiss());
+    await remove.click();
+    await expect(page.getByRole('alert')).toHaveCount(0);
+    page.once('dialog', question => question.accept('Erika'));
+    await remove.click();
+    await expect(page.getByRole('alert')).toContainText('nicht gelöscht');
+    await expect(row).toBeVisible();
+    page.once('dialog', question => question.accept(username));
+    await remove.click();
+    await expect(row).toHaveCount(0);
+    await expect(page.getByRole('alert')).toHaveCount(0);
+
+    await guest.getByRole('button', {name: 'Auswertung'}).click();
+    await expect(guest.getByRole('heading', {name: 'Anmelden'})).toBeVisible();
+  });
+});

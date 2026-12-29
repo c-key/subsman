@@ -25,13 +25,12 @@ In der Vorlage `config.example.php` steht `mail_transport` auf `file`, damit nie
 | `php bin/console.php add-user <E-Mail> [Benutzername]` | Konto anlegen, das Passwort kommt über die Eingabe. Das erste Konto wird Admin, jedes weitere Editor |
 | `php bin/console.php set-username <E-Mail> <Benutzername>` | Benutzername setzen oder ändern |
 | `php bin/console.php set-role <E-Mail> <viewer\|editor\|admin>` | Rolle setzen, hebt auch eine Sperre auf |
+| `php bin/console.php remove-user <E-Mail>` | Konto mit allen Verträgen löschen, fragt die E-Mail zur Bestätigung noch einmal ab |
 | `php bin/console.php reset-link <E-Mail>` | Link für ein neues Passwort ausgeben, gilt einen Tag |
 | `php bin/console.php migrate` | alle Datenbanken auf den aktuellen Stand bringen |
 | `php bin/console.php notify` | fällige Erinnerungen verschicken |
 
 Bei Fehlern enden die Befehle mit Code 1. Läuft `notify` schon, endet der zweite Aufruf ohne Fehler.
-
-Einen Befehl zum Löschen von Konten gibt es nicht. Sperren und beendete Freigaben nehmen einem Konto jeden Zugang.
 
 ## Konten verwalten
 
@@ -41,6 +40,7 @@ Admins finden im Menü „Konten“ alle Konten und offenen Einladungen. Was die
 - **Passwort vergessen:** „Passwort zurücksetzen“ schickt der Person einen Link. Dafür müssen `url` und der Mailversand eingerichtet sein. Hat der einzige Admin sein Passwort vergessen, hilft `reset-link`.
 - **Zum Viewer machen:** Eigene Verträge bleiben gespeichert, sind aber nicht erreichbar. Erinnerungen, Kalenderabo und eigene Freigaben ruhen. Als Editor hat das Konto alles wieder.
 - **Sperren:** Das Konto wird abgemeldet und alles ruht, bis es entsperrt wird.
+- **Löschen:** Alle Verträge des Kontos gehen verloren, zurück geht es nur über eine [Sicherung](#sichern-und-wiederherstellen). Will die Person ihre Daten behalten, muss sie vorher selbst exportieren. Zur Bestätigung ist der Name des Kontos einzugeben.
 
 Beim Update einer Installation von vor den Rollen wird ein einziges vorhandenes Konto Admin. Bei mehreren Konten bleiben alle Editor, bis `set-role` einen Admin bestimmt.
 

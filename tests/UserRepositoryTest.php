@@ -30,6 +30,21 @@ final class UserRepositoryTest extends TestCase
         self::assertNull($users->findLogin('two'));
     }
 
+    public function testRemovesAccountsButNeverTheLastActiveAdmin(): void
+    {
+        $users = new SqliteUserRepository(ConnectionFactory::accounts(':memory:'));
+        foreach (['a' => 'one', 'b' => 'two', 'c' => 'three'] as $id => $name) { $users->add(new Account($id, "$name@example.org"), 'hash'); }
+        self::assertFalse($users->remove('a'));
+        self::assertFalse($users->remove('missing'));
+        $users->setAccess('b', Role::Admin, true);
+        self::assertFalse($users->remove('a'));
+        self::assertTrue($users->remove('b'));
+        $users->setAccess('c', Role::Admin, false);
+        self::assertTrue($users->remove('a'));
+        self::assertFalse($users->remove('c'));
+        self::assertSame(['c'], array_column($users->all(), 'id'));
+    }
+
     public function testAttemptsExpirePerAddress(): void
     {
         $users = new SqliteUserRepository(ConnectionFactory::accounts(':memory:'));

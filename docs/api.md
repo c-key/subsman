@@ -56,6 +56,7 @@ Die Antwort ist `201` mit `{"id": "…"}`. Andere Schreibzugriffe antworten mit 
 | `DELETE shares/{id}` | Freigabe für dieses Konto beenden |
 | `GET users` | nur Admin: `users` mit `role` und `blocked`, dazu offene `invitations` |
 | `PUT users/{id}` | nur Admin: `role`, wahlweise `blocked` |
+| `DELETE users/{id}` | nur Admin: Konto mit allen Verträgen löschen. Das eigene Konto ergibt `403` |
 | `POST users/{id}/reset` | nur Admin: Link für ein neues Passwort an die Adresse des Kontos schicken |
 | `POST invitations` | nur Admin: `name`, `role`, `days` (1, 7, 30), `share`. Antwort `201` mit `key` |
 | `DELETE invitations/{id}` | nur Admin: Einladung zurückziehen |

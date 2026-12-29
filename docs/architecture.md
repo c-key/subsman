@@ -146,7 +146,7 @@ Erwartete Fachfehler sind Exceptions. `HttpError::fromException` ordnet ihnen ei
 | Pfad | Inhalt |
 | --- | --- |
 | `public/` | einziger öffentlicher Ordner: `api.php`, `.htaccess` und der Build der Oberfläche |
-| `bin/console.php` | `add-user`, `set-username`, `set-role`, `reset-link`, `migrate`, `notify` |
+| `bin/console.php` | `add-user`, `set-username`, `set-role`, `remove-user`, `reset-link`, `migrate`, `notify` |
 | `src/` | PHP nach den Schichten oben |
 | `sql/` | Abfragen und nummerierte Migrationen |
 | `frontend/` | Oberfläche, Design-Editor, Vitest und Browsertests |

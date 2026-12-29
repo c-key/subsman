@@ -11,13 +11,17 @@ use SubsMan\Domain\Exception\InvalidValue;
 /** Accounts and invitations, for admins only. */
 final readonly class UserController
 {
-    /** @param \Closure(): PasswordReset $reset built on use, so accounts can be managed without mail settings */
+    /**
+     * @param \Closure(): PasswordReset $reset built on use, so accounts can be managed without mail settings
+     * @param \Closure(string): bool $remove returns false for the last active admin
+     */
     public function __construct(
         private Account $admin,
         private UserRepository $users,
         private LinkRepository $links,
         private LinkService $service,
         private \Closure $reset,
+        private \Closure $remove,
         private int $now,
     ) {}
 
@@ -41,6 +45,18 @@ final readonly class UserController
         $account = $this->account($args);
         $in = Input::from($request);
         if (!$this->users->setAccess($account->id, self::role($in), $in->flag('blocked', $account->blocked))) { throw new AccessRejected('user.last_admin'); }
+        return JsonResponse::ok();
+    }
+
+    /**
+     * Admins cannot remove their own account, only another admin can.
+     * @param array<string, string> $args
+     */
+    public function remove(ServerRequestInterface $_, array $args): ResponseInterface
+    {
+        $id = $this->account($args)->id;
+        if ($id === $this->admin->id) { throw new HttpError(403, 'access.denied'); }
+        if (!($this->remove)($id)) { throw new AccessRejected('user.last_admin'); }
         return JsonResponse::ok();
     }
 

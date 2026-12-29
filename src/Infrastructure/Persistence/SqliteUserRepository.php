@@ -47,6 +47,12 @@ final readonly class SqliteUserRepository implements UserRepository
     }
 
     #[\Override]
+    public function remove(string $id): bool
+    {
+        return $this->sql->execute('accounts/remove', ['id' => $id])->rowCount() > 0;
+    }
+
+    #[\Override]
     public function credentials(string $id): ?LoginRecord
     {
         $row = $this->execute('credentials', [$id])->fetch();

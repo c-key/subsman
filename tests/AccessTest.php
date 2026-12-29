@@ -47,7 +47,7 @@ final class AccessTest extends KernelCase
             ['POST', 'labels', $own], ['PUT', 'labels', $own], ['DELETE', 'labels', $own], ['PUT', 'icons', $own], ['PUT', 'profiles', $own], ['PUT', 'budgets', $own], ['DELETE', 'budgets', $own],
             ['GET', 'export', $own], ['POST', 'calendar', $own], ['DELETE', 'calendar', $own],
             ['GET', 'shares', $own], ['POST', 'shares', $own], ['DELETE', 'shares/' . self::NONE, $own],
-            ['GET', 'users', ['admin']], ['PUT', 'users/' . self::NONE, ['admin']], ['POST', 'users/' . self::NONE . '/reset', ['admin']],
+            ['GET', 'users', ['admin']], ['PUT', 'users/' . self::NONE, ['admin']], ['DELETE', 'users/' . self::NONE, ['admin']], ['POST', 'users/' . self::NONE . '/reset', ['admin']],
             ['POST', 'invitations', ['admin']], ['DELETE', 'invitations/' . str_repeat('0', 64), ['admin']],
             ['GET', 'unknown', $own],
         ];
@@ -144,6 +144,52 @@ final class AccessTest extends KernelCase
         $this->send('PUT', "users/$this->bernd", ['role' => 'admin', 'blocked' => false]);
         $this->send('PUT', "users/$this->anna", ['role' => 'editor']);
         $this->rejected(403, 'access.denied', 'GET', 'users');
+    }
+
+    public function testAdminRemovesAnAccountWithAllItsData(): void
+    {
+        $this->app->shares->add($this->bernd, $this->vera);
+        $this->app->shares->add($this->anna, $this->bernd);
+        $this->signIn('Bernd');
+        $calendar = json_decode((string)$this->send('POST', 'calendar')->getBody(), true)['key'];
+        $link = $this->app->linkService->reset($this->app->accounts->get($this->bernd) ?? self::fail(), time());
+        $file = "$this->folder/data/user-$this->bernd.sqlite";
+        self::assertFileExists($file);
+        $session = $_SESSION;
+        gc_collect_cycles();
+
+        $this->signIn();
+        $this->rejected(404, 'user.missing', 'DELETE', 'users/' . self::NONE);
+        $this->rejected(403, 'access.denied', 'DELETE', "users/$this->anna");
+        $this->send('DELETE', "users/$this->bernd");
+        self::assertFileDoesNotExist($file);
+        self::assertSame(['Anna', 'Vera'], array_column($this->read('users')['users'], 'username'));
+        self::assertSame([], $this->read('shares')['viewers']);
+        $this->rejected(404, 'user.missing', 'DELETE', "users/$this->bernd");
+        $this->rejected(404, 'calendar.missing', 'GET', 'calendar/' . $calendar);
+        $this->rejected(410, 'link.invalid', 'POST', 'link', ['key' => $link]);
+        $this->rejected(401, 'auth.invalid', 'POST', 'login', ['login' => 'Bernd', 'password' => self::PASSWORD]);
+        // Without a file, because the account never opened the application.
+        $this->send('DELETE', "users/$this->vera");
+
+        session_start();
+        $_SESSION = $session;
+        $this->rejected(401, 'auth.required', 'GET', 'contracts');
+        self::assertFileDoesNotExist($file);
+    }
+
+    public function testAccountStaysWhenItsFileCannotBeDeleted(): void
+    {
+        // A folder cannot be removed like a file, on any system.
+        $file = "$this->folder/data/user-$this->bernd.sqlite";
+        mkdir($file);
+        try {
+            $this->app->removeAccount($this->bernd);
+            self::fail('Löschen wurde gemeldet.');
+        } catch (RuntimeException $cause) { self::assertSame('Nutzer-Datenbank nicht gelöscht.', $cause->getMessage()); }
+        finally { rmdir($file); }
+        self::assertNotNull($this->app->accounts->get($this->bernd));
+        self::assertTrue($this->app->removeAccount($this->bernd));
     }
 
     public function testInvitationCreatesASignedInAccountOnce(): void

@@ -36,6 +36,16 @@
     if (!user.blocked && !window.confirm(fill($text.confirmBlock, {name: nameOf(user)}))) return;
     return change(user, user.role, !user.blocked);
   }
+  function remove(user: User) {
+    const name = nameOf(user);
+    const typed = window.prompt(fill($text.confirmRemoveUser, {name}));
+    if (typed === null) return;
+    sentTo = '';
+    return run(async () => {
+      if (typed.trim() !== name) throw {code: 'user.mismatch'};
+      try { await api('users/' + user.id, 'DELETE'); } finally { await load(); }
+    });
+  }
   function resetPassword({id, email}: User) {
     if (!window.confirm(fill($text.confirmReset, {email}))) return;
     sentTo = '';
@@ -71,6 +81,7 @@
           </select>
           <button class="text" type="button" disabled={busy || user.blocked} aria-label="{$text.sendReset}: {nameOf(user)}" onclick={() => resetPassword(user)}>{$text.sendReset}</button>
           <button class={['text', {danger: !user.blocked}]} type="button" disabled={busy} aria-label="{user.blocked ? $text.unblock : $text.block}: {nameOf(user)}" onclick={() => toggleBlock(user)}>{user.blocked ? $text.unblock : $text.block}</button>
+          <button class="text danger" type="button" disabled={busy} aria-label="{$text.remove}: {nameOf(user)}" onclick={() => remove(user)}>{$text.remove}</button>
         {/if}
       </li>
     {/each}

@@ -7,6 +7,7 @@ const messages: Record<string, Record<Locale, string>> = {
   'share.unknown': {de:'Kein anderes Konto hat diesen Benutzernamen oder diese E-Mail.', en:'No other account has this username or email address.'},
   'user.missing': {de:'Dieses Konto gibt es nicht mehr.', en:'This account no longer exists.'},
   'user.last_admin': {de:'Das ist der letzte aktive Admin. Ernenne zuerst einen anderen.', en:'This is the last active admin. Appoint another one first.'},
+  'user.mismatch': {de:'Der eingegebene Name stimmt nicht. Das Konto wurde nicht gelöscht.', en:'The name you typed does not match. The account was not deleted.'},
   'link.invalid': {de:'Dieser Link ist abgelaufen, zurückgezogen oder schon benutzt.', en:'This link has expired, was withdrawn or has already been used.'},
   'reset.unavailable': {de:'Der Mailversand ist dafür nicht eingerichtet. In der Konfiguration fehlt die Adresse der Anwendung (url).', en:'Email is not set up for this. The configuration lacks the address of the application (url).'},
   'reset.failed': {de:'Die E-Mail konnte nicht verschickt werden.', en:'The email could not be sent.'},

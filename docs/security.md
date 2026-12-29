@@ -43,7 +43,7 @@ Mit einer Freigabe darf ein Konto die Datei des Eigentümers lesen. Der Server p
 | eigene Kontodaten und Ansicht ändern | ja | ja | ja |
 | eigene Verträge verwalten, exportieren, abonnieren | nein | ja | ja |
 | eigene Verträge freigeben | nein | ja | ja |
-| Konten einladen, sperren, Rolle ändern | nein | nein | ja |
+| Konten einladen, sperren, löschen, Rolle ändern | nein | nein | ja |
 | Mail zum Zurücksetzen des Passworts auslösen | nein | nein | ja |
 
 `RouteAccess` führt auf, was erlaubt ist. Eine neue Route ist deshalb für Viewer und in fremden Verträgen gesperrt, bis sie dort steht. Die Oberfläche blendet nur aus, was der Server ohnehin ablehnt.
@@ -51,7 +51,9 @@ Mit einer Freigabe darf ein Konto die Datei des Eigentümers lesen. Der Server p
 - Admins sehen weder Verträge noch Freigaben anderer Konten. Eine Freigabe erteilt nur das Konto, dem die Verträge gehören.
 - Eine Freigabe zeigt alles: Beträge, Notizen, Zahlungen und Budgets.
 - Sperren wirkt beim nächsten Aufruf. Kalenderabo, Erinnerungen, Freigaben und Links zum Zurücksetzen gelten dann nicht mehr.
-- Den letzten aktiven Admin kann niemand sperren oder herabstufen.
+- Löschen entfernt das Konto, seine Datenbankdatei, Freigaben in beide Richtungen, offene Links und das Kalenderabo. Lässt sich die Datei nicht löschen, bleibt auch das Konto. In älteren Sicherungen sind die Daten weiter enthalten.
+- Das eigene Konto kann ein Admin im Browser nicht löschen, das muss ein anderer Admin tun.
+- Den letzten aktiven Admin kann niemand sperren, löschen oder herabstufen.
 - Wer Verträge freigeben darf, kann über das Eingabefeld herausfinden, ob es ein Konto mit einem bestimmten Benutzernamen oder einer E-Mail gibt.
 
 ## Einladungen
