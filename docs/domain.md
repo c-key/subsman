@@ -15,6 +15,7 @@ Die Regeln stehen im Code unter `src/Domain`. Dort sind sie maßgeblich, `tests/
 | Zahlung | `Payment` | was an einer Fälligkeit geschah: bezahlt oder ausgefallen |
 | Verlängerung | `Renewal` | erster Tag der neuen Laufzeit, Dauer, Kündigungsfrist |
 | Eintrag | `Label` | Anbieter, Kategorie, Zahlungsart oder Profil |
+| Bestand | | alle Verträge eines Kontos, wird als Ganzes freigegeben |
 | Revision | `revision` | Zähler gegen gleichzeitige Änderungen |
 
 ```mermaid

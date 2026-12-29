@@ -1,24 +1,29 @@
 <?php
 declare(strict_types=1);
+use SubsMan\Application\Access\Role;
 use SubsMan\Application\Account\AccountRules;
 use SubsMan\Application\Dto\Account;
 use SubsMan\Application\Exception\AccountRejected;
 use SubsMan\Application\UseCase\SendReminders;
 use SubsMan\Infrastructure\Installation;
-use SubsMan\Infrastructure\Mail\ReminderSenderFactory;
+use SubsMan\Infrastructure\Mail\MailSenderFactory;
 
 if (PHP_SAPI !== 'cli') { exit(1); }
 require dirname(__DIR__) . '/vendor/autoload.php';
 $app = new Installation();
+$find = static function (string $email) use ($app): Account {
+    $address = strtolower(trim($email));
+    $known = array_find($app->accounts->all(), static fn(Account $a): bool => $a->email === $address);
+    if (!$known) { fwrite(STDERR, "Kein Konto mit dieser E-Mail.\n"); exit(1); }
+    return $known;
+};
 $command = $argv[1] ?? '';
 if ($command === 'add-user' || $command === 'set-username') {
     try {
         $email = AccountRules::email($argv[2] ?? '');
         $username = AccountRules::username($argv[3] ?? '');
         if ($command === 'set-username') {
-            $known = array_find($app->accounts->all(), static fn(Account $a): bool => $a->email === $email);
-            if (!$known) { fwrite(STDERR, "Kein Konto mit dieser E-Mail.\n"); exit(1); }
-            $app->accounts->update(new Account($known->id, $email, $username));
+            $app->accounts->update(new Account($find($email)->id, $email, $username));
             echo "Benutzername gespeichert.\n";
             exit;
         }
@@ -38,20 +43,35 @@ if ($command === 'add-user' || $command === 'set-username') {
     echo "Konto angelegt.\n";
     exit;
 }
+if ($command === 'set-role') {
+    $account = $find($argv[2] ?? '');
+    $role = Role::tryFrom($argv[3] ?? '');
+    if (!$role) { fwrite(STDERR, "Rollen: viewer, editor, admin.\n"); exit(1); }
+    // Also lifts a block: the operator uses this command when no admin can sign in.
+    if (!$app->accounts->setAccess($account->id, $role, false)) { fwrite(STDERR, "Das ist der letzte Admin. Ernenne zuerst einen anderen.\n"); exit(1); }
+    echo "Rolle gespeichert.\n";
+    exit;
+}
+if ($command === 'reset-link') {
+    $key = $app->linkService->reset($find($argv[2] ?? ''), time());
+    echo rtrim((string)($app->config['url'] ?? ''), '/') . "/#reset=$key\nDer Link gilt einen Tag und nur einmal. Gib ihn nur dem Inhaber des Kontos.\n";
+    exit;
+}
 if ($command === 'migrate') {
     $accounts = $app->accounts->all();
     foreach ($accounts as $account) { $app->store($account->id); }
     echo "Kontendatenbank und " . count($accounts) . " Nutzer-Datenbanken auf aktuellem Stand.\n";
     exit;
 }
-if ($command !== 'notify') { fwrite(STDERR, "Befehle: add-user EMAIL [BENUTZERNAME] | set-username EMAIL BENUTZERNAME | migrate | notify\n"); exit(1); }
+if ($command !== 'notify') { fwrite(STDERR, "Befehle: add-user EMAIL [BENUTZERNAME] | set-username EMAIL BENUTZERNAME | set-role EMAIL ROLLE | reset-link EMAIL | migrate | notify\n"); exit(1); }
 $lock = fopen($app->data . '/notify.lock', 'c');
 if (!$lock) { throw new RuntimeException('Cron-Sperre kann nicht geöffnet werden.'); }
 if (!flock($lock, LOCK_EX | LOCK_NB)) { exit; }
 $today = $app->today();
-$sender = ReminderSenderFactory::create($app->config, $app->data);
+$sender = MailSenderFactory::create($app->config, $app->data);
 $failed = false;
 foreach ($app->accounts->all() as $user) {
+    if (!$user->isActiveEditor()) { continue; }
     try {
         (new SendReminders($app->store($user->id)->reminders, $sender))->run($user->email, $today);
     } catch (Throwable $e) { $failed = true; fwrite(STDERR, 'Erinnerungsfehler für Konto ' . $user->id . ' (' . $e::class . ").\n"); }

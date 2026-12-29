@@ -1,1 +1,1 @@
-SELECT id, email, username FROM accounts ORDER BY id;
+SELECT id, email, username, role, blocked FROM accounts ORDER BY id;

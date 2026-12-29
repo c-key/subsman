@@ -4,6 +4,7 @@ namespace SubsMan\Presentation\Http;
 
 use League\Route\Http\Exception\{MethodNotAllowedException, NotFoundException};
 use Psr\Http\Message\ResponseInterface;
+use SubsMan\Application\Access\AccessRejected;
 use SubsMan\Application\Exception\{AccountRejected, Conflict, LabelMissing, LabelTaken, NotFound};
 use SubsMan\Domain\Exception\InvalidValue;
 
@@ -34,9 +35,21 @@ final class HttpError extends \RuntimeException
         return match (true) {
             $cause instanceof AccountRejected => new self($cause->reason === 'taken' ? 409 : 422, 'account.' . $cause->reason, $cause->field),
             $cause instanceof InvalidValue => new self(422, 'contract.invalid', $cause->field),
+            $cause instanceof AccessRejected => new self(self::accessStatus($cause), $cause->reason),
             $cause instanceof LabelMissing => new self(409, 'label.missing'),
             $cause instanceof LabelTaken => new self(409, 'label.taken'),
             default => null,
+        };
+    }
+
+    private static function accessStatus(AccessRejected $cause): int
+    {
+        return match ($cause->reason) {
+            'link.invalid' => 410,
+            'user.missing' => 404,
+            'share.unknown' => 422,
+            'user.last_admin', 'reset.unavailable' => 409,
+            'reset.failed' => 502,
         };
     }
 

@@ -1,0 +1,210 @@
+<?php
+declare(strict_types=1);
+
+use PHPUnit\Framework\Attributes\{DataProvider, Group, PreserveGlobalState, RunTestsInSeparateProcesses};
+use SubsMan\Application\Access\Role;
+use SubsMan\Application\Dto\Account;
+use SubsMan\Presentation\Http\HttpError;
+use SubsMan\Tests\KernelCase;
+
+/** Roles, shared contracts and account management as seen by a client. */
+#[Group('classic'), Group('process')]
+#[RunTestsInSeparateProcesses]
+#[PreserveGlobalState(false)]
+final class AccessTest extends KernelCase
+{
+    private const string NONE = '00000000000000000000000000000000';
+    private string $anna;
+    private string $bernd;
+    private string $vera;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        [$this->anna, $this->bernd, $this->vera] = array_map(static fn(string $c): string => str_repeat($c, 32), ['a', 'b', 'c']);
+        $this->app->accounts->add(new Account($this->vera, 'vera@example.org', 'Vera', Role::Viewer), password_hash(self::PASSWORD, PASSWORD_BCRYPT, ['cost' => 4]));
+    }
+
+    protected function tearDown(): void
+    {
+        foreach (glob($this->folder . '/data/mail-outbox/*') ?: [] as $file) { unlink($file); }
+        if (is_dir($this->folder . '/data/mail-outbox')) { rmdir($this->folder . '/data/mail-outbox'); }
+        parent::tearDown();
+    }
+
+    /** @return list<array{string, string, list<string>}> method, route and who may use it */
+    private static function routes(): array
+    {
+        $all = ['viewer', 'editor', 'admin', 'shared'];
+        $read = ['editor', 'admin', 'shared'];
+        $own = ['editor', 'admin'];
+        $contract = 'contracts/' . self::NONE;
+        return [
+            ['GET', 'account', $all], ['PUT', 'preferences', $all],
+            ['GET', 'contracts', $read], ['GET', $contract, $read], ['GET', 'statistics/2026-01/2026-02', $read], ['GET', 'agenda/2026-01', $read], ['GET', 'calendar', $read],
+            ['POST', 'contracts', $own], ['PUT', $contract, $own], ['DELETE', $contract, $own], ['POST', "$contract/suspend", $own], ['POST', "$contract/resume", $own],
+            ['POST', "$contract/terms", $own], ['PUT', "$contract/terms", $own], ['DELETE', "$contract/terms", $own], ['PUT', "$contract/payments", $own], ['DELETE', "$contract/payments", $own],
+            ['POST', 'labels', $own], ['PUT', 'labels', $own], ['DELETE', 'labels', $own], ['PUT', 'icons', $own], ['PUT', 'profiles', $own], ['PUT', 'budgets', $own], ['DELETE', 'budgets', $own],
+            ['GET', 'export', $own], ['POST', 'calendar', $own], ['DELETE', 'calendar', $own],
+            ['GET', 'shares', $own], ['POST', 'shares', $own], ['DELETE', 'shares/' . self::NONE, $own],
+            ['GET', 'users', ['admin']], ['PUT', 'users/' . self::NONE, ['admin']], ['POST', 'users/' . self::NONE . '/reset', ['admin']],
+            ['POST', 'invitations', ['admin']], ['DELETE', 'invitations/' . str_repeat('0', 64), ['admin']],
+            ['GET', 'unknown', $own],
+        ];
+    }
+
+    /** @return iterable<string, array{string, string}> */
+    public static function visitors(): iterable
+    {
+        yield 'viewer' => ['viewer', 'Vera'];
+        yield 'editor' => ['editor', 'Bernd'];
+        yield 'admin' => ['admin', 'Anna'];
+        yield 'shared contracts' => ['shared', 'Vera'];
+    }
+
+    #[DataProvider('visitors')]
+    public function testRoutesAreOpenOnlyToTheirRoles(string $visitor, string $login): void
+    {
+        $this->app->shares->add($this->bernd, $this->vera);
+        $this->signIn($login);
+        foreach (self::routes() as [$method, $route, $allowed]) {
+            $error = null;
+            try { $this->send($method, $route, query: $visitor === 'shared' ? ['owner' => $this->bernd] : []); }
+            catch (Throwable $cause) { $error = HttpError::fromException($cause); }
+            // Any other error means that the request got past the check and names nothing real.
+            self::assertSame(!in_array($visitor, $allowed, true), $error?->key === 'access.denied', "$method $route");
+            self::assertLessThan(500, $error->status ?? 200, "$method $route");
+        }
+    }
+
+    public function testViewerSeesSharedContractsUntilTheOwnerEndsIt(): void
+    {
+        $this->signIn('Bernd');
+        $id = json_decode((string)$this->send('POST', 'contracts', ['name' => 'Strom', 'start' => '2026-01-01', 'minor' => 999, 'notes' => 'Zähler im Keller'])->getBody(), true)['id'];
+        $this->rejected(422, 'share.unknown', 'POST', 'shares', ['login' => 'niemand']);
+        $this->rejected(422, 'share.unknown', 'POST', 'shares', ['login' => 'Bernd']);
+        $this->send('POST', 'shares', ['login' => 'vera@example.org']);
+        $this->send('POST', 'shares', ['login' => 'Vera']);
+        self::assertSame(['viewers' => [['id' => $this->vera, 'name' => 'Vera']]], $this->read('shares'));
+
+        $this->signIn('Vera');
+        self::assertSame(['viewer', [['id' => $this->bernd, 'name' => 'Bernd']]], array_values(array_intersect_key($this->read('account'), ['role' => 0, 'shared' => 0])));
+        self::assertSame('Zähler im Keller', $this->read("contracts/$id", ['owner' => $this->bernd])['notes']);
+        $this->rejected(403, 'access.denied', 'DELETE', "contracts/$id", ['revision' => 1], query: ['owner' => $this->bernd]);
+        foreach ([$this->anna, self::NONE, '', '../accounts', [$this->bernd]] as $owner) { $this->rejected(403, 'access.denied', 'GET', 'contracts', query: ['owner' => $owner]); }
+
+        $this->signIn('Bernd');
+        $this->send('DELETE', 'shares/' . $this->vera);
+        $this->signIn('Vera');
+        $this->rejected(403, 'access.denied', 'GET', 'contracts', query: ['owner' => $this->bernd]);
+        self::assertSame([], $this->read('account')['shared']);
+    }
+
+    public function testViewerKeepsPreferencesOfItsOwn(): void
+    {
+        $this->app->shares->add($this->bernd, $this->vera);
+        $this->signIn('Vera');
+        $this->send('PUT', 'preferences', ['layout' => 'table'], query: ['owner' => $this->bernd]);
+        self::assertSame('table', $this->read('contracts', ['owner' => $this->bernd])['layout']);
+        $this->signIn('Bernd');
+        self::assertSame('cards', $this->read('contracts')['layout']);
+    }
+
+    public function testBlockTakesEffectOnTheNextRequest(): void
+    {
+        $this->app->shares->add($this->bernd, $this->vera);
+        $this->signIn('Bernd');
+        $key = json_decode((string)$this->send('POST', 'calendar')->getBody(), true)['key'];
+        $this->app->accounts->setAccess($this->bernd, Role::Editor, true);
+        $this->rejected(401, 'auth.required', 'GET', 'contracts');
+        $this->rejected(404, 'calendar.missing', 'GET', 'calendar/' . $key);
+        $this->rejected(401, 'auth.invalid', 'POST', 'login', ['login' => 'Bernd', 'password' => 'wrong']);
+        $this->rejected(403, 'auth.blocked', 'POST', 'login', ['login' => 'Bernd', 'password' => self::PASSWORD]);
+        $this->signIn('Vera');
+        $this->rejected(403, 'access.denied', 'GET', 'contracts', query: ['owner' => $this->bernd]);
+        $this->app->accounts->setAccess($this->bernd, Role::Editor, false);
+        self::assertSame(200, $this->send('GET', 'calendar/' . $key)->getStatusCode());
+        // As a viewer Bernd has no contracts of his own any more, so nobody else sees them either.
+        $this->app->accounts->setAccess($this->bernd, Role::Viewer, false);
+        $this->rejected(404, 'calendar.missing', 'GET', 'calendar/' . $key);
+        $this->rejected(403, 'access.denied', 'GET', 'contracts', query: ['owner' => $this->bernd]);
+    }
+
+    public function testAdminChangesAccountsButNeverTheLastAdmin(): void
+    {
+        $this->signIn();
+        $this->rejected(409, 'user.last_admin', 'PUT', "users/$this->anna", ['role' => 'editor']);
+        $this->rejected(409, 'user.last_admin', 'PUT', "users/$this->anna", ['role' => 'admin', 'blocked' => true]);
+        $this->rejected(404, 'user.missing', 'PUT', 'users/' . self::NONE, ['role' => 'editor']);
+        $this->rejected(422, 'contract.invalid', 'PUT', "users/$this->bernd", ['role' => 'owner']);
+        $this->send('PUT', "users/$this->bernd", ['role' => 'editor', 'blocked' => true]);
+        $this->send('PUT', "users/$this->bernd", ['role' => 'admin']);
+        self::assertSame([['Anna', 'admin', false], ['Bernd', 'admin', true], ['Vera', 'viewer', false]], array_map(static fn(array $u): array => [$u['username'], $u['role'], $u['blocked']], $this->read('users')['users']));
+        $this->rejected(409, 'user.last_admin', 'PUT', "users/$this->anna", ['role' => 'editor']);
+        $this->send('PUT', "users/$this->bernd", ['role' => 'admin', 'blocked' => false]);
+        $this->send('PUT', "users/$this->anna", ['role' => 'editor']);
+        $this->rejected(403, 'access.denied', 'GET', 'users');
+    }
+
+    public function testInvitationCreatesASignedInAccountOnce(): void
+    {
+        $this->signIn();
+        $key = json_decode((string)$this->send('POST', 'invitations', ['name' => 'Oma', 'role' => 'viewer', 'days' => 7, 'share' => true])->getBody(), true)['key'];
+        $open = $this->read('users')['invitations'];
+        self::assertSame([['Oma', 'viewer', true]], array_map(static fn(array $i): array => [$i['name'], $i['role'], $i['share']], $open));
+        self::assertStringNotContainsString($key, json_encode($open, JSON_THROW_ON_ERROR));
+        $this->send('POST', 'logout');
+
+        self::assertSame('{"purpose":"invite","name":"Oma","role":"viewer"}', (string)$this->send('POST', 'link', ['key' => $key])->getBody());
+        $data = ['key' => $key, 'email' => 'oma@example.org', 'username' => 'Oma', 'password' => 'a-long-password'];
+        $this->rejected(409, 'account.taken', 'POST', 'redeem', ['email' => 'ANNA@example.org'] + $data);
+        $this->rejected(422, 'account.invalid', 'POST', 'redeem', ['password' => 'short'] + $data);
+        $this->rejected(422, 'account.invalid', 'POST', 'redeem', ['password' => null] + $data);
+        $this->send('POST', 'redeem', $data);
+        $account = $this->read('account');
+        self::assertSame(['Oma', 'viewer', [['id' => $this->anna, 'name' => 'Anna']]], [$account['username'], $account['role'], $account['shared']]);
+        $this->rejected(410, 'link.invalid', 'POST', 'redeem', ['email' => 'two@example.org', 'username' => ''] + $data);
+        $this->rejected(410, 'link.invalid', 'POST', 'link', ['key' => $key]);
+        $this->rejected(410, 'link.invalid', 'POST', 'link', ['key' => [$key]]);
+    }
+
+    public function testWithdrawnInvitationIsInvalid(): void
+    {
+        $this->signIn();
+        $key = json_decode((string)$this->send('POST', 'invitations', ['name' => 'Oma', 'role' => 'editor', 'days' => 1])->getBody(), true)['key'];
+        $this->send('DELETE', 'invitations/' . $this->read('users')['invitations'][0]['id']);
+        self::assertSame([], $this->read('users')['invitations']);
+        $this->rejected(410, 'link.invalid', 'POST', 'link', ['key' => $key]);
+    }
+
+    public function testPasswordLinkGoesOnlyToTheOwner(): void
+    {
+        $this->app = $this->install(['mail_transport' => 'file', 'url' => 'https://example.org/subsman/']);
+        $this->signIn();
+        self::assertSame('{"ok":true}', (string)$this->send('POST', "users/$this->bernd/reset")->getBody());
+        $mail = (string)file_get_contents((glob($this->folder . '/data/mail-outbox/*') ?: [''])[0]);
+        self::assertStringStartsWith('An: bernd@example.org', $mail);
+        self::assertSame(1, preg_match('~https://example\.org/subsman/#reset=([a-f0-9]{64})\s~', $mail, $match));
+        self::assertSame('{"purpose":"reset","name":"Bernd","role":"editor"}', (string)$this->send('POST', 'link', ['key' => $match[1]])->getBody());
+        $this->send('POST', 'redeem', ['key' => $match[1], 'password' => 'a-new-long-password']);
+        self::assertSame('Bernd', $this->read('account')['username']);
+        $this->rejected(401, 'auth.invalid', 'POST', 'login', ['login' => 'Bernd', 'password' => self::PASSWORD]);
+        $this->signIn('Bernd', 'a-new-long-password');
+    }
+
+    public function testPasswordLinkNeedsAnAddressAndWorkingMail(): void
+    {
+        $this->signIn();
+        $this->rejected(409, 'reset.unavailable', 'POST', "users/$this->bernd/reset");
+        $this->app = $this->install(['url' => 'https://example.org', 'smtp' => ['host' => '127.0.0.1', 'port' => 1, 'username' => '', 'password' => '', 'from' => 'test@example.org', 'security' => '']]);
+        $this->rejected(502, 'reset.failed', 'POST', "users/$this->bernd/reset");
+    }
+
+    public function testLinksShareTheAttemptLimitOfTheSignIn(): void
+    {
+        for ($attempt = 1; $attempt <= 12; ++$attempt) { $this->rejected(410, 'link.invalid', 'POST', $attempt % 2 ? 'link' : 'redeem', ['key' => 'x', 'password' => 'a-long-password']); }
+        $this->rejected(429, 'auth.limit', 'POST', 'link', ['key' => 'x']);
+        $this->rejected(429, 'auth.limit', 'POST', 'redeem', ['key' => 'x', 'password' => 'a-long-password']);
+        $this->rejected(400, 'request.https', 'POST', 'link', ['key' => 'x'], 'off');
+    }
+}

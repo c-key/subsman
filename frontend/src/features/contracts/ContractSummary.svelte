@@ -1,5 +1,6 @@
 <script lang="ts">
   import type {Contract, EntryIcon as Icon, Profile} from '../../lib/api/types';
+  import {editable} from '../../lib/access';
   import {cycleLabel, dateLabel, locale, spanLabel, text} from '../../lib/i18n';
   import {focusHeading} from '../../lib/focus';
 
@@ -37,12 +38,12 @@
   </dl>
   {#if contract.link}<p><a href={contract.link} target="_blank" rel="noopener noreferrer">{contract.link}</a></p>{/if}
   {#if contract.notes}<p class="prose">{contract.notes}</p>{/if}
-  <div class="actions">
+  {#if $editable}<div class="actions">
     <button type="button" disabled={busy} onclick={onEdit}>{$text.edit}</button>
     <button class="outline" type="button" disabled={busy} onclick={onClone}>{$text.clone}</button>
     {#if contract.state !== 'ended' || contract.suspendedOn}
       <button class="outline" type="button" disabled={busy} onclick={onSuspend}>{contract.suspendedOn ? $text.resume : $text.suspend}</button>
     {/if}
     <button class="outline danger" type="button" disabled={busy} onclick={onRemove}>{$text.remove}</button>
-  </div>
+  </div>{/if}
 </section>

@@ -1,1 +1,1 @@
-SELECT id, hash FROM accounts WHERE id = ?;
+SELECT id, hash, blocked FROM accounts WHERE id = ? AND blocked = 0;

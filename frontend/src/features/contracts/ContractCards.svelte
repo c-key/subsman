@@ -1,5 +1,6 @@
 <script lang="ts">
   import type {Card, EntryIcon as Icon, Profile} from '../../lib/api/types';
+  import {editable} from '../../lib/access';
   import {cycleLabel, dateLabel, fill, locale, text} from '../../lib/i18n';
   import {formatPrice} from '../../lib/money';
   import EntryIcon from '../../lib/components/EntryIcon.svelte';
@@ -31,8 +32,8 @@
       {#if card.open.length}
         <div class="heading open">
           <mark>{fill($text.openCount, {count: card.open.length})}: {dateLabel(card.open[0].due, $locale)}</mark>
-          <button class="positive" type="button" disabled={busy} aria-label="{$text.markPaid}: {card.name}, {dateLabel(card.open[0].due, $locale)}"
-            onclick={() => onPaid(card, card.open[0].due)}>{$text.paid}</button>
+          {#if $editable}<button class="positive" type="button" disabled={busy} aria-label="{$text.markPaid}: {card.name}, {dateLabel(card.open[0].due, $locale)}"
+            onclick={() => onPaid(card, card.open[0].due)}>{$text.paid}</button>{/if}
         </div>
       {/if}
     </li>

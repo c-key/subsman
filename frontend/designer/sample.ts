@@ -115,7 +115,7 @@ const overview: Overview = {
   labels: (Object.keys(kinds) as (keyof typeof kinds)[]).flatMap(kind => [...new Set(seeds.map(s => s[kinds[kind]]))]
     .map(name => ({kind, name, contracts: seeds.filter(s => s[kinds[kind]] === name).length}))),
 };
-const account: SignedIn = {username: 'Anna', email: 'anna@example.org', calendar: true, design: 'standard'};
+const account: SignedIn = {username: 'Anna', email: 'anna@example.org', role: 'admin', calendar: true, design: 'standard', shared: []};
 
 /** Answers like api.php. Only the layouts and the sign-in change something, the data stays as it is. */
 export function sampleApi(signedIn = true) {
@@ -129,6 +129,11 @@ export function sampleApi(signedIn = true) {
     if (method === 'POST' && route === 'contracts') return {status: 200, data: {id: contracts[0].id}};
     if (method === 'POST' && area === 'calendar') return {status: 200, data: {key: 'beispiel'}};
     if (method !== 'GET') return {status: 200, data: {}};
+    if (area === 'shares') return {status: 200, data: {viewers: [{id: 'v1', name: 'Bernd'}]}};
+    if (area === 'users') return {status: 200, data: {
+      users: [{id: 'u1', ...account, blocked: false}, {id: 'u2', username: 'Bernd', email: 'bernd@example.org', role: 'viewer', blocked: false}, {id: 'u3', username: '', email: 'carla@example.org', role: 'editor', blocked: true}],
+      invitations: [{id: 'i1', name: 'Dora', role: 'editor', share: true, expires: addMonths(today.slice(0, 7), 1) + '-01T12:00:00Z'}],
+    }};
     if (area === 'account') return {status: 200, data: account};
     if (area === 'statistics') return {status: 200, data: costs(id, until)};
     if (area === 'agenda') return {status: 200, data: {month: id, events: eventsBetween(`${id}-01`, `${id}-31`)} satisfies AgendaMonth};

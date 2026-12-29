@@ -3,8 +3,8 @@ declare(strict_types=1);
 
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
-use SubsMan\Application\Dto\Reminder;
-use SubsMan\Application\Port\{ReminderSchedule, ReminderSender};
+use SubsMan\Application\Dto\{Mail, Reminder};
+use SubsMan\Application\Port\{MailSender, ReminderSchedule};
 use SubsMan\Application\UseCase\SendReminders;
 use SubsMan\Domain\ValueObject\Day;
 
@@ -21,8 +21,8 @@ final class SendRemindersTest extends TestCase
         $schedule->method('reminders')->willReturn([$due]);
         $schedule->method('wasSent')->willReturn(false);
         $schedule->expects(self::never())->method('markSent');
-        $sender = $this->createMock(ReminderSender::class);
-        $sender->expects(self::once())->method('send')->with(self::EMAIL, $due)
+        $sender = $this->createMock(MailSender::class);
+        $sender->expects(self::once())->method('send')->with(self::EMAIL, Mail::reminder($due))
             ->willThrowException(new RuntimeException('Versand fehlgeschlagen'));
 
         $this->expectException(RuntimeException::class);
@@ -43,8 +43,8 @@ final class SendRemindersTest extends TestCase
         ]);
         $schedule->method('wasSent')->willReturnCallback(static fn(string $key): bool => $key === 'sent');
         $schedule->expects(self::once())->method('markSent')->with('due');
-        $sender = $this->createMock(ReminderSender::class);
-        $sender->expects(self::once())->method('send')->with(self::EMAIL, $due);
+        $sender = $this->createMock(MailSender::class);
+        $sender->expects(self::once())->method('send')->with(self::EMAIL, Mail::reminder($due));
 
         self::assertSame(1, (new SendReminders($schedule, $sender))->run(self::EMAIL, $today));
     }

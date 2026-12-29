@@ -1,6 +1,9 @@
+import {ownerFor} from '../access';
+
 /** @param {string} route */
 export function apiUrl(route) {
-  return `./api.php?route=${encodeURIComponent(route)}`;
+  const owner = ownerFor(route);
+  return `./api.php?route=${encodeURIComponent(route)}${owner && `&owner=${encodeURIComponent(owner)}`}`;
 }
 
 /**

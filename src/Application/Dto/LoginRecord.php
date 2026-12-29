@@ -4,5 +4,5 @@ namespace SubsMan\Application\Dto;
 
 final readonly class LoginRecord
 {
-    public function __construct(public string $id, public string $hash) {}
+    public function __construct(public string $id, public string $hash, public bool $blocked = false) {}
 }

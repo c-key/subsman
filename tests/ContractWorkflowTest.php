@@ -4,9 +4,9 @@ declare(strict_types=1);
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use SubsMan\Application\Contract\WithdrawTermsChange\{WithdrawTermsChangeCommand, WithdrawTermsChangeHandler};
-use SubsMan\Application\Dto\Reminder;
+use SubsMan\Application\Dto\Mail;
 use SubsMan\Application\Exception\Conflict;
-use SubsMan\Application\Port\ReminderSender;
+use SubsMan\Application\Port\MailSender;
 use SubsMan\Application\UseCase\SendReminders;
 use SubsMan\Domain\ValueObject\Day;
 use SubsMan\Infrastructure\Sqlite;
@@ -85,16 +85,16 @@ final class ContractWorkflowTest extends TestCase
     {
         $this->api->create(['name'=>'Mobil', 'start'=>'2024-01-01', 'minor'=>499, 'cancelBy'=>'2024-03-16']);
         $today = new Day('2024-03-10');
-        $sender = new class implements ReminderSender {
+        $sender = new class implements MailSender {
             public array $delivered = [];
             public bool $offlineForMobile = true;
 
-            public function send(string $recipient, Reminder $reminder): void
+            public function send(string $recipient, Mail $mail): void
             {
-                if ($this->offlineForMobile && $reminder->name === 'Mobil') {
+                if ($this->offlineForMobile && str_starts_with($mail->body, "Mobil\n")) {
                     throw new RuntimeException('Testausfall');
                 }
-                $this->delivered[] = $reminder->name;
+                $this->delivered[] = strtok($mail->body, "\n");
             }
         };
         try {
@@ -114,15 +114,15 @@ final class ContractWorkflowTest extends TestCase
 
     public function testRepeatedReminderRunDoesNotResend(): void
     {
-        $sender = new class implements ReminderSender {
+        $sender = new class implements MailSender {
             public array $messages = [];
-            public function send(string $recipient, Reminder $reminder): void { $this->messages[] = [$recipient, $reminder->kind, $reminder->date->value]; }
+            public function send(string $recipient, Mail $mail): void { $this->messages[] = [$recipient, $mail->subject]; }
         };
         $run = new SendReminders($this->store->reminders, $sender);
         $today = new Day('2024-03-10');
         self::assertSame(1, $run->run('test@example.org', $today));
         self::assertSame(0, $run->run('test@example.org', $today));
-        self::assertSame([['test@example.org', 'Kündigungsfrist', '2024-03-15']], $sender->messages);
+        self::assertSame([['test@example.org', 'SubsMan: Kündigungsfrist am 15.03.2024']], $sender->messages);
     }
 
     public function testWithdrawnChangeLeavesCurrentTermsAndRemovesItsReminders(): void

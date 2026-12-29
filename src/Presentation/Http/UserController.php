@@ -1,0 +1,75 @@
+<?php
+declare(strict_types=1);
+namespace SubsMan\Presentation\Http;
+
+use Psr\Http\Message\{ResponseInterface, ServerRequestInterface};
+use SubsMan\Application\Access\{AccessRejected, InviteCommand, Link, LinkService, PasswordReset, Role};
+use SubsMan\Application\Dto\Account;
+use SubsMan\Application\Port\{LinkRepository, UserRepository};
+use SubsMan\Domain\Exception\InvalidValue;
+
+/** Accounts and invitations, for admins only. */
+final readonly class UserController
+{
+    /** @param \Closure(): PasswordReset $reset built on use, so accounts can be managed without mail settings */
+    public function __construct(
+        private Account $admin,
+        private UserRepository $users,
+        private LinkRepository $links,
+        private LinkService $service,
+        private \Closure $reset,
+        private int $now,
+    ) {}
+
+    public function index(): ResponseInterface
+    {
+        $accounts = $this->users->all();
+        usort($accounts, static fn(Account $a, Account $b): int => strcasecmp($a->name(), $b->name()));
+        return JsonResponse::of([
+            'users' => array_map(static fn(Account $a): array => [
+                'id' => $a->id, 'username' => $a->username ?? '', 'email' => $a->email, 'role' => $a->role->value, 'blocked' => $a->blocked,
+            ], $accounts),
+            'invitations' => array_map(static fn(Link $l): array => [
+                'id' => $l->hash, 'name' => $l->name, 'role' => $l->role->value, 'share' => $l->share, 'expires' => gmdate('Y-m-d\TH:i:s\Z', $l->expires),
+            ], $this->links->invitations($this->now)),
+        ]);
+    }
+
+    /** @param array<string, string> $args */
+    public function change(ServerRequestInterface $request, array $args): ResponseInterface
+    {
+        $account = $this->account($args);
+        $in = Input::from($request);
+        if (!$this->users->setAccess($account->id, self::role($in), $in->flag('blocked', $account->blocked))) { throw new AccessRejected('user.last_admin'); }
+        return JsonResponse::ok();
+    }
+
+    /**
+     * The answer does not contain the link.
+     * @param array<string, string> $args
+     */
+    public function resetPassword(ServerRequestInterface $_, array $args): ResponseInterface
+    {
+        ($this->reset)()->send($this->account($args), $this->now);
+        return JsonResponse::ok();
+    }
+
+    public function invite(ServerRequestInterface $request): ResponseInterface
+    {
+        $in = Input::from($request);
+        $command = new InviteCommand($this->admin->id, $in->text('name'), self::role($in), $in->integer('days') ?? 0, $in->flag('share', false));
+        return JsonResponse::of(['key' => $this->service->invite($command, $this->now)], 201);
+    }
+
+    /** @param array<string, string> $args */
+    public function withdraw(ServerRequestInterface $_, array $args): ResponseInterface
+    {
+        $this->links->withdraw($args['id']);
+        return JsonResponse::ok();
+    }
+
+    /** @param array<string, string> $args */
+    private function account(array $args): Account { return $this->users->get($args['id']) ?? throw new AccessRejected('user.missing'); }
+
+    private static function role(Input $in): Role { return Role::tryFrom($in->text('role')) ?? throw new InvalidValue('role'); }
+}

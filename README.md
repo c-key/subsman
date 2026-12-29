@@ -21,6 +21,7 @@ Alle Bilder zeigen erfundene Verträge.
 - **Auswertung** und Monatsbudgets, je Währung getrennt
 - **Termine** als Liste, Monatskalender und iCal-Abo ohne Beträge
 - **Erinnerungen** per E-Mail
+- **Mehrere Konten** mit Rollen: Einladung per Link, eigene Verträge anderen Konten nur zum Ansehen freigeben
 - Deutsch und Englisch, hell und dunkel, eigene Designs mit Farben und Icons
 
 Den genauen Umfang und die Pläne danach beschreibt [V1-Umfang und Abnahme](docs/v1.md).

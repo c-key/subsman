@@ -1,1 +1,1 @@
-SELECT id, hash FROM accounts WHERE email = ? OR username = ? COLLATE NOCASE;
+SELECT id, hash, blocked FROM accounts WHERE email = ? OR username = ? COLLATE NOCASE;

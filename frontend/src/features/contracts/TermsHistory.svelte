@@ -1,5 +1,6 @@
 <script lang="ts">
   import type {Contract, Terms} from '../../lib/api/types';
+  import {editable} from '../../lib/access';
   import {cycleLabel, dateLabel, fill, locale, text} from '../../lib/i18n';
   import {formatPrice} from '../../lib/money';
   import CycleField from '../../lib/components/CycleField.svelte';
@@ -22,7 +23,7 @@
 <section class="panel" aria-labelledby="terms-title">
   <div class="heading">
     <h3 id="terms-title">{$text.terms}</h3>
-    <button type="button" disabled={busy} onclick={() => onEdit(null)}>{$text.change}</button>
+    {#if $editable}<button type="button" disabled={busy} onclick={() => onEdit(null)}>{$text.change}</button>{/if}
   </div>
   {#if draft}
     <form class="inset" onsubmit={(event) => { event.preventDefault(); onSave(); }}>
@@ -49,7 +50,7 @@
   <table class="stacked">
     <thead><tr>
       <th scope="col">{$text.period}</th><th scope="col">{$text.fields.provider}</th><th scope="col">{$text.fields.tier}</th>
-      <th scope="col">{$text.price}</th><th scope="col">{$text.actions}</th>
+      <th scope="col">{$text.price}</th>{#if $editable}<th scope="col">{$text.actions}</th>{/if}
     </tr></thead>
     <tbody>
       {#each contract.terms.toReversed() as terms (terms.from)}
@@ -60,12 +61,12 @@
           <td data-label={$text.fields.provider}>{terms.provider || '–'}</td>
           <td data-label={$text.fields.tier}>{terms.tier || '–'}{#if terms.description}<small class="prose">{terms.description}</small>{/if}</td>
           <td data-label={$text.price}>{formatPrice(terms.minor, terms.currency, $locale)} <small>{cycleLabel(terms.every, $locale)}</small></td>
-          <td data-label={$text.actions}>
+          {#if $editable}<td data-label={$text.actions}>
             <button class="text" type="button" disabled={busy} onclick={() => onEdit(terms)}>{$text.correct}</button>
             {#if terms.from > today && terms.from !== contract.start}
               <button class="text" type="button" disabled={busy} onclick={() => onWithdraw(terms.from)}>{$text.withdraw}</button>
             {/if}
-          </td>
+          </td>{/if}
         </tr>
       {/each}
     </tbody>

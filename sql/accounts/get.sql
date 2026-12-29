@@ -1,1 +1,1 @@
-SELECT id, email, username FROM accounts WHERE id = ?;
+SELECT id, email, username, role, blocked FROM accounts WHERE id = ?;

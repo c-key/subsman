@@ -4,7 +4,9 @@ Die Schnittstelle gehört zur Oberfläche und wird mit ihr zusammen ausgeliefert
 
 ## Aufruf
 
-Der Pfad steht im Parameter `route`, damit der Hoster keine URL-Umschreibung braucht: `api.php?route=contracts`. Die Anmeldung läuft über das Sitzungscookie.
+Der Pfad steht im Parameter `route`, damit der Hoster keine URL-Umschreibung braucht: `api.php?route=contracts`. Die Anmeldung läuft über das Sitzungscookie. Welche Rolle was darf, steht unter [Sicherheit](security.md#rollen).
+
+Mit `&owner=<Konto-ID>` liest eine Anfrage freigegebene Verträge eines anderen Kontos. Das geht bei `GET` unter `contracts`, `statistics`, `agenda` und `calendar`. `layout` und `agendaLayout` kommen dabei vom angemeldeten Konto.
 
 Schreibende Anfragen brauchen:
 
@@ -40,10 +42,27 @@ Die Antwort ist `201` mit `{"id": "…"}`. Andere Schreibzugriffe antworten mit 
 | `GET design` | Design der Anmeldeseite, ohne Sitzung |
 | `POST login` | `login` (Benutzername oder E-Mail) und `password` |
 | `POST logout` | Sitzung beenden |
-| `GET account` | `username`, `email`, `design` und ob ein Kalenderabo besteht (`calendar`) |
+| `GET account` | `username`, `email`, `role`, `design`, ob ein Kalenderabo besteht (`calendar`) und in `shared` die Konten (`id`, `name`), deren Verträge es sehen darf |
 | `PUT account` | `email`, `username`, `newPassword`, `currentPassword`, immer alle vier als Text. Ein leeres `newPassword` lässt das Passwort unverändert. `currentPassword` prüft der Server nur bei neuer E-Mail oder neuem Passwort |
 | `PUT preferences` | eine Einstellung je Anfrage: `layout` (`cards`, `table`), `agendaLayout` (`list`, `calendar`) oder `design` |
 | `GET export` | SQLite-Datei des Kontos |
+
+## Rollen, Freigaben und Links
+
+| Aufruf | Zweck |
+| --- | --- |
+| `GET shares` | `viewers`: Konten (`id`, `name`), die die eigenen Verträge sehen |
+| `POST shares` | Freigabe erteilen: `login` mit Benutzername oder E-Mail |
+| `DELETE shares/{id}` | Freigabe für dieses Konto beenden |
+| `GET users` | nur Admin: `users` mit `role` und `blocked`, dazu offene `invitations` |
+| `PUT users/{id}` | nur Admin: `role`, wahlweise `blocked` |
+| `POST users/{id}/reset` | nur Admin: Link für ein neues Passwort an die Adresse des Kontos schicken |
+| `POST invitations` | nur Admin: `name`, `role`, `days` (1, 7, 30), `share`. Antwort `201` mit `key` |
+| `DELETE invitations/{id}` | nur Admin: Einladung zurückziehen |
+| `POST link` | ohne Sitzung: `key` prüfen, Antwort `purpose` (`invite`, `reset`), `name`, `role` |
+| `POST redeem` | ohne Sitzung: `key` und `password`, bei Einladungen auch `email` und `username`. Meldet gleich an |
+
+Die Oberfläche baut aus `key` die Adresse `index.html#invite=<key>`.
 
 ## Verträge
 
@@ -102,6 +121,9 @@ Die Antwort ist `201` mit `{"id": "…"}`. Andere Schreibzugriffe antworten mit 
 | 400, 404 | `request.route` | `route` ist kein Text oder unbekannt |
 | 401 | `auth.invalid` | Anmeldung falsch |
 | 401 | `auth.required` | keine oder abgelaufene Sitzung |
+| 403 | `access.denied` | Rolle oder Freigabe reicht nicht |
+| 403 | `auth.blocked` | Anmeldung richtig, Konto gesperrt |
+| 404 | `user.missing` | Konto gibt es nicht |
 | 404 | `contract.not_found` | Vertrag fehlt oder gehört einem anderen Konto |
 | 404 | `calendar.missing` | Kalenderadresse gilt nicht mehr |
 | 405 | `request.method` | Methode passt nicht zum Pfad |
@@ -109,10 +131,15 @@ Die Antwort ist `201` mit `{"id": "…"}`. Andere Schreibzugriffe antworten mit 
 | 409 | `contract.terms_conflict` | Konditionen oder Pausenstatus lassen die Änderung nicht zu |
 | 409 | `label.taken`, `label.missing` | Eintrag gibt es schon oder nicht mehr |
 | 409 | `account.taken` | E-Mail oder Benutzername vergeben |
+| 409 | `user.last_admin` | der letzte aktive Admin muss bleiben |
+| 409 | `reset.unavailable` | `url` oder Mailversand nicht eingerichtet |
+| 410 | `link.invalid` | Link abgelaufen, zurückgezogen oder benutzt |
 | 413 | `request.size` | mehr als 32 KiB |
 | 415 | `request.headers` | Inhaltstyp oder `X-Vertragsplaner` fehlt |
 | 422 | `contract.invalid` | ungültiger Wert, auch bei Einträgen und Budgets |
 | 422 | `account.invalid`, `account.password` | Kontodaten ungültig, aktuelles Passwort falsch |
+| 422 | `share.unknown` | kein anderes Konto mit diesem Namen |
 | 422 | `statistics.period`, `agenda.month` | Zeitraum oder Monat ungültig |
 | 429 | `auth.limit` | zu viele Versuche, siehe [Sicherheit](security.md#anmeldung) |
 | 500 | `server.failure` | unerwarteter Fehler, der Typ steht im PHP-Fehlerprotokoll |
+| 502 | `reset.failed` | der Mailserver hat die Mail nicht angenommen |

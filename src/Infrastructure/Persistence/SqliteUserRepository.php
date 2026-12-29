@@ -3,53 +3,61 @@ declare(strict_types=1);
 namespace SubsMan\Infrastructure\Persistence;
 
 use PDO;
+use SubsMan\Application\Access\Role;
 use SubsMan\Application\Dto\{Account, LoginRecord};
 use SubsMan\Application\Exception\AccountRejected;
 use SubsMan\Application\Port\UserRepository;
 
 final readonly class SqliteUserRepository implements UserRepository
 {
-    public function __construct(private PDO $db) {}
+    private SqlStatements $sql;
+
+    public function __construct(PDO $db) { $this->sql = new SqlStatements($db); }
 
     #[\Override]
     public function add(Account $account, string $hash): void
     {
-        $this->store('insert', [$account->id, strtolower(trim($account->email)), $hash, $account->username]);
+        $this->store('insert', [$account->id, strtolower(trim($account->email)), $hash, $account->username, $account->role->value]);
     }
 
     #[\Override]
     public function all(): array
     {
-        $accounts = [];
-        foreach ($this->execute('list') as $row) { $accounts[] = self::account($row); }
-        return $accounts;
+        return AccountRow::all($this->execute('list'));
     }
 
     #[\Override]
     public function get(string $id): ?Account
     {
         $row = $this->execute('get', [$id])->fetch();
-        return $row ? self::account($row) : null;
+        return $row ? AccountRow::read($row) : null;
     }
 
     #[\Override]
     public function update(Account $account, ?string $hash = null): void
     {
         $this->store('update', [$account->email, $account->username, $hash, $account->id]);
+        $this->sql->execute('links/drop-resets', [$account->id]);
+    }
+
+    #[\Override]
+    public function setAccess(string $id, Role $role, bool $blocked): bool
+    {
+        return $this->sql->execute('accounts/set-access', ['id' => $id, 'role' => $role->value, 'blocked' => (int)$blocked])->rowCount() > 0;
     }
 
     #[\Override]
     public function credentials(string $id): ?LoginRecord
     {
         $row = $this->execute('credentials', [$id])->fetch();
-        return $row ? new LoginRecord($row['id'], $row['hash']) : null;
+        return $row ? new LoginRecord($row['id'], $row['hash'], (bool)$row['blocked']) : null;
     }
 
     #[\Override]
     public function findLogin(string $login): ?LoginRecord
     {
         $row = $this->execute('login', [strtolower(trim($login)), trim($login)])->fetch();
-        return $row ? new LoginRecord($row['id'], $row['hash']) : null;
+        return $row ? new LoginRecord($row['id'], $row['hash'], (bool)$row['blocked']) : null;
     }
 
     #[\Override]
@@ -67,9 +75,6 @@ final readonly class SqliteUserRepository implements UserRepository
         finally { $query->closeCursor(); }
     }
 
-    /** @param array<string, mixed> $row */
-    private static function account(array $row): Account { return new Account($row['id'], $row['email'], $row['username']); }
-
     /** @param list<string|null> $params */
     private function store(string $name, array $params): void
     {
@@ -83,10 +88,6 @@ final readonly class SqliteUserRepository implements UserRepository
     /** @param list<int|string|null> $params */
     private function execute(string $name, array $params = []): \PDOStatement
     {
-        $sql = file_get_contents(dirname(__DIR__, 3) . '/sql/accounts/' . $name . '.sql');
-        if ($sql === false) { throw new \RuntimeException('Kontenabfrage fehlt.'); }
-        $statement = $this->db->prepare($sql);
-        $statement->execute($params);
-        return $statement;
+        return $this->sql->execute('accounts/' . $name, $params);
     }
 }

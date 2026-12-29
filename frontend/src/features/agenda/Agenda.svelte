@@ -1,5 +1,6 @@
 <script lang="ts">
   import type {AgendaLayout, AgendaMonth, Card, Overview} from '../../lib/api/types';
+  import {editable} from '../../lib/access';
   import {dateLabel, locale, text} from '../../lib/i18n';
   import {formatPrice} from '../../lib/money';
   import Symbol from '../../lib/components/Symbol.svelte';
@@ -32,7 +33,7 @@
           <time datetime={due}>{dateLabel(due, $locale)}</time>
           <button class="text" type="button" disabled={busy} onclick={() => onOpen(card.id)}>{card.name}</button>
           <span>{formatPrice(minor, currency, $locale)}</span>
-          <button class="positive" type="button" disabled={busy} aria-label="{$text.markPaid}: {card.name}, {dateLabel(due, $locale)}" onclick={() => onPaid(card, due)}>{$text.paid}</button>
+          {#if $editable}<button class="positive" type="button" disabled={busy} aria-label="{$text.markPaid}: {card.name}, {dateLabel(due, $locale)}" onclick={() => onPaid(card, due)}>{$text.paid}</button>{/if}
         </li>
       {/each}
     </ul>

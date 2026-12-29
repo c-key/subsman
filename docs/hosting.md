@@ -27,11 +27,14 @@ Tests, Entwicklungspakete, Quellen des Frontends, die eigene `config.local.php` 
 2. In der Hosting-Oberfläche die Domain auf `subsman/public` zeigen lassen, PHP 8.5 oder 8.6 wählen und HTTPS einschalten.
 3. Neben `public/` einen leeren Ordner `data/` anlegen, in den PHP schreiben darf. Üblich ist das Recht 700.
 4. `config.example.php` als `config.local.php` kopieren und als Datenverzeichnis `'data' => __DIR__ . '/data',` eintragen. `allow_http_local` bleibt `false`.
-5. Für Erinnerungen `mail_transport` auf `smtp` stellen und die Zugangsdaten des Postfachs eintragen.
+5. Bei `url` die Adresse eintragen, unter der die Anwendung im Browser zu erreichen ist. Sie steht in den Mails für ein neues Passwort.
+6. Für Erinnerungen und diese Mails `mail_transport` auf `smtp` stellen und die Zugangsdaten des Postfachs eintragen.
 
 Lässt sich die Domain nicht auf einen Unterordner richten, kommt der Inhalt von `public/` in das vorgegebene Webverzeichnis und alles andere eine Ebene darüber. `api.php` sucht `vendor/` und `src/` immer im Ordner über sich. Liegt das Datenverzeichnis im Webverzeichnis, verweigert SubsMan den Start.
 
-## Konto anlegen
+## Erstes Konto anlegen
+
+Das erste Konto ist Admin. Weitere Personen lädt es in der Anwendung unter „Konten“ mit einem Link ein.
 
 Mit SSH auf dem Server:
 
@@ -61,7 +64,7 @@ Der Cronjob muss dieselbe PHP-Version nutzen wie die Website. Bietet der Hoster 
 
 1. Cronjob anhalten und `data/` und `config.local.php` herunterladen und aufbewahren.
 2. Auf dem Server `bin/`, `sql/`, `src/`, `vendor/` und `public/` löschen und aus dem neuen Bundle hochladen. `data/` und `config.local.php` bleiben unberührt.
-3. Einmal anmelden. Ausstehende Migrationen laufen beim Öffnen der Datenbank. Mit SSH geht es für alle Konten auf einmal: `php bin/console.php migrate`.
+3. Einmal anmelden. Ausstehende Migrationen laufen beim Öffnen der Datenbank. Mit SSH geht es für alle Konten auf einmal: `php bin/console.php migrate`. Gab es vor diesem Update schon mehrere Konten und noch keine Rollen, danach einen Admin bestimmen: `php bin/console.php set-role person@example.org admin`.
 4. Cronjob wieder einschalten.
 
 Migrationen gehen nur aufwärts. Zurück zum alten Stand führt nur das alte Bundle zusammen mit der Sicherung von `data/`.

@@ -1,14 +1,18 @@
 <script lang="ts">
   import {onMount} from 'svelte';
   import {errorMessage} from './src/lib/api/errors';
+  import {editable, owner, readLink} from './src/lib/access';
   import {api} from './src/lib/api/client.js';
-  import type {AccountChange, AgendaLayout, AgendaMonth, Budget, Card, Contract, Costs, Credentials, EntryIcon, Layout, OpenPayment, Overview, Payment, Profile, SignedIn, Terms} from './src/lib/api/types';
+  import type {AccountChange, AgendaLayout, AgendaMonth, Budget, Card, Contract, Costs, Credentials, EntryIcon, Layout, OpenedLink, OpenPayment, Overview, Payment, Profile, SignedIn, Terms} from './src/lib/api/types';
   import {dateLabel, fill, locale, selectLanguage, text, usesLabel} from './src/lib/i18n';
   import {amountText, parseAmount} from './src/lib/money';
   import {showDesign} from './src/lib/design';
   import {selectTheme, theme, themes} from './src/lib/theme';
   import AccountMenu from './src/lib/components/AccountMenu.svelte';
   import Symbol from './src/lib/components/Symbol.svelte';
+  import RedeemForm, {type Registration} from './src/features/access/RedeemForm.svelte';
+  import ShareManager from './src/features/access/ShareManager.svelte';
+  import UserManager from './src/features/access/UserManager.svelte';
   import AccountForm from './src/features/account/AccountForm.svelte';
   import DesignPicker from './src/features/account/DesignPicker.svelte';
   import Agenda from './src/features/agenda/Agenda.svelte';
@@ -30,12 +34,13 @@
   type Failure = {code: string; field: string};
 
   let account = $state<SignedIn | null>(null);
+  let link = $state<OpenedLink & {key: string} | null>(null);
   let overview = $state<Overview | null>(null);
   let costs = $state<Costs | null>(null);
   let period = $state<Period | null>(null);
   let agendaMonth = $state<AgendaMonth | null>(null);
   let calendarKey = $state('');
-  let view = $state<typeof views[number] | 'account' | 'labels'>('contracts');
+  let view = $state<typeof views[number] | 'account' | 'labels' | 'shares' | 'users'>('contracts');
   let saved = $state(false);
   let contract = $state<Contract | null>(null);
   let form = $state<ContractDraft | null>(null);
@@ -48,7 +53,10 @@
   let busy = $state(false);
   let ready = $state(false);
 
-  const listing = $derived(!!overview && !contract && view === 'contracts');
+  const listing = $derived(!!overview && !contract && !link && view === 'contracts');
+  const showsContracts = $derived((views as readonly string[]).includes(view));
+  /** Whose contracts can be shown. A viewer has none of its own. */
+  const stocks = $derived(!account ? [] : [...(account.role === 'viewer' ? [] : [{id: '', name: $text.ownContracts}]), ...account.shared]);
 
   async function run(task: () => Promise<void>, initial = false) {
     if (busy) return;
@@ -59,12 +67,26 @@
       await task();
     } catch (cause) {
       const {status = 0, code = 'unknown', field = ''} = cause as Partial<Failure & {status: number}>;
-      if (status === 401) { overview = null; close(); }
+      if (status === 401) forget();
+      // The role was changed or a share ended meanwhile.
+      else if (code === 'access.denied' && account) await recover();
       if (!initial || status !== 401) failure = {code, field};
     } finally { busy = false; ready = true; }
   }
 
+  /** Nothing of one account may remain visible for the next. */
+  function forgetContracts() {
+    close();
+    overview = null; costs = null; period = null; agendaMonth = null; calendarKey = '';
+    filters = noFilters();
+  }
+  function forget() { forgetContracts(); account = null; view = 'contracts'; owner.set(''); }
+  async function recover() {
+    try { await enter(); } catch { forget(); }
+  }
+
   async function refresh() {
+    if (!stocks.length) { overview = null; return; }
     overview = await api<Overview>('contracts');
     await loadView();
   }
@@ -74,15 +96,45 @@
     if (view === 'agenda' && overview?.agendaLayout === 'calendar') await loadMonth();
   }
   async function enter() {
-    account = await api<SignedIn>('account');
+    const signedIn = await api<SignedIn>('account');
+    forget();
+    account = signedIn;
+    owner.set(stocks[0]?.id ?? '');
     showDesign(account.design);
     await refresh();
+  }
+  function showStock(id: string) {
+    return run(async () => {
+      forgetContracts();
+      owner.set(id);
+      await refresh();
+    });
+  }
+  /** Reads the key of an invitation or reset link and removes it from the address bar and the history. */
+  async function openLink() {
+    const found = readLink(window.location.hash);
+    if (!found) return;
+    window.history.replaceState(null, '', window.location.pathname + window.location.search);
+    await run(async () => {
+      link = null;
+      link = {...await api<OpenedLink>('link', 'POST', {key: found.key}), key: found.key};
+    });
+  }
+  function redeem(data: Registration, repeated: string) {
+    if (data.password !== repeated) { failure = {code: 'account.mismatch', field: ''}; return; }
+    return run(async () => {
+      await api('redeem', 'POST', {key: link?.key, ...data});
+      ready = false;
+      link = null;
+      forget();
+      await enter();
+    });
   }
   /** The sign-in page has no account, so it uses the design of the installation. */
   async function showDefaultDesign() {
     try {
       const {design} = await api<{design: string}>('design');
-      if (!overview) showDesign(design);
+      if (!account) showDesign(design);
     } catch { /* The page works in any design. */ }
   }
   async function load(id: string) {
@@ -210,7 +262,7 @@
     });
   }
   function logout() {
-    return run(async () => { await api('logout', 'POST'); overview = null; costs = null; period = null; agendaMonth = null; filters = noFilters(); show('contracts'); });
+    return run(async () => { await api('logout', 'POST'); forget(); });
   }
   function reload() {
     return run(async () => { await refresh(); if (contract) await load(contract.id); });
@@ -280,10 +332,11 @@
       await refresh();
     });
   }
-  onMount(() => { void run(enter, true); });
-  $effect(() => { if (ready && !overview) void showDefaultDesign(); });
+  onMount(() => { void run(enter, true).then(openLink); });
+  $effect(() => { if (ready && !account) void showDefaultDesign(); });
 </script>
 
+<svelte:window onhashchange={openLink} />
 <header class="container masthead">
   <h1>SubsMan</h1>
   <div class="settings">
@@ -296,16 +349,22 @@
       {/each}
     </div>
   </div>
-  {#if overview && account}<AccountMenu {account} {busy} onAccount={() => show('account')} onLabels={() => show('labels')} onLogout={logout} />{/if}
+  {#if account && !link}<AccountMenu {account} {busy} onShow={show} onLogout={logout} />{/if}
 </header>
 <main class="container">
-  {#if overview}
+  {#if account && !link}
     <nav class="tabs" aria-label={$text.views}>
       {#each views as key}
         <button type="button" class="outline" aria-current={view === key ? 'page' : undefined} disabled={busy} onclick={() => show(key)}>{$text[key]}</button>
       {/each}
-      <button type="button" disabled={busy} aria-label={$text.create} title={$text.create} onclick={newContract}><Symbol name="add" /></button>
+      {#if $editable && overview}<button type="button" disabled={busy} aria-label={$text.create} title={$text.create} onclick={newContract}><Symbol name="add" /></button>{/if}
     </nav>
+    {#if showsContracts && (stocks.length > 1 || !$editable)}<div class="stock">
+      {#if stocks.length > 1}<label>{$text.contractsOf} <select disabled={busy} value={$owner} onchange={(e) => showStock(e.currentTarget.value)}>
+        {#each stocks as {id, name} (id)}<option value={id}>{name}</option>{/each}</select></label>
+      {:else}<span>{$text.contractsOf} <strong>{stocks[0]?.name}</strong></span>{/if}
+      {#if !$editable}<small>{$text.readOnly}</small>{/if}
+    </div>{/if}
   {/if}
   {#snippet alert()}{#if failure}
     <p role="alert">{errorMessage(failure.code, $locale)}
@@ -316,8 +375,23 @@
   <div class={{narrow: !listing}}>
   {#if !ready}
     <p aria-busy="true">{$text.loading}</p>
-  {:else if !overview}
+  {:else if link}
+    {#key link}<RedeemForm {link} {busy} onRedeem={redeem} onCancel={() => { link = null; failure = null; }} />{/key}
+  {:else if !account}
     <LoginForm {busy} onLogin={login} />
+  {:else if view === 'account'}
+    <AccountForm {account} {busy} {saved} onSave={saveAccount} />
+    <DesignPicker {busy} onSelect={saveDesign} />
+  {:else if view === 'shares'}
+    <ShareManager {busy} {run} />
+  {:else if view === 'users'}
+    <UserManager {account} {busy} {run} />
+  {:else if !overview}
+    {#if busy}<p aria-busy="true">{$text.loading}</p>
+    {:else}
+      {#if !stocks.length}<p>{fill($text.noShares, {name: account.username || account.email})}</p>{/if}
+      <button type="button" onclick={() => run(enter)}>{$text.reload}</button>
+    {/if}
   {:else if contract}
     <ContractSummary {contract} profiles={overview.profiles} icons={overview.icons} {busy} onClose={close} onClone={clone} onRemove={remove}
       onEdit={() => { if (contract) form = editDraft($state.snapshot(contract)); }}
@@ -326,14 +400,11 @@
       onEdit={editTerms} onWithdraw={withdrawTerms} onSave={saveTerms} onCancel={() => { terms = null; }} />
     <PaymentHistory {contract} {busy} bind:draft={payment}
       onEdit={editPayment} onReopen={reopenPayment} onSave={savePayment} onCancel={() => { payment = null; }} />
-  {:else if view === 'account' && account}
-    <AccountForm {account} {busy} {saved} onSave={saveAccount} />
-    <DesignPicker {busy} onSelect={saveDesign} />
   {:else if view === 'labels'}
     <LabelManager {overview} {busy} onSave={saveLabel} onRemove={removeLabel} onProblem={(code) => { failure = {code, field: ''}; }} />
   {:else if view === 'agenda'}
     <Agenda {overview} month={agendaMonth} {busy} onOpen={open} onPaid={quickPaid} onLayout={saveAgendaLayout} onMonth={(month) => run(() => loadMonth(month))}>
-      <CalendarAccess active={!!account?.calendar} {calendarKey} {busy} onCreate={createCalendar} onRevoke={revokeCalendar} />
+      <CalendarAccess active={account.calendar} {calendarKey} {busy} onCreate={createCalendar} onRevoke={revokeCalendar} />
     </Agenda>
   {:else if view === 'statistics'}
     <Statistics {overview} {costs} period={period ?? choose('next', overview.today.slice(0, 7))} {busy} onOpen={open} onPeriod={(next) => run(() => loadCosts(next))} onSaveBudget={saveBudget} onRemoveBudget={removeBudget} onInvalid={invalid} />

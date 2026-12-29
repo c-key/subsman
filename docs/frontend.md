@@ -17,11 +17,13 @@ flowchart TD
     app --> statistics[statistics<br>Budgets und Diagramme]
     app --> labels[labels<br>Einträge verwalten]
     app --> account[account<br>Meine Daten, Design]
+    app --> access[access<br>Konten, Freigaben, Links einlösen]
     app --> client["lib/api/client.js"]
     client --> php[(api.php)]
 ```
 
-- `App.svelte` lädt und speichert als einzige Komponente. Die Ordner unter `src/features/` bekommen Daten und melden Aktionen zurück.
+- `App.svelte` lädt und speichert. Die Ordner unter `src/features/` bekommen Daten und melden Aktionen zurück. Nur `ShareManager` und `UserManager` laden selbst, weil keine andere Ansicht ihre Daten braucht. Sie tun das über `run` der App, damit Fehler und Sperre der Knöpfe gleich bleiben.
+- `src/lib/access.ts` hält fest, wessen Verträge zu sehen sind. Der API-Client hängt daraus `owner` an, und Komponenten blenden über `$editable` alle Änderungen aus.
 - Rechnen, Filtern und Umwandeln steht in TypeScript-Dateien neben den Komponenten. Dort prüft Vitest es ohne Browser.
 - `src/lib/` enthält API-Client, Texte, Beträge, Themen, Icons und gemeinsame Komponenten.
 - Nach jeder Änderung lädt die App die Übersicht neu. Die Termine rechnet der Server.
@@ -30,7 +32,7 @@ flowchart TD
 | --- | --- |
 | Datenbank des Kontos | Kacheln oder Tabelle, Liste oder Kalender, Design |
 | `localStorage` | Sprache, Hell oder Dunkel, Kopie des Designs gegen Farbwechsel beim Laden |
-| nur im Speicher | Suche, Filter, Sortierung, gewählter Zeitraum |
+| nur im Speicher | wessen Verträge zu sehen sind, Suche, Filter, Sortierung, gewählter Zeitraum |
 
 ## Texte
 

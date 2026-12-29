@@ -1,6 +1,6 @@
 # Sicherheit
 
-SubsMan ist für wenige bekannte Personen auf eigenem Webspace gedacht. Es gibt keine öffentliche Registrierung und keine Rolle, die fremde Konten sieht. Wer Zugriff auf die Dateien des Servers hat, kann alle Daten lesen: Die Datenbanken sind nicht verschlüsselt.
+SubsMan ist für wenige bekannte Personen auf eigenem Webspace gedacht. Es gibt keine öffentliche Registrierung, neue Konten entstehen über [Einladungen](#einladungen) oder die Kommandozeile. Wer Zugriff auf die Dateien des Servers hat, kann alle Daten lesen und jedes Passwort ersetzen: Die Datenbanken sind nicht verschlüsselt.
 
 ## Prüfungen je Anfrage
 
@@ -16,22 +16,78 @@ flowchart TD
     key -->|ja| hash{Schlüssel bekannt?}
     hash -->|nein| r404[404]
     hash -->|ja| ics[nur Namen und Termine]
-    key -->|nein| session{Sitzung gültig?}
+    key -->|nein| session{Sitzung gültig,<br>Konto nicht gesperrt?}
     session -->|nein| r401[401]
-    session -->|ja| db[Datenbank dieses Kontos]
+    session -->|ja| owner{owner angegeben?}
+    owner -->|nein| role{Rolle darf<br>die Route?}
+    owner -->|ja| shared{Freigabe vorhanden<br>und nur Lesen?}
+    role -->|nein| r403[403]
+    shared -->|nein| r403
+    role -->|ja| db[Datenbank dieses Kontos]
+    shared -->|ja| other[Datenbank des Eigentümers]
 ```
 
-`POST login` öffnet die Sitzung und braucht deshalb noch keine. Mit `allow_http_local` entfällt die Prüfung auf HTTPS. Die Einstellung ist nur für den eigenen Rechner gedacht.
+`POST login`, `POST link` und `POST redeem` brauchen keine Sitzung. Für sie gilt das Limit der [Anmeldung](#anmeldung). Mit `allow_http_local` entfällt die Prüfung auf HTTPS. Die Einstellung ist nur für den eigenen Rechner gedacht.
 
 ## Trennung der Konten
 
-Das Konto kommt immer aus der Sitzung, nie aus einem Feld der Anfrage. Nur beim Kalenderabo bestimmt es der Schlüssel. Danach öffnet SubsMan ausschließlich die Datei dieses Kontos. Eine fremde Vertrags-ID ergibt „nicht gefunden“, weil es sie in dieser Datei nicht gibt.
+Das angemeldete Konto kommt immer aus der Sitzung, nie aus einem Feld der Anfrage. Nur beim Kalenderabo bestimmt es der Schlüssel. Ohne Freigabe öffnet SubsMan ausschließlich die Datei dieses Kontos. Eine fremde Vertrags-ID ergibt „nicht gefunden“, weil es sie in dieser Datei nicht gibt.
+
+Mit einer Freigabe darf ein Konto die Datei des Eigentümers lesen. Der Server prüft die Freigabe bei jeder Anfrage. Jeder Schreibzugriff und der Export sind dabei gesperrt, auch für Admins.
+
+## Rollen
+
+| | Viewer | Editor | Admin |
+| --- | --- | --- | --- |
+| freigegebene Verträge ansehen | ja | ja | ja |
+| eigene Kontodaten und Ansicht ändern | ja | ja | ja |
+| eigene Verträge verwalten, exportieren, abonnieren | nein | ja | ja |
+| eigene Verträge freigeben | nein | ja | ja |
+| Konten einladen, sperren, Rolle ändern | nein | nein | ja |
+| Mail zum Zurücksetzen des Passworts auslösen | nein | nein | ja |
+
+`RouteAccess` führt auf, was erlaubt ist. Eine neue Route ist deshalb für Viewer und in fremden Verträgen gesperrt, bis sie dort steht. Die Oberfläche blendet nur aus, was der Server ohnehin ablehnt.
+
+- Admins sehen weder Verträge noch Freigaben anderer Konten. Eine Freigabe erteilt nur das Konto, dem die Verträge gehören.
+- Eine Freigabe zeigt alles: Beträge, Notizen, Zahlungen und Budgets.
+- Sperren wirkt beim nächsten Aufruf. Kalenderabo, Erinnerungen, Freigaben und Links zum Zurücksetzen gelten dann nicht mehr.
+- Den letzten aktiven Admin kann niemand sperren oder herabstufen.
+- Wer Verträge freigeben darf, kann über das Eingabefeld herausfinden, ob es ein Konto mit einem bestimmten Benutzernamen oder einer E-Mail gibt.
+
+## Einladungen
+
+Der Link enthält einen Schlüssel mit 256 Bit. Er steht hinter `#`, deshalb sendet ihn der Browser nicht mit der Adresse und er fehlt im Zugriffsprotokoll. Gespeichert ist nur sein SHA-256-Hash.
+
+- Ein Link gilt einmal und 1, 7 oder 30 Tage. Admins können ihn vorher zurückziehen.
+- Verliert der einladende Admin seine Rolle oder wird gesperrt, gelten seine Einladungen nicht.
+- Rolle und Freigabe stehen in der Einladung und nicht im Link. Wer ihn einlöst, kann sie nicht ändern.
+- Wer den Link kennt, kann ihn einlösen. Ihn deshalb nur an die eingeladene Person schicken.
+
+## Vergessenes Passwort
+
+```mermaid
+sequenceDiagram
+    participant A as Admin
+    participant S as SubsMan
+    participant P as Person
+    A->>S: Passwort zurücksetzen
+    S->>P: Mail mit Link an die Adresse des Kontos
+    S-->>A: „Der Link ist unterwegs“
+    P->>S: Link öffnen, neues Passwort setzen
+    S-->>P: angemeldet, andere Sitzungen beendet
+```
+
+- Der Admin sieht den Link nicht und kann die E-Mail anderer Konten nicht ändern. So kommt er in der Oberfläche nicht an ein fremdes Konto.
+- Der Link gilt einen Tag und einmal. Ein neuer Link, geänderte Kontodaten oder eine Sperre machen ihn ungültig. Bis zum Einlösen gilt das alte Passwort.
+- Die Adresse im Link kommt aus `url` in der Konfiguration und nicht aus der Anfrage. Sonst ließe sich mit einer gefälschten Adresse ein Link zu einem fremden Server verschicken.
+- Mit Zugriff auf den Server geht es auch über `reset-link`, siehe [Befehle](operations.md#befehle).
 
 ## Anmeldung
 
 - Passwörter haben 12 bis 72 Bytes und werden mit `password_hash` gespeichert. Längere lehnt SubsMan ab, weil bcrypt den Rest ignorieren würde.
 - Falsches Passwort und unbekanntes Konto ergeben dieselbe Antwort. Auch ohne Konto rechnet der Server einen Hash, damit die Antwortzeit nichts verrät.
-- Anmeldungen und Änderungen am Konto teilen sich zwölf Versuche in zehn Minuten je IP-Adresse. Auch erfolgreiche zählen.
+- „Dieses Konto ist gesperrt“ erscheint nur nach dem richtigen Passwort.
+- Anmeldungen, Änderungen am Konto und Aufrufe von Einladungs- und Passwortlinks teilen sich zwölf Versuche in zehn Minuten je IP-Adresse. Auch erfolgreiche zählen.
 - Die Sitzung endet nach zwölf Stunden ohne Aufruf. Bei der Anmeldung bekommt sie eine neue Kennung.
 - Ein neues Passwort beendet die Sitzungen auf anderen Geräten, weil jede Sitzung am Passwort-Hash hängt.
 - Das Cookie ist `Secure`, `HttpOnly` und `SameSite=Strict`.
@@ -69,7 +125,7 @@ Kalenderprogramme können sich nicht anmelden, deshalb steht ein Schlüssel mit 
 
 - Nur `public/` ist öffentlich. Liegt das Datenverzeichnis im Webverzeichnis, startet die Anwendung im Web nicht.
 - Neue Dateien sind nur für den Besitzer lesbar (`umask 0077`), soweit das System das unterstützt.
-- Protokolliert wird bei Fehlern nur der Typ. Nie protokollieren: Vertragsdaten, Inhalte von Anfragen, Passwörter, SMTP-Konfiguration, Abo-Schlüssel.
+- Protokolliert wird bei Fehlern nur der Typ. Nie protokollieren: Vertragsdaten, Inhalte von Anfragen, Passwörter, SMTP-Konfiguration, Abo-Schlüssel, Einladungs- und Passwortlinks.
 - Mails gehen nur über TLS raus. Ohne TLS bricht der Versand vor dem Verbinden ab.
 
 ## Lücke melden

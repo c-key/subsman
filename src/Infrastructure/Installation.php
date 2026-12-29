@@ -2,10 +2,12 @@
 declare(strict_types=1);
 namespace SubsMan\Infrastructure;
 
+use SubsMan\Application\Access\{LinkService, PasswordReset};
 use SubsMan\Application\Calendar\CalendarAccess;
-use SubsMan\Application\Port\UserRepository;
+use SubsMan\Application\Port\{LinkRepository, MailSender, ShareRepository, UserRepository};
 use SubsMan\Domain\ValueObject\Day;
-use SubsMan\Infrastructure\Persistence\{ConnectionFactory, SqlStatements, SqliteCalendarKeyRepository, SqliteUserRepository};
+use SubsMan\Infrastructure\Mail\MailSenderFactory;
+use SubsMan\Infrastructure\Persistence\{ConnectionFactory, SqlStatements, SqliteCalendarKeyRepository, SqliteLinkRepository, SqliteShareRepository, SqliteUserRepository};
 
 final class Installation
 {
@@ -13,6 +15,9 @@ final class Installation
     public readonly \DateTimeZone $zone;
     public readonly UserRepository $accounts;
     public readonly CalendarAccess $calendars;
+    public readonly ShareRepository $shares;
+    public readonly LinkRepository $links;
+    public readonly LinkService $linkService;
     /** @var array<string, mixed> */
     public readonly array $config;
 
@@ -24,7 +29,11 @@ final class Installation
         $this->data = self::dataDirectory((string)($this->config['data'] ?? ''));
         $db = ConnectionFactory::accounts($this->data . '/accounts.sqlite');
         $this->accounts = new SqliteUserRepository($db);
-        $this->calendars = new CalendarAccess(new SqliteCalendarKeyRepository(new SqlStatements($db)));
+        $sql = new SqlStatements($db);
+        $this->calendars = new CalendarAccess(new SqliteCalendarKeyRepository($sql));
+        $this->shares = new SqliteShareRepository($sql);
+        $this->links = new SqliteLinkRepository($sql);
+        $this->linkService = new LinkService($this->links, $this->accounts, $this->shares);
     }
 
     /**
@@ -51,6 +60,12 @@ final class Installation
     public function today(): Day { return new Day((new \DateTimeImmutable('now', $this->zone))->format('Y-m-d')); }
     /** For the sign-in page and accounts without a choice of their own. */
     public function design(): string { return (string)($this->config['design'] ?? 'standard'); }
+    public function mail(): MailSender { return MailSenderFactory::create($this->config, $this->data); }
+    public function passwordReset(): PasswordReset
+    {
+        $address = (string)($this->config['url'] ?? '');
+        return new PasswordReset($this->linkService, $this->links, $address === '' ? null : $this->mail(), $address);
+    }
     public function store(string $id): Sqlite
     {
         if (!preg_match('/\A[a-f0-9]{32}\z/', $id)) { throw new \InvalidArgumentException('Ungültige Konto-ID.'); }

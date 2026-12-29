@@ -1,6 +1,13 @@
 export type Credentials = {login: string; password: string};
 export type Account = {username: string; email: string};
-export type SignedIn = Account & {calendar: boolean; design: string};
+export type Role = 'viewer' | 'editor' | 'admin';
+/** Another account by its username or email address. */
+export type Person = {id: string; name: string};
+/** `shared` lists the accounts whose contracts this one may see. */
+export type SignedIn = Account & {role: Role; calendar: boolean; design: string; shared: Person[]};
+export type User = Account & {id: string; role: Role; blocked: boolean};
+export type Invitation = {id: string; name: string; role: Role; share: boolean; expires: string};
+export type OpenedLink = {purpose: 'invite' | 'reset'; name: string; role: Role};
 export type AccountChange = Account & {newPassword: string; currentPassword: string};
 export type Unit = 'day' | 'week' | 'month' | 'year';
 export type Cycle = {count: number; unit: Unit};

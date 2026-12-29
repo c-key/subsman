@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 use PHPUnit\Framework\TestCase;
+use SubsMan\Application\Access\Role;
 use SubsMan\Application\Dto\Account;
 use SubsMan\Infrastructure\Persistence\{ConnectionFactory, SqliteUserRepository};
 
@@ -15,7 +16,7 @@ final class UserRepositoryTest extends TestCase
         self::assertSame('a', $users->findLogin(' ONE@example.org ')?->id);
         self::assertSame('second-hash', $users->findLogin('two@example.org')?->hash);
         self::assertNull($users->findLogin('missing@example.org'));
-        self::assertSame(['id'=>'a','email'=>'one@example.org','username'=>null], get_object_vars($users->all()[0]));
+        self::assertSame(['id'=>'a','email'=>'one@example.org','username'=>null,'role'=>Role::Admin,'blocked'=>false], get_object_vars($users->all()[0]));
     }
 
     public function testLoginByUsername(): void

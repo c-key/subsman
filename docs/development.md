@@ -109,7 +109,7 @@ flowchart LR
 ### Neue Route
 
 1. Bei Schreibzugriffen auf Verträge einen Command und einen Handler unter `src/Application/Contract` anlegen, der die Revision prüft.
-2. Controller-Methode schreiben, Eingaben über `Input` lesen, Route in `ApiRoutes` eintragen.
+2. Controller-Methode schreiben, Eingaben über `Input` lesen, Route in `ApiRoutes` eintragen. Sollen Viewer sie nutzen, auch in `RouteAccess`.
 3. Neue Fehler in `HttpError::fromException` und `errors.ts` aufnehmen.
 4. Test über die HTTP-Schnittstelle schreiben und [API](api.md) ergänzen.
 

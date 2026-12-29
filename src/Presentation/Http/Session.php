@@ -46,6 +46,8 @@ final readonly class Session
         $user = $this->users->findLogin($login);
         $valid = password_verify($password, $user->hash ?? self::UNKNOWN_HASH);
         if (!$valid || !$user) { throw new HttpError(401, 'auth.invalid'); }
+        // Only after the password, so nobody else learns about the block.
+        if ($user->blocked) { throw new HttpError(403, 'auth.blocked'); }
         if (password_needs_rehash($user->hash, PASSWORD_DEFAULT)) {
             $this->users->changeHash($user->id, password_hash($password, PASSWORD_DEFAULT));
         }

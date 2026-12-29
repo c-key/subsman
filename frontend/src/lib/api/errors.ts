@@ -2,8 +2,16 @@ import type { Locale } from '../i18n';
 
 const messages: Record<string, Record<Locale, string>> = {
   'auth.invalid': {de:'Benutzername, E-Mail oder Passwort stimmt nicht.', en:'Incorrect username, email or password.'},
+  'auth.blocked': {de:'Dieses Konto ist gesperrt.', en:'This account is blocked.'},
+  'access.denied': {de:'Dafür fehlt dir die Berechtigung.', en:'You do not have permission for this.'},
+  'share.unknown': {de:'Kein anderes Konto hat diesen Benutzernamen oder diese E-Mail.', en:'No other account has this username or email address.'},
+  'user.missing': {de:'Dieses Konto gibt es nicht mehr.', en:'This account no longer exists.'},
+  'user.last_admin': {de:'Das ist der letzte aktive Admin. Ernenne zuerst einen anderen.', en:'This is the last active admin. Appoint another one first.'},
+  'link.invalid': {de:'Dieser Link ist abgelaufen, zurückgezogen oder schon benutzt.', en:'This link has expired, was withdrawn or has already been used.'},
+  'reset.unavailable': {de:'Der Mailversand ist dafür nicht eingerichtet. In der Konfiguration fehlt die Adresse der Anwendung (url).', en:'Email is not set up for this. The configuration lacks the address of the application (url).'},
+  'reset.failed': {de:'Die E-Mail konnte nicht verschickt werden.', en:'The email could not be sent.'},
   'auth.required': {de:'Bitte erneut anmelden.', en:'Please sign in again.'},
-  'auth.limit': {de:'Zu viele Anmeldeversuche. Bitte später erneut versuchen.', en:'Too many sign-in attempts. Try again later.'},
+  'auth.limit': {de:'Zu viele Versuche. Bitte später erneut versuchen.', en:'Too many attempts. Try again later.'},
   'account.invalid': {de:'Diese Angabe ist ungültig:', en:'This value is not valid:'},
   'account.taken': {de:'Bereits an ein anderes Konto vergeben:', en:'Already used by another account:'},
   'account.password': {de:'Das Passwort stimmt nicht:', en:'The password is not correct:'},

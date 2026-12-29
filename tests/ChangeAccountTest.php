@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 use PHPUnit\Framework\Attributes\{DataProvider, Group};
 use PHPUnit\Framework\TestCase;
+use SubsMan\Application\Access\Role;
 use SubsMan\Application\Account\{ChangeAccountCommand, ChangeAccountHandler};
 use SubsMan\Application\Dto\Account;
 use SubsMan\Application\Exception\AccountRejected;
@@ -30,7 +31,7 @@ final class ChangeAccountTest extends TestCase
     public function testNameAndAddressChangeWithoutTouchingThePassword(): void
     {
         $this->change(' New@example.org ', '');
-        self::assertEquals(new Account('a', 'new@example.org'), $this->users->get('a'));
+        self::assertEquals(new Account('a', 'new@example.org', role: Role::Admin), $this->users->get('a'));
         self::assertNull($this->users->findLogin('one@example.org'));
         self::assertTrue(password_verify(self::PASSWORD, (string)$this->users->findLogin('new@example.org')?->hash));
         self::assertSame('other-hash', $this->users->credentials('b')?->hash);

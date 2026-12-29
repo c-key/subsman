@@ -1,5 +1,6 @@
 <script lang="ts">
   import type {Contract, OpenPayment, Payment} from '../../lib/api/types';
+  import {editable} from '../../lib/access';
   import {dateLabel, fill, locale, text} from '../../lib/i18n';
   import {formatPrice} from '../../lib/money';
   import type {PaymentDraft} from './drafts';
@@ -35,7 +36,7 @@
   {#if contract.open.length || contract.payments.length}
     <table class="stacked">
       <thead><tr>
-        <th scope="col">{$text.period}</th><th scope="col">{$text.fields.minor}</th><th scope="col">{$text.fields.status}</th><th scope="col">{$text.actions}</th>
+        <th scope="col">{$text.period}</th><th scope="col">{$text.fields.minor}</th><th scope="col">{$text.fields.status}</th>{#if $editable}<th scope="col">{$text.actions}</th>{/if}
       </tr></thead>
       <tbody>
         {#each contract.open as payment (payment.due)}
@@ -43,7 +44,7 @@
             <td data-label={$text.period}>{period(payment)}</td>
             <td data-label={$text.fields.minor}>{formatPrice(payment.minor, payment.currency, $locale)} <small>{payment.tier}</small></td>
             <td data-label={$text.fields.status}><mark>{$text.openState}</mark></td>
-            <td data-label={$text.actions}><button class="text" type="button" disabled={busy} onclick={() => onEdit(payment)}>{$text.markPaid}</button></td>
+            {#if $editable}<td data-label={$text.actions}><button class="text" type="button" disabled={busy} onclick={() => onEdit(payment)}>{$text.markPaid}</button></td>{/if}
           </tr>
         {/each}
         {#each contract.payments as payment (payment.due)}
@@ -55,10 +56,10 @@
               {#if payment.automatic}<small>{$text.automatic}</small>{/if}
               {#if payment.note}<small>{payment.note}</small>{/if}
             </td>
-            <td data-label={$text.actions}>
+            {#if $editable}<td data-label={$text.actions}>
               <button class="text" type="button" disabled={busy} onclick={() => onEdit(payment)}>{$text.adjust}</button>
               {#if !payment.automatic}<button class="text" type="button" disabled={busy} onclick={() => onReopen(payment.due)}>{$text.reopen}</button>{/if}
-            </td>
+            </td>{/if}
           </tr>
         {/each}
       </tbody>

@@ -3,12 +3,12 @@ declare(strict_types=1);
 
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
-use SubsMan\Application\Dto\Reminder;
+use SubsMan\Application\Dto\{Mail, Reminder};
 use SubsMan\Domain\ValueObject\Day;
-use SubsMan\Infrastructure\Mail\{ReminderSenderFactory, SmtpReminderSender};
+use SubsMan\Infrastructure\Mail\{MailSenderFactory, SmtpMailSender};
 
 #[Group('classic')]
-final class FileReminderSenderTest extends TestCase
+final class MailSenderTest extends TestCase
 {
     public function testMailIsStoredInsteadOfSent(): void
     {
@@ -16,7 +16,7 @@ final class FileReminderSenderTest extends TestCase
         mkdir($dir, 0700);
         try {
             $day = new Day('2026-12-24');
-            ReminderSenderFactory::create(['mail_transport'=>'file'], $dir)->send('test@example.org', new Reminder('k', 'Müsli-Abo', 'Zahlung', $day, $day));
+            MailSenderFactory::create(['mail_transport'=>'file'], $dir)->send('test@example.org', Mail::reminder(new Reminder('k', 'Müsli-Abo', 'Zahlung', $day, $day)));
             $files = glob($dir . '/mail-outbox/*.txt') ?: [];
             self::assertCount(1, $files);
             self::assertSame("An: test@example.org\nBetreff: SubsMan: Zahlung am 24.12.2026\n\nMüsli-Abo\nZahlung am 24.12.2026\n", file_get_contents($files[0]));
@@ -29,17 +29,17 @@ final class FileReminderSenderTest extends TestCase
 
     public function testSmtpRemainsTheDefaultAndUnknownTransportFails(): void
     {
-        self::assertInstanceOf(SmtpReminderSender::class, ReminderSenderFactory::create(['smtp'=>[]], ''));
+        self::assertInstanceOf(SmtpMailSender::class, MailSenderFactory::create(['smtp'=>[]], ''));
         $this->expectException(RuntimeException::class);
-        ReminderSenderFactory::create(['mail_transport'=>'pigeon'], '');
+        MailSenderFactory::create(['mail_transport'=>'pigeon'], '');
     }
 
     /** The port is closed: a connection attempt would fail with a different error. */
     public function testSmtpWithoutEncryptionIsRefusedBeforeConnecting(): void
     {
         $day = new Day('2026-12-24');
-        $sender = new SmtpReminderSender(['host' => '127.0.0.1', 'port' => 1, 'username' => 'test', 'password' => 'test', 'from' => 'test@example.org', 'security' => '']);
+        $sender = new SmtpMailSender(['host' => '127.0.0.1', 'port' => 1, 'username' => 'test', 'password' => 'test', 'from' => 'test@example.org', 'security' => '']);
         $this->expectExceptionObject(new RuntimeException('SMTP-TLS fehlt.'));
-        $sender->send('test@example.org', new Reminder('k', 'A', 'Zahlung', $day, $day));
+        $sender->send('test@example.org', new Mail('A', 'B'));
     }
 }

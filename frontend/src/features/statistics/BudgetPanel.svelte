@@ -1,5 +1,6 @@
 <script lang="ts">
   import type {Budget, Card} from '../../lib/api/types';
+  import {editable} from '../../lib/access';
   import {fill, locale, text} from '../../lib/i18n';
   import {amountText, formatPrice, parseAmount} from '../../lib/money';
   import {usage} from './costs';
@@ -23,7 +24,7 @@
 </script>
 <section class="panel" aria-labelledby="budgets-title">
   <div class="heading"><h2 id="budgets-title">{$text.budgets}</h2>
-    {#if !draft}<button class="text" type="button" disabled={busy} onclick={() => { draft = {category: '', currency: cards.find(c => c.currency)?.currency ?? 'EUR', amount: '', existing: false}; }}>{$text.add}</button>{/if}</div>
+    {#if $editable && !draft}<button class="text" type="button" disabled={busy} onclick={() => { draft = {category: '', currency: cards.find(c => c.currency)?.currency ?? 'EUR', amount: '', existing: false}; }}>{$text.add}</button>{/if}</div>
   {#if rows.length}<ul class="bars budgets">
     {#each rows as row (row.currency + row.category)}
       <li class={{over: row.used > row.minor}}>
@@ -31,10 +32,10 @@
         <span>{fill($text.budgetUsed, {used: formatPrice(row.used, row.currency, $locale), limit: formatPrice(row.minor, row.currency, $locale)})}</span>
         <progress max="100" value={Math.min(100, row.percent)} aria-label="{$text.budget}: {nameOf(row)}, {row.currency}"></progress>
         <small>{fill(row.used > row.minor ? $text.budgetOver : $text.budgetLeft, {amount: formatPrice(Math.abs(row.minor - row.used), row.currency, $locale)})}</small>
-        <span class="controls">
+        {#if $editable}<span class="controls">
           <button class="text" type="button" disabled={busy} aria-label="{$text.edit}: {nameOf(row)}, {row.currency}"
             onclick={() => { draft = {category: row.category, currency: row.currency, amount: amountText(row.minor, row.currency, $locale), existing: true}; }}>{$text.edit}</button>
-          <button class="text danger" type="button" disabled={busy} aria-label="{$text.remove}: {nameOf(row)}, {row.currency}" onclick={() => onRemove(row)}>{$text.remove}</button></span>
+          <button class="text danger" type="button" disabled={busy} aria-label="{$text.remove}: {nameOf(row)}, {row.currency}" onclick={() => onRemove(row)}>{$text.remove}</button></span>{/if}
       </li>
     {/each}
   </ul>{:else if !draft}<p>{$text.noBudgets}</p>{/if}

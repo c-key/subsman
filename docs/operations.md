@@ -11,6 +11,7 @@ SubsMan liest `config.local.php` neben `public/`. Die Umgebungsvariable `SUBSMAN
 | `data` | keiner, Pflicht | absoluter Pfad zum Datenverzeichnis, beschreibbar und außerhalb des Webverzeichnisses |
 | `timezone` | `Europe/Berlin` | bestimmt, wann ein neuer Tag beginnt |
 | `allow_http_local` | `false` | erlaubt HTTP, nur auf dem eigenen Rechner einschalten |
+| `url` | keiner | Adresse der Anwendung im Browser, z. B. `https://example.org/subsman/`. Steht in den Mails zum Zurücksetzen, ohne sie gehen diese Mails nicht |
 | `design` | `standard` | Design der Anmeldeseite und neuer Konten |
 | `mail_transport` | `smtp` | `smtp` verschickt, `file` legt Dateien unter `<data>/mail-outbox` ab |
 | `smtp` | keiner | `host`, `port`, `username`, `password`, `from` und `security`: `tls` für STARTTLS (meist Port 587), `ssl` für TLS ab Verbindungsbeginn (meist Port 465) |
@@ -21,14 +22,27 @@ In der Vorlage `config.example.php` steht `mail_transport` auf `file`, damit nie
 
 | Befehl | Wirkung |
 | --- | --- |
-| `php bin/console.php add-user <E-Mail> [Benutzername]` | Konto anlegen, das Passwort kommt über die Eingabe |
+| `php bin/console.php add-user <E-Mail> [Benutzername]` | Konto anlegen, das Passwort kommt über die Eingabe. Das erste Konto wird Admin, jedes weitere Editor |
 | `php bin/console.php set-username <E-Mail> <Benutzername>` | Benutzername setzen oder ändern |
+| `php bin/console.php set-role <E-Mail> <viewer\|editor\|admin>` | Rolle setzen, hebt auch eine Sperre auf |
+| `php bin/console.php reset-link <E-Mail>` | Link für ein neues Passwort ausgeben, gilt einen Tag |
 | `php bin/console.php migrate` | alle Datenbanken auf den aktuellen Stand bringen |
 | `php bin/console.php notify` | fällige Erinnerungen verschicken |
 
-`add-user`, `set-username` und `notify` enden bei Fehlern mit Code 1. Läuft `notify` schon, endet der zweite Aufruf ohne Fehler.
+Bei Fehlern enden die Befehle mit Code 1. Läuft `notify` schon, endet der zweite Aufruf ohne Fehler.
 
-Einen Befehl zum Löschen von Konten oder zum Zurücksetzen vergessener Passwörter gibt es nicht.
+Einen Befehl zum Löschen von Konten gibt es nicht. Sperren und beendete Freigaben nehmen einem Konto jeden Zugang.
+
+## Konten verwalten
+
+Admins finden im Menü „Konten“ alle Konten und offenen Einladungen. Was die Rollen dürfen, steht unter [Sicherheit](security.md#rollen).
+
+- **Einladen:** Name, Rolle und Gültigkeit wählen, Link kopieren und selbst verschicken. Mit „Darf meine Verträge sehen“ ist die Freigabe gleich dabei.
+- **Passwort vergessen:** „Passwort zurücksetzen“ schickt der Person einen Link. Dafür müssen `url` und der Mailversand eingerichtet sein. Hat der einzige Admin sein Passwort vergessen, hilft `reset-link`.
+- **Zum Viewer machen:** Eigene Verträge bleiben gespeichert, sind aber nicht erreichbar. Erinnerungen, Kalenderabo und eigene Freigaben ruhen. Als Editor hat das Konto alles wieder.
+- **Sperren:** Das Konto wird abgemeldet und alles ruht, bis es entsperrt wird.
+
+Beim Update einer Installation von vor den Rollen wird ein einziges vorhandenes Konto Admin. Bei mehreren Konten bleiben alle Editor, bis `set-role` einen Admin bestimmt.
 
 ## Sichern und wiederherstellen
 
@@ -58,9 +72,11 @@ Die einzelnen Schritte stehen in der [Installation](hosting.md#aktualisieren), d
 | --- | --- |
 | „HTTPS erforderlich.“ | Seite über `https://` öffnen. Zeigt die Adresse schon HTTPS, setzt der Hoster hinter einem Proxy die Servervariable `HTTPS` nicht. Das muss der Hoster einstellen |
 | „Interner Serverfehler.“ | Typ des Fehlers im PHP-Fehlerprotokoll nachsehen. Häufig: `config.local.php` fehlt, Datenverzeichnis fehlt, ist nicht beschreibbar oder liegt im Webverzeichnis |
-| „Zu viele Anmeldeversuche.“ | zehn Minuten nach dem ersten Versuch geht es weiter |
+| „Zu viele Versuche.“ | zehn Minuten nach dem ersten Versuch geht es weiter |
 | „Der Vertrag wurde inzwischen geändert.“ | in einem anderen Fenster oder durch eine Umbenennung geändert, Vertrag neu öffnen |
 | Keine Mails, `notify` meldet einen Fehler | Zugangsdaten und `security` prüfen. Der nächste Lauf versucht es erneut |
-| Keine Mails, `notify` meldet nichts | `mail_transport` steht auf `file`, der Vorlauf ist nicht erreicht oder die Erinnerung wurde schon verschickt |
+| „In der Konfiguration fehlt die Adresse der Anwendung (url).“ | `url` in `config.local.php` eintragen |
+| Menüpunkt „Konten“ fehlt | das Konto ist kein Admin, `set-role` ausführen |
+| Keine Mails, `notify` meldet nichts | das Konto ist gesperrt oder Viewer, `mail_transport` steht auf `file`, der Vorlauf ist nicht erreicht oder die Erinnerung wurde schon verschickt |
 | `Schemaversion wird … nicht unterstützt` | Programm ist älter als die Datenbank, das neuere Bundle hochladen |
 | Kalender zeigt alte Termine | das Kalenderprogramm fragt meist nur einmal am Tag ab |

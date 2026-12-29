@@ -12,9 +12,9 @@ flowchart LR
     cron([Cronjob]) --> cli[bin/console.php]
     api --> app[Anwendung in src/]
     cli --> app
-    app --> accounts[(accounts.sqlite<br>Konten)]
+    app --> accounts[(accounts.sqlite<br>Konten, Rollen, Freigaben)]
     app --> one[(user-….sqlite<br>eine Datei je Konto)]
-    app -->|nur notify| mail[SMTP-Server<br>oder Dateien]
+    app -->|Erinnerung,<br>neues Passwort| mail[SMTP-Server<br>oder Dateien]
 ```
 
 Es gibt zwei Einstiege: `public/api.php` für Browser und Kalenderprogramme, `bin/console.php` für Verwaltung und Cron.
@@ -46,7 +46,7 @@ Der Zusammenbau darf alle Schichten verwenden. `Presentation` und `Infrastructur
 | `Infrastructure` | Ports mit PDO/SQLite, PHPMailer und Dateien umsetzen | Fachregeln enthalten |
 | `Presentation` | JSON prüfen und umwandeln, Fehler in Statuscodes übersetzen | SQL ausführen |
 
-Die Ports liegen unter `src/Application/Port`: Repositories für Verträge, Zahlungen, Einträge, Budgets, Einstellungen, Konten und Kalenderschlüssel, dazu `ReminderSchedule` und `ReminderSender`.
+Die Ports liegen unter `src/Application/Port`: Repositories für Verträge, Zahlungen, Einträge, Budgets, Einstellungen, Konten, Freigaben, Links und Kalenderschlüssel, dazu `ReminderSchedule` und `MailSender`.
 
 ## Weg einer Änderung
 
@@ -61,7 +61,7 @@ sequenceDiagram
     participant V as Contract
     participant R as SqliteContractRepository
     B->>K: PUT contracts/{id}/terms mit revision 7
-    K->>K: HTTPS, Header, Größe, Sitzung
+    K->>K: HTTPS, Header, Größe, Sitzung, Rolle
     K->>C: Datenbank des angemeldeten Kontos
     C->>C: JSON in Terms umwandeln
     C->>H: ChangeTermsCommand
@@ -104,7 +104,7 @@ sequenceDiagram
     participant M as Versand
     C->>N: stündlich
     N->>N: Sperrdatei, zweiter Lauf endet sofort
-    loop jedes Konto
+    loop jedes Konto, außer gesperrte und Viewer
         N->>S: E-Mail und heutiges Datum
         S->>D: Termine mit erreichtem Vorlauf
         loop jeder Termin ohne Vermerk
@@ -137,14 +137,16 @@ Erwartete Fachfehler sind Exceptions. `HttpError::fromException` ordnet ihnen ei
 | Exceptions statt `Result`-Typ | alle Aufrufer brechen bei einem Konflikt ab | nur ein Rückgabeweg |
 | Dependency Injection nur am Einstieg | PHP-DI verdrahtet `Kernel`, `Installation` und Logger | alles andere entsteht mit `new` |
 | Diagramme als eigenes SVG und CSS | keine Bibliothek, passt zur Content Security Policy | neue Diagrammarten sind Handarbeit |
-| Kontenanlage nur per Kommandozeile | keine öffentliche Registrierung zu schützen | ohne SSH geht es über den eigenen Rechner |
+| Neue Konten nur über Einladung oder Kommandozeile | keine öffentliche Registrierung zu schützen | das erste Konto braucht die Kommandozeile |
+| Freigabe gilt für alle Verträge eines Kontos | der Server öffnet einfach die andere Datei, jede Leseansicht funktioniert unverändert | einzelne Verträge lassen sich nicht freigeben |
+| Rechte zentral in `RouteAccess` als Liste des Erlaubten | eine vergessene Route ist gesperrt statt offen | neue Leserouten für Viewer dort eintragen |
 
 ## Ordner
 
 | Pfad | Inhalt |
 | --- | --- |
 | `public/` | einziger öffentlicher Ordner: `api.php`, `.htaccess` und der Build der Oberfläche |
-| `bin/console.php` | `add-user`, `set-username`, `migrate`, `notify` |
+| `bin/console.php` | `add-user`, `set-username`, `set-role`, `reset-link`, `migrate`, `notify` |
 | `src/` | PHP nach den Schichten oben |
 | `sql/` | Abfragen und nummerierte Migrationen |
 | `frontend/` | Oberfläche, Design-Editor, Vitest und Browsertests |

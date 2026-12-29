@@ -4,21 +4,39 @@ Im Datenverzeichnis liegen eine Datenbank für alle Konten und eine je Konto:
 
 | Datei | Inhalt |
 | --- | --- |
-| `accounts.sqlite` | Konten, Passwort-Hashes, Anmeldeversuche |
+| `accounts.sqlite` | Konten mit Rolle, Freigaben, offene Links, Passwort-Hashes, Anmeldeversuche |
 | `user-<Konto-ID>.sqlite` | Verträge, Zahlungen und Einstellungen eines Kontos |
 | `notify.lock` | Sperre gegen parallele Läufe von `notify` |
-| `mail-outbox/` | Erinnerungen als Dateien, nur mit `mail_transport` = `file` |
+| `mail-outbox/` | Mails als Dateien, nur mit `mail_transport` = `file` |
 
 ## Kontendatenbank
 
 ```mermaid
 erDiagram
+    accounts ||--o{ shares : "gibt frei oder sieht"
+    accounts ||--o{ links : "lädt ein oder setzt zurück"
     accounts {
         TEXT id PK "32 Hex-Zeichen, Teil des Dateinamens"
         TEXT email UK
         TEXT hash "password_hash"
         TEXT username UK "freiwillig, ohne Groß- und Kleinschreibung"
         TEXT calendar_hash UK "SHA-256 des Abo-Schlüssels"
+        TEXT role "viewer, editor oder admin"
+        INTEGER blocked "0 oder 1"
+    }
+    shares {
+        TEXT owner_id PK, FK "wem die Verträge gehören"
+        TEXT viewer_id PK, FK "wer sie sieht"
+    }
+    links {
+        TEXT hash PK "SHA-256 des Schlüssels"
+        TEXT purpose "invite oder reset"
+        TEXT name
+        TEXT role "der Einladung"
+        INTEGER share "Freigabe durch den Admin"
+        TEXT account_id FK "nur bei reset"
+        TEXT created_by FK "nur bei invite"
+        INTEGER expires "Unix-Zeit"
     }
     login_attempts {
         TEXT ip PK
@@ -112,6 +130,7 @@ flowchart LR
 | `accounts/002-login-attempts` | Anmeldeversuche |
 | `accounts/003-username` | Benutzername, vorhandene Konten bleiben ohne |
 | `accounts/004-calendar` | Schlüssel für das Kalenderabo |
+| `accounts/005-roles` | Rollen, Sperre, Freigaben, Links. Ein einziges vorhandenes Konto wird Admin, bei mehreren bleiben alle Editor |
 | `user/001-contracts` | Verträge, Konditionen, Versandvermerke |
 | `user/002-v1-planning` | Turnus, Verlängerung, Zahlungen, Einordnung. Der frühere Monatsturnus wird übernommen, die Erfassung vorhandener Verträge beginnt am Tag der Migration |
 | `user/003-profiles` | Aussehen der Profile |

@@ -25,10 +25,24 @@ final class SqliteMigrationTest extends TestCase
         $migrator = new SqliteMigrator(__DIR__ . '/../sql/migrations/accounts');
         $migrator->migrate($db);
         $migrator->migrate($db);
-        self::assertSame(4, (int) $db->query('PRAGMA user_version')->fetchColumn());
+        self::assertSame(5, (int) $db->query('PRAGMA user_version')->fetchColumn());
         self::assertSame('test@example.org', $db->query('SELECT email FROM accounts')->fetchColumn());
         self::assertSame(3, (int) $db->query('SELECT attempts FROM login_attempts')->fetchColumn());
         self::assertSame('login_attempts_expiry', $db->query("SELECT name FROM sqlite_master WHERE name='login_attempts_expiry'")->fetchColumn());
+    }
+
+    public function testOnlyASingleExistingAccountBecomesAdmin(): void
+    {
+        foreach ([1 => ['admin'], 2 => ['editor', 'editor']] as $count => $roles) {
+            $db = new PDO('sqlite::memory:');
+            foreach (['001-accounts', '002-login-attempts', '003-username', '004-calendar'] as $step) {
+                $db->exec((string)file_get_contents(__DIR__ . "/../sql/migrations/accounts/$step.sql"));
+            }
+            for ($i = 0; $i < $count; ++$i) { $db->exec("INSERT INTO accounts (id, email, hash) VALUES ('$i', '$i@example.org', 'x')"); }
+            $db->exec('PRAGMA user_version=4');
+            (new SqliteMigrator(__DIR__ . '/../sql/migrations/accounts'))->migrate($db);
+            self::assertSame($roles, $db->query('SELECT role FROM accounts')->fetchAll(PDO::FETCH_COLUMN));
+        }
     }
 
     public function testVersionOneContractsKeepTheirDataWithoutBacklogOfOpenPayments(): void
