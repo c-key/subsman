@@ -38,6 +38,10 @@ jobs:
       - run: npm --prefix frontend run verify
   browser:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        server: [php, apache]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: {persist-credentials: false}
@@ -55,9 +59,11 @@ jobs:
       - run: npm --prefix frontend ci && npm --prefix frontend run build
       - run: npx playwright install --with-deps chromium
         working-directory: frontend
+      - if: matrix.server == 'apache'
+        run: docker build -t subsman-apache tools/apache && echo E2E_APACHE_IMAGE=subsman-apache >> "$GITHUB_ENV"
       - run: npm --prefix frontend run e2e
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
-          name: browser-results
+          name: browser-results-${{ matrix.server }}
           path: build/e2e/results/

@@ -1,5 +1,11 @@
 name: Security scan
-on: [push, workflow_dispatch]
+on:
+  # GitHub runs the schedule and the manual start only for the workflow on the default branch.
+  schedule:
+    - cron: '17 2 * * *'
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
 permissions:
   contents: read
 concurrency:
@@ -25,14 +31,9 @@ jobs:
           node-version: '22'
       - run: composer install --no-dev --no-interaction --prefer-dist --no-plugins --no-scripts
       - run: npm --prefix frontend ci && npm --prefix frontend run build
-      - run: npx playwright install --with-deps chromium
-        working-directory: frontend
       - run: docker build -t subsman-apache tools/apache && docker build -t subsman-zap tools/zap
-      - name: Browser tests with Apache
-        run: npm --prefix frontend run e2e
       - name: Record requests
         run: |
-          docker rm --force subsman-e2e # In case the browser tests left it running.
           mkdir -p build/zap
           node frontend/e2e/server.js > build/zap/server.log 2>&1 &
           curl --silent --fail --output /dev/null --retry 30 --retry-delay 1 --retry-all-errors http://127.0.0.1:8099/api/design
@@ -48,7 +49,5 @@ jobs:
         if: always()
         with:
           name: zap
-          path: |
-            build/zap/
-            build/e2e/results/
+          path: build/zap/
           if-no-files-found: error

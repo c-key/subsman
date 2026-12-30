@@ -43,13 +43,15 @@ PHPUnit scheitert auch bei Warnungen und Hinweisen von PHP. Beim letzten Mutatio
 
 Nicht automatisch geprüft: SMTP-Zustellung, das Abo in einem echten Kalenderprogramm, Cron und HTTPS auf dem Zielhosting. Die Schritte dafür stehen in der [Abnahme](v1.md#stand-der-freigabe).
 
+Die CI führt die Browsertests zweimal aus, mit dem Server von PHP und mit Apache (`tools/apache`). Der Lauf mit Apache prüft auch `public/.htaccess` und `public/api/.htaccess`.
+
 ## Sicherheitsscan mit OWASP ZAP
 
-Der Workflow „Security scan“ startet SubsMan mit Testkonten in einem Container mit Apache und PHP 8.5 (`tools/apache`). Dort laufen zuerst alle Browsertests. Das prüft auch `public/.htaccess` und `public/api/.htaccess`.
+Der Workflow „Security scan“ läuft jede Nacht, bei Pull Requests nach `main` und von Hand über „Run workflow“. Er startet SubsMan mit Testkonten in einem Container mit Apache und PHP 8.5 (`tools/apache`). GitHub startet nächtliche Läufe und Läufe von Hand nur, wenn der Workflow auf `main` liegt.
 
 ```mermaid
 flowchart LR
-    tests[Browsertests<br>mit Apache] --> record[record.mjs ruft jede<br>Route einmal auf]
+    apache[SubsMan<br>mit Apache] --> record[record.mjs ruft jede<br>Route einmal auf]
     record --> har[(requests.har)]
     har --> zap[ZAP greift jede<br>Anfrage an]
     zap --> result[result.mjs zählt Funde<br>und Serverfehler]
