@@ -200,7 +200,7 @@ test('entries can be renamed and merged and get icons, profiles get a colour and
   }
   await page.getByRole('button', {name: /^Menü/}).click();
   await page.getByRole('button', {name: 'Einträge verwalten'}).click();
-  const group = (name: string) => page.getByRole('region', {name, exact: true});
+  const group = (name: string) => page.getByRole('tabpanel', {name, exact: true});
 
   await group('Kategorien').getByRole('button', {name: 'Bearbeiten: Medein'}).click();
   await group('Kategorien').getByLabel('Name').fill('Medien');
@@ -213,12 +213,14 @@ test('entries can be renamed and merged and get icons, profiles get a colour and
   await expect(group('Kategorien').getByText('Medien', {exact: true})).toBeVisible();
   await expect(group('Kategorien').getByText('Medein')).toHaveCount(0);
 
+  await page.getByRole('tab', {name: /^Anbieter/}).click();
   await group('Anbieter').getByRole('button', {name: 'Bearbeiten: Verlag', exact: true}).click();
   await group('Anbieter').getByLabel('Name').fill('Verlag GmbH');
   page.once('dialog', question => question.accept());
   await group('Anbieter').getByRole('button', {name: 'Speichern'}).click();
   await expect(group('Anbieter').getByText('Verlag', {exact: true})).toHaveCount(0);
 
+  await page.getByRole('tab', {name: /^Profile/}).click();
   const profiles = group('Profile');
   await profiles.getByRole('button', {name: 'Bearbeiten: Erna'}).click();
   await profiles.getByLabel('Bild').setInputFiles({name: 'kaputt.png', mimeType: 'image/png', buffer: Buffer.from('kein Bild')});
@@ -246,7 +248,7 @@ test('entries can be added and deleted after showing where they are used', async
   await login(page);
   await page.getByRole('button', {name: /^Menü/}).click();
   await page.getByRole('button', {name: 'Einträge verwalten'}).click();
-  const categories = page.getByRole('region', {name: 'Kategorien', exact: true});
+  const categories = page.getByRole('tabpanel', {name: 'Kategorien', exact: true});
   const row = categories.getByRole('listitem').filter({hasText: 'Verein'});
   const add = async () => {
     await categories.getByRole('button', {name: 'Hinzufügen: Kategorien'}).click();
@@ -260,6 +262,8 @@ test('entries can be added and deleted after showing where they are used', async
   await add();
   await expect(page.getByRole('alert')).toContainText('gibt es schon');
 
+  // The rejected form is still open.
+  page.once('dialog', dialog => dialog.accept());
   await page.getByRole('button', {name: 'Verträge', exact: true}).click();
   await create(page, 'Sportverein', async dialog => {
     await dialog.getByRole('combobox', {name: 'Kategorie'}).click();
@@ -278,6 +282,48 @@ test('entries can be added and deleted after showing where they are used', async
   await expect(row).toHaveCount(0);
   await page.getByRole('button', {name: 'Verträge', exact: true}).click();
   await expect(page.getByRole('listitem').filter({hasText: 'Sportverein'}).locator('.entry')).toHaveCount(0);
+});
+
+test('lists of entries keep their input while switching and ask before it is lost', async ({page}) => {
+  await page.setViewportSize({width: 360, height: 740});
+  await login(page);
+  const nav = page.getByRole('navigation', {name: 'Ansichten'});
+  // A click leaves no focus ring, whether the view loads data or not, and the button keeps the focus.
+  for (const name of ['Auswertung', 'Termine']) {
+    await nav.getByRole('button', {name}).click();
+    await expect(nav.getByRole('button', {name})).toBeFocused();
+    await expect(nav.getByRole('button', {name})).toHaveCSS('box-shadow', 'none');
+  }
+  await page.getByRole('button', {name: /^Menü/}).click();
+  await page.getByRole('button', {name: 'Einträge verwalten'}).click();
+  const tab = (name: string) => page.getByRole('tab', {name: new RegExp('^' + name)});
+  await expect(page.getByRole('tabpanel')).toHaveCount(1);
+  await page.getByRole('button', {name: 'Hinzufügen: Kategorien'}).click();
+  await page.getByLabel('Name').fill('Halb fertig');
+  await tab('Kategorien').focus();
+  await page.keyboard.press('ArrowLeft');
+  await expect(tab('Anbieter')).toBeFocused();
+  await expect(page.getByRole('tabpanel', {name: 'Anbieter'})).toBeVisible();
+  await expect(tab('Kategorien')).toContainText('nicht gespeichert');
+  await page.getByRole('button', {name: 'Hinzufügen: Anbieter'}).click();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+
+  let question = '';
+  page.once('dialog', dialog => { question = dialog.message(); return dialog.dismiss(); });
+  await nav.getByRole('button', {name: 'Verträge'}).click();
+  // Only lists with input are named, the empty form is not.
+  expect(question).toContain('unter Kategorien. Seite verlassen');
+  await tab('Kategorien').click();
+  await expect(page.getByRole('tabpanel').getByRole('textbox', {name: 'Name'})).toHaveValue('Halb fertig');
+  page.once('dialog', dialog => { question = dialog.type(); return dialog.dismiss(); });
+  await page.close({runBeforeUnload: true});
+  await expect.poll(() => question).toBe('beforeunload');
+  page.once('dialog', dialog => dialog.accept());
+  await nav.getByRole('button', {name: 'Verträge'}).click();
+  await expect(page.getByRole('button', {name: 'Neuer Vertrag'})).toBeVisible();
+  await expect(page.getByRole('tablist')).toHaveCount(0);
+  await nav.getByRole('button', {name: 'Auswertung'}).click();
+  await expect(page.getByRole('heading', {name: 'Budgets'})).toBeVisible();
 });
 
 test('the table layout is stored with the account and lists paused contracts separately', async ({page, browser}) => {

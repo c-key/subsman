@@ -48,6 +48,15 @@ final class PaymentHistoryTest extends TestCase
         ], $contract['payments']);
     }
 
+    public function testOpenPaymentsStayAListWhenOneInTheMiddleIsRecorded(): void
+    {
+        $path = $this->create(['trackedFrom'=>'2026-01-01']);
+        $this->api->call('PUT', $path . '/payments', ['revision'=>1, 'due'=>'2026-02-01']);
+        $open = $this->api->call('GET', $path)['open'];
+        self::assertSame(['2026-01-01', '2026-03-01'], array_column($open, 'due'));
+        self::assertTrue(array_is_list($open));
+    }
+
     public function testReopenedPaymentIsOpenAgain(): void
     {
         $path = $this->create(['trackedFrom'=>'2026-03-01']);

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import {onMount} from 'svelte';
+  import {onMount, tick} from 'svelte';
   import {errorMessage} from './src/lib/api/errors';
   import {editable, owner, readLink} from './src/lib/access';
   import {api} from './src/lib/api/client.js';
@@ -42,6 +42,8 @@
   let calendarKey = $state('');
   let view = $state<typeof views[number] | 'account' | 'labels' | 'shares' | 'users'>('contracts');
   let saved = $state(false);
+  /** Lists with input that leaving the page would discard. */
+  let unsaved = $state<Grouping[]>([]);
   let contract = $state<Contract | null>(null);
   let form = $state<ContractDraft | null>(null);
   let terms = $state<TermsDraft | null>(null);
@@ -60,6 +62,7 @@
 
   async function run(task: () => Promise<void>, initial = false) {
     if (busy) return;
+    const focused = document.activeElement;
     busy = true;
     failure = null;
     saved = false;
@@ -72,6 +75,9 @@
       else if (code === 'access.denied' && account) await recover();
       if (!initial || status !== 401) failure = {code, field};
     } finally { busy = false; ready = true; }
+    // Buttons are disabled meanwhile, which takes the focus away from the one just used.
+    await tick();
+    if (document.activeElement === document.body && focused instanceof HTMLElement && focused.isConnected) focused.focus({preventScroll: true});
   }
 
   /** Nothing of one account may remain visible for the next. */
@@ -144,7 +150,13 @@
   }
   function close() { contract = null; form = null; terms = null; payment = null; }
   function open(id: string) { return run(() => load(id)); }
+  function mayLeave() {
+    return !unsaved.length || window.confirm(fill($text.confirmLeave, {names: unsaved.map(kind => $text.labelKinds[kind]).join(', ')}));
+  }
   function show(next: typeof view) {
+    if (next === view || mayLeave()) return go(next);
+  }
+  function go(next: typeof view) {
     close();
     failure = null;
     saved = false;
@@ -262,6 +274,7 @@
     });
   }
   function logout() {
+    if (!mayLeave()) return;
     return run(async () => { await api('logout', 'POST'); forget(); });
   }
   function reload() {
@@ -269,8 +282,8 @@
   }
 
   function newContract() {
-    if (!overview) return;
-    show('contracts');
+    if (!overview || !mayLeave()) return;
+    void go('contracts');
     form = emptyContract(overview.today);
   }
   function clone() {
@@ -336,7 +349,7 @@
   $effect(() => { if (ready && !account) void showDefaultDesign(); });
 </script>
 
-<svelte:window onhashchange={openLink} />
+<svelte:window onhashchange={openLink} onbeforeunload={(event) => { if (unsaved.length) event.preventDefault(); }} />
 <header class="container masthead">
   <h1>SubsMan</h1>
   <div class="settings">
@@ -401,7 +414,7 @@
     <PaymentHistory {contract} {busy} bind:draft={payment}
       onEdit={editPayment} onReopen={reopenPayment} onSave={savePayment} onCancel={() => { payment = null; }} />
   {:else if view === 'labels'}
-    <LabelManager {overview} {busy} onSave={saveLabel} onRemove={removeLabel} onProblem={(code) => { failure = {code, field: ''}; }} />
+    <LabelManager {overview} {busy} onSave={saveLabel} onRemove={removeLabel} onUnsaved={(kinds) => { unsaved = kinds; }} onProblem={(code) => { failure = {code, field: ''}; }} />
   {:else if view === 'agenda'}
     <Agenda {overview} month={agendaMonth} {busy} onOpen={open} onPaid={quickPaid} onLayout={saveAgendaLayout} onMonth={(month) => run(() => loadMonth(month))}>
       <CalendarAccess active={account.calendar} {calendarKey} {busy} onCreate={createCalendar} onRevoke={revokeCalendar} />

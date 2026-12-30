@@ -20,7 +20,7 @@ const de = {
   editTitle: 'Vertrag bearbeiten', exportDb: 'SQLite exportieren', save: 'Speichern', cancel: 'Abbrechen', back: 'Zurück zur Übersicht', reload: 'Neu laden',
   clone: 'Klonen', copySuffix: '(Kopie)', suspend: 'Pausieren', resume: 'Fortsetzen', remove: 'Löschen',
   confirmRemove: '„{name}“ mit allen Konditionen und Zahlungen endgültig löschen?', confirmWithdraw: 'Geplante Änderung ab {date} zurückziehen?',
-  confirmDiscard: 'Eingaben verwerfen?', confirmReopen: 'Zahlung vom {date} wieder als offen führen?',
+  confirmDiscard: 'Eingaben verwerfen?', confirmLeave: 'Nicht gespeicherte Eingaben unter {names}. Seite verlassen und Eingaben verwerfen?', unsaved: 'nicht gespeichert', confirmReopen: 'Zahlung vom {date} wieder als offen führen?',
   basics: 'Vertrag', terms: 'Konditionen', billing: 'Zahlung', renewalAndNotice: 'Verlängerung und Kündigung', reminder: 'Erinnerung', assignment: 'Einordnung',
   fields: {
     username: 'Benutzername', email: 'E-Mail', newPassword: 'Neues Passwort', currentPassword: 'Aktuelles Passwort',
@@ -96,7 +96,7 @@ const en: typeof de = {
   editTitle: 'Edit contract', exportDb: 'Export SQLite', save: 'Save', cancel: 'Cancel', back: 'Back to overview', reload: 'Reload',
   clone: 'Clone', copySuffix: '(copy)', suspend: 'Pause', resume: 'Resume', remove: 'Delete',
   confirmRemove: 'Permanently delete “{name}” with all terms and payments?', confirmWithdraw: 'Withdraw the change scheduled for {date}?',
-  confirmDiscard: 'Discard your input?', confirmReopen: 'Mark the payment of {date} as open again?',
+  confirmDiscard: 'Discard your input?', confirmLeave: 'Unsaved input under {names}. Leave the page and discard it?', unsaved: 'not saved', confirmReopen: 'Mark the payment of {date} as open again?',
   basics: 'Contract', terms: 'Terms', billing: 'Payment', renewalAndNotice: 'Renewal and cancellation', reminder: 'Reminder', assignment: 'Organisation',
   fields: {
     username: 'Username', email: 'Email', newPassword: 'New password', currentPassword: 'Current password',

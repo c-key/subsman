@@ -35,7 +35,7 @@
     {#each pages as [page, title, allowed] (page)}
       {#if allowed}<button class="text" type="button" disabled={busy} onclick={() => { open = false; onShow(page); }}>{title}</button>{/if}
     {/each}
-    {#if editor}<a href={apiUrl('export')} onclick={() => { open = false; }}>{$text.exportDb}</a>{/if}
+    {#if editor}<a href={apiUrl('export')} download onclick={() => { open = false; }}>{$text.exportDb}</a>{/if}
     <button class="text" type="button" disabled={busy} onclick={onLogout}>{$text.logout}</button>
   </div>
 </div>
