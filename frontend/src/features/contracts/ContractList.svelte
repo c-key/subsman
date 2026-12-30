@@ -1,6 +1,6 @@
 <script lang="ts">
   import type {Card, EntryIcon as Icon, Layout, Profile} from '../../lib/api/types';
-  import {cycleLabel, dateLabel, fill, locale, text} from '../../lib/i18n';
+  import {cycleLabel, dateLabel, fill, locale, text, usesLabel} from '../../lib/i18n';
   import {amountText, formatPrice} from '../../lib/money';
   import Symbol from '../../lib/components/Symbol.svelte';
   import Totals from '../../lib/components/Totals.svelte';
@@ -52,7 +52,7 @@
     {#if filtering}<ContractFilters id="contract-filters" {cards} bind:filters />{/if}
     <FilterChips bind:filters onRemoved={() => filterButton?.focus()} />
     <Totals totals={totals(visible)} />
-    <p aria-live="polite"><small>{visible.length ? fill($text.shown, {count: visible.length}) : $text.noMatch}</small></p>
+    <p aria-live="polite"><small>{visible.length ? usesLabel(visible.length, $locale) : $text.noMatch}</small></p>
     {#each groups as {label, cards, heading} (heading)}
       {#if heading}<h2 class="group">{label}</h2>{/if}
       {#if layout === 'table'}<ContractTable {label} {cards} {profiles} {icons} {busy} bind:sorting bind:descending {onOpen} {onPaid} />

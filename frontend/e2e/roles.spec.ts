@@ -51,8 +51,15 @@ test('an invited viewer sees shared contracts and cannot change them', async ({p
 
     await expect(guest.getByText('Verträge von Erika')).toBeVisible();
     await expect(guest.getByRole('button', {name: 'Neuer Vertrag'})).toHaveCount(0);
+    // Without the button for a new contract the others still stand side by side.
+    await guest.setViewportSize({width: 1280, height: 740});
+    const first = await guest.getByRole('button', {name: 'Verträge', exact: true}).boundingBox();
+    const second = await guest.getByRole('button', {name: 'Termine', exact: true}).boundingBox();
+    expect(second!.x - first!.x - first!.width).toBeLessThan(20);
+    await guest.setViewportSize({width: 360, height: 740});
     await expect(guest.getByRole('button', {name: /^Bezahlt/})).toHaveCount(0);
     await guest.getByLabel('Suchen').fill('Geteilter Strom');
+    await expect(guest.getByText('1 Vertrag', {exact: true})).toBeVisible();
     await guest.getByRole('button', {name: 'Geteilter Strom', exact: true}).click();
     await expect(guest.getByText('Zählernummer 4711')).toBeVisible();
     for (const name of ['Bearbeiten', 'Klonen', 'Pausieren', 'Löschen', 'Änderung erfassen', 'Korrigieren', 'Als bezahlt erfassen']) {

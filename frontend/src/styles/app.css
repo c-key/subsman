@@ -27,7 +27,8 @@
 main.container { padding-top: 0; }
 h1, h2, h3, h4 { margin-bottom: .5rem; }
 .settings > *, .actions > *, .tabs > *, .heading > * { margin: 0; width: auto; }
-.tabs { margin-bottom: 1.25rem; }
+/* Pico spreads the children of nav over the full width. */
+.tabs { justify-content: flex-start; margin-bottom: 1.25rem; }
 .tabs [aria-current] { background: color-mix(in srgb, var(--pico-primary) 18%, transparent); font-weight: 600; }
 .tabs > :has(> .symbol) { margin-inline-start: auto; }
 .panel { background: var(--pico-card-background-color); box-shadow: var(--pico-card-box-shadow); border-radius: var(--pico-border-radius); padding: clamp(.85rem, 3vw, 1.5rem); margin-bottom: 1rem; min-width: 0; overflow-wrap: anywhere; }
