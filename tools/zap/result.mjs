@@ -1,11 +1,13 @@
-// Shows the findings as a note at the workflow run. Fails if the scan did not reach the application as intended.
+// Shows the findings as a note at the workflow run. Fails on high risks, server errors and scans that did not reach the application as intended.
 import {appendFileSync, readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 
 const folder = resolve(import.meta.dirname, '../../build/zap');
 const read = name => readFileSync(resolve(folder, name), 'utf8');
 const alerts = JSON.parse(read('report.json')).site.flatMap(site => site.alerts).sort((a, b) => b.riskcode - a.riskcode);
-const lines = alerts.map(alert => `${alert.riskdesc}: ${alert.name} (${alert.count}, rule ${alert.pluginid})`);
+// Confidence 0 marks the false positives listed in plan.yaml.
+const high = alerts.filter(alert => alert.riskcode === '3' && alert.confidence !== '0');
+const lines = alerts.map(alert => `${alert.confidence === '0' ? 'Ignored, ' : ''}${alert.riskdesc}: ${alert.name} (${alert.count}, rule ${alert.pluginid})`);
 
 const {entries} = JSON.parse(read('requests.har')).log;
 const sessions = new Set(entries.flatMap(({request}) => request.headers.filter(({name}) => name === 'Cookie').map(({value}) => value)));
@@ -27,5 +29,9 @@ if (process.env.GITHUB_STEP_SUMMARY) {
 }
 if (ended.length || attacked <= entries.length) {
   console.error('The scan did not test the application with valid sessions.');
+  process.exit(1);
+}
+if (high.length || failures.length) {
+  console.error('High risks or server errors found, see report.html and server.log in the artifact.');
   process.exit(1);
 }

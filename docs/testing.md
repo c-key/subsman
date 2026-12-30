@@ -59,7 +59,8 @@ flowchart LR
 - `tools/zap/record.mjs` meldet sich an und schreibt gültige Anfragen auf. ZAP ersetzt darin Felder, Parameter und Teile der Adresse durch Angriffe. Eine Route, die dort fehlt, greift ZAP nicht an.
 - Zwei Trigger in der Testdatenbank schalten die Grenze für Anmeldeversuche und das Hochzählen der Revision ab. Sonst bekäme ZAP fast nur Absagen. Beide Regeln prüfen `tests/KernelTest.php` und die Browsertests.
 - Nicht angegriffen werden `POST logout` und bei `PUT account` das Speichern, weil beides die Sitzung beendet. Skripte in der Oberfläche prüft ZAP nicht.
-- Funde lassen den Lauf noch nicht scheitern. Er scheitert, wenn ein Schritt abbricht, eine Sitzung während des Scans endet oder ZAP die API nicht erreicht.
+- Der Lauf scheitert bei einem Fund mit hohem Risiko, bei einem Serverfehler (Status 500), wenn eine Sitzung während des Scans endet oder ZAP die API nicht erreicht. Funde mit mittlerem und niedrigem Risiko sind informativ.
+- Geprüfte Fehlalarme stehen mit Begründung als `alertFilter` in `tools/zap/plan.yaml`.
 - Die Übersicht steht am Lauf, `report.html` und das Serverprotokoll liegen im Artefakt `zap`. Darin sind nur Testdaten.
 
 Der Scan ist nur für die Wegwerf-Installation gedacht. ZAP legt Einträge an, ändert und löscht sie.

@@ -35,7 +35,7 @@ Für Änderungen an der Oberfläche läuft zusätzlich `npx vite` in `frontend/`
 | `npm --prefix frontend audit` | bekannte Lücken in den npm-Paketen | blockiert |
 | `npm --prefix frontend run verify` | Typen, Vitest, Build | blockiert |
 | `npm --prefix frontend run e2e` | Abläufe im Browser, braucht vorher den Build | blockiert |
-| [Sicherheitsscan](testing.md#sicherheitsscan-mit-owasp-zap) | Browsertests mit Apache, danach Angriffe mit OWASP ZAP | Browsertests blockieren, Funde sind informativ |
+| [Sicherheitsscan](testing.md#sicherheitsscan-mit-owasp-zap) | Browsertests mit Apache, danach Angriffe mit OWASP ZAP | blockiert bei hohem Risiko und Serverfehlern |
 
 ```mermaid
 flowchart LR
@@ -43,7 +43,7 @@ flowchart LR
     push --> quality[Workflow<br>PHP quality]
     push --> scan[Workflow<br>Security scan]
     scan --> apache[Browsertests mit Apache]
-    scan -.->|Funde blockieren nicht| zap[OWASP ZAP]
+    scan --> zap[OWASP ZAP]
     zap --> r3[(zap)]
     acceptance --> php[PHPUnit<br>PHP 8.5 und 8.6]
     acceptance --> front[npm audit, Typen,<br>Vitest, Build]

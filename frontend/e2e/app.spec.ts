@@ -738,3 +738,9 @@ test('a reminder is written once', async ({page}) => {
   expect(notify()).toHaveLength(1);
   expect(notify()).toHaveLength(1);
 });
+
+test('the API does not name its PHP version', async ({request}) => {
+  const headers = (await request.get('/api/design')).headers();
+  expect(headers['x-content-type-options']).toBe('nosniff');
+  expect(headers).not.toHaveProperty('x-powered-by');
+});

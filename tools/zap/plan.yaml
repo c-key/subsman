@@ -12,6 +12,12 @@ jobs:
     parameters:
       type: har
       fileName: /zap/wrk/requests.har
+  - type: alertFilter
+    alertFilters:
+      # The export is a SQLite file for download, no browser runs text from it.
+      - {ruleId: 40014, newRisk: False Positive, url: 'http://127\.0\.0\.1:8099/api/export.*', urlRegex: true}
+      # ZAP replaces one month by the other. Both are valid, the route only accepts months and opens no files with them.
+      - {ruleId: 6, newRisk: False Positive, url: 'http://127\.0\.0\.1:8099/api/statistics/[0-9]{4}-[0-9]{2}/[0-9]{4}-[0-9]{2}', urlRegex: true}
   - type: passiveScan-wait
     parameters:
       maxDuration: 5

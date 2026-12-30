@@ -8,6 +8,7 @@ use SubsMan\Infrastructure\Bootstrap;
 use SubsMan\Presentation\Http\{HttpError, Kernel};
 
 ini_set('display_errors', '0');
+header_remove('X-Powered-By');
 header('Cache-Control: no-store');
 header('X-Content-Type-Options: nosniff');
 header("Content-Security-Policy: default-src 'none'; frame-ancestors 'none'");
