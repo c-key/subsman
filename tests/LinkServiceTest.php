@@ -61,6 +61,17 @@ final class LinkServiceTest extends TestCase
         self::assertSame([], $this->links->invitations(self::NOW + $days * 86400));
     }
 
+    public function testNewAccountsGetAnIdThatNamesTheirFile(): void
+    {
+        self::assertMatchesRegularExpression('/\A[a-f0-9]{32}\z/', $this->redeem($this->invite()));
+    }
+
+    public function testPasswordLinkGreetsWithTheUsernameOrElseTheAddress(): void
+    {
+        $names = array_map(fn(Account $account): string => $this->service->open($this->service->reset($account, self::NOW), self::NOW)->name, $this->users->all());
+        self::assertEqualsCanonicalizing(['Anna', 'other@example.org'], $names);
+    }
+
     public function testOnlyTheHashIsStoredAndExpiredLinksDisappear(): void
     {
         $key = $this->invite();
