@@ -32,15 +32,21 @@ Für Änderungen an der Oberfläche läuft zusätzlich `npx vite` in `frontend/`
 | `composer quality:layers` | Schichten nach `deptrac.yaml` | blockiert |
 | `composer quality:taint` | ungefilterte Eingaben mit Psalm | blockiert |
 | `composer quality:mutation` | Aussagekraft der Tests für `Domain` und `Application` | informativ |
+| `npm --prefix frontend audit` | bekannte Lücken in den npm-Paketen | blockiert |
 | `npm --prefix frontend run verify` | Typen, Vitest, Build | blockiert |
 | `npm --prefix frontend run e2e` | Abläufe im Browser, braucht vorher den Build | blockiert |
+| [Sicherheitsscan](testing.md#sicherheitsscan-mit-owasp-zap) | Browsertests mit Apache, danach Angriffe mit OWASP ZAP | Browsertests blockieren, Funde sind informativ |
 
 ```mermaid
 flowchart LR
     push[Push oder<br>Pull Request] --> acceptance[Workflow<br>Acceptance]
     push --> quality[Workflow<br>PHP quality]
+    push --> scan[Workflow<br>Security scan]
+    scan --> apache[Browsertests mit Apache]
+    scan -.->|Funde blockieren nicht| zap[OWASP ZAP]
+    zap --> r3[(zap)]
     acceptance --> php[PHPUnit<br>PHP 8.5 und 8.6]
-    acceptance --> front[Typen, Vitest, Build]
+    acceptance --> front[npm audit, Typen,<br>Vitest, Build]
     acceptance --> browser[Browsertests]
     quality --> static[audit, phpstan, complexity,<br>layers, taint]
     quality -.->|blockiert nicht| mutation[mutation]
@@ -76,7 +82,7 @@ Für die Browsertests einmal `npx playwright install chromium` in `frontend/` au
 ### Abhängigkeiten und CI
 
 - `composer.lock` und `package-lock.json` sind versioniert. Die CI installiert mit `npm ci` und ohne Composer-Plugins und Skripte.
-- GitHub Actions sind auf Commit-SHAs festgelegt und haben nur Leserechte. Dependabot schlägt monatlich Updates vor.
+- GitHub Actions sind auf Commit-SHAs festgelegt und haben nur Leserechte. Die Container-Images unter `tools/` sind auf ihren Digest festgelegt. Dependabot schlägt monatlich Updates vor.
 - Vor einer neuen Bibliothek prüfen, ob wenige eigene Zeilen reichen und ob die Lizenz zu MIT passt. Fremde Bestandteile im Release stehen in `THIRD-PARTY-NOTICES.md`.
 
 ### Git
@@ -112,6 +118,7 @@ flowchart LR
 2. Controller-Methode schreiben, Eingaben über `Input` lesen, Route in `ApiRoutes` eintragen. Sollen Viewer sie nutzen, auch in `RouteAccess`.
 3. Neue Fehler in `HttpError::fromException` und `errors.ts` aufnehmen.
 4. Test über die HTTP-Schnittstelle schreiben und [API](api.md) ergänzen.
+5. Eine gültige Anfrage in `tools/zap/record.mjs` eintragen, damit der Sicherheitsscan die Route angreift.
 
 ### Neues Design oder Icon
 

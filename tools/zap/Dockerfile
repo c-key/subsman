@@ -1,0 +1,2 @@
+# Dependabot updates the version here, the workflow only builds this file.
+FROM ghcr.io/zaproxy/zaproxy:stable@sha256:d0fa70b1d435b883ed66ab97f8b50a5406dc75e9fbaeef80a8884293c8f9437c

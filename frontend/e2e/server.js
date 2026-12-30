@@ -9,6 +9,12 @@ writeFileSync(env.SUBSMAN_CONFIG, `<?php return ${
 for (const {email, username, password} of Object.values(accounts)) {
   execFileSync(php, ['bin/console.php', 'add-user', email, ...(username ? [username] : [])], {cwd: root, env, input: password + '\n', stdio: ['pipe', 'ignore', 'pipe']});
 }
-const server = spawn(php, ['-S', '127.0.0.1:8099', '-t', 'public'], {cwd: root, env, stdio: 'inherit'});
+// Apache checks the .htaccess files as well. The container may only write to the test data.
+const apache = process.env.E2E_APACHE_IMAGE;
+const [command, args] = apache
+  ? ['docker', ['run', '--rm', '--init', '--name', 'subsman-e2e', '--network', 'host', '--user', `${process.getuid?.()}:${process.getgid?.()}`,
+    '--env', 'SUBSMAN_CONFIG', '--env', `SUBSMAN_ROOT=${root}`, '--volume', `${root}:${root}:ro`, '--volume', `${data}:${data}`, apache]]
+  : [php, ['-S', '127.0.0.1:8099', '-t', 'public']];
+const server = spawn(command, args, {cwd: root, env, stdio: 'inherit'});
 server.on('exit', code => process.exit(code ?? 1));
 for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => server.kill());

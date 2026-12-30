@@ -122,6 +122,7 @@ Kalenderprogramme können sich nicht anmelden, deshalb steht ein Schlüssel mit 
 - Links müssen mit `http` oder `https` beginnen.
 - Profilbilder sind PNG, JPEG oder WebP, der Server prüft den Inhalt. SVG ist ausgeschlossen, weil es Skripte enthalten kann.
 - Psalm verfolgt in der CI, ob Eingaben ungeprüft in Abfragen, Ausgaben oder Pfade gelangen.
+- OWASP ZAP greift in der CI die API einer Testinstallation an, siehe [Sicherheitsscan](testing.md#sicherheitsscan-mit-owasp-zap).
 
 ## Dateien und Protokolle
 

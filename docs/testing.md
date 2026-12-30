@@ -41,7 +41,28 @@ Die Browsertests decken ab: Anlage bis Löschen mit Konditionshistorie, Zahlunge
 
 PHPUnit scheitert auch bei Warnungen und Hinweisen von PHP. Beim letzten Mutationslauf blieben Änderungen übrig, die nur Meldungstexte, ungenutzte Standardwerte oder gleichwertigen Code betreffen.
 
-Nicht automatisch geprüft: SMTP-Zustellung, das Abo in einem echten Kalenderprogramm, Apache mit `.htaccess`, Cron und HTTPS auf dem Zielhosting. Die Schritte dafür stehen in der [Abnahme](v1.md#stand-der-freigabe).
+Nicht automatisch geprüft: SMTP-Zustellung, das Abo in einem echten Kalenderprogramm, Cron und HTTPS auf dem Zielhosting. Die Schritte dafür stehen in der [Abnahme](v1.md#stand-der-freigabe).
+
+## Sicherheitsscan mit OWASP ZAP
+
+Der Workflow „Security scan“ startet SubsMan mit Testkonten in einem Container mit Apache und PHP 8.5 (`tools/apache`). Dort laufen zuerst alle Browsertests. Das prüft auch `public/.htaccess` und `public/api/.htaccess`.
+
+```mermaid
+flowchart LR
+    tests[Browsertests<br>mit Apache] --> record[record.mjs ruft jede<br>Route einmal auf]
+    record --> har[(requests.har)]
+    har --> zap[ZAP greift jede<br>Anfrage an]
+    zap --> result[result.mjs zählt Funde<br>und Serverfehler]
+    result --> report[(Artefakt zap)]
+```
+
+- `tools/zap/record.mjs` meldet sich an und schreibt gültige Anfragen auf. ZAP ersetzt darin Felder, Parameter und Teile der Adresse durch Angriffe. Eine Route, die dort fehlt, greift ZAP nicht an.
+- Zwei Trigger in der Testdatenbank schalten die Grenze für Anmeldeversuche und das Hochzählen der Revision ab. Sonst bekäme ZAP fast nur Absagen. Beide Regeln prüfen `tests/KernelTest.php` und die Browsertests.
+- Nicht angegriffen werden `POST logout` und bei `PUT account` das Speichern, weil beides die Sitzung beendet. Skripte in der Oberfläche prüft ZAP nicht.
+- Funde lassen den Lauf noch nicht scheitern. Er scheitert, wenn ein Schritt abbricht, eine Sitzung während des Scans endet oder ZAP die API nicht erreicht.
+- Die Übersicht steht am Lauf, `report.html` und das Serverprotokoll liegen im Artefakt `zap`. Darin sind nur Testdaten.
+
+Der Scan ist nur für die Wegwerf-Installation gedacht. ZAP legt Einträge an, ändert und löscht sie.
 
 ## Regeln
 
