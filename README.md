@@ -57,6 +57,18 @@ npm --prefix frontend run designer
 | [V1-Umfang und Abnahme](docs/v1.md) | [Oberfläche und Designs](docs/frontend.md) |
 | | [Entwicklung und Regeln](docs/development.md), [Teststrategie](docs/testing.md) |
 
+## Einsatz von KI
+
+Die Anwendung wurde großteils mit KI entwickelt, und auch die Doku wurde zu Großteilen mit KI generiert.
+Auch in der übrigen Entwicklung setzen wir KI ein. Jeder Code, ob nur ein Snippet oder ein
+größerer Block, wird dabei **immer** von den Entwicklern überprüft, bevor er ins Projekt kommt.
+
+## Use of AI
+
+The application was largely developed with AI, and the documentation was also largely generated with AI.
+We use AI in the rest of development as well. Every piece of code, whether just a snippet or a
+larger block, is **always** reviewed by the developers before it goes into the project.
+
 ## Lizenz
 
 MIT, siehe [LICENSE](LICENSE). Lizenzen fremder Bestandteile, auch der Icons, stehen in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
