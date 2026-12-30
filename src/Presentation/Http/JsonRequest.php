@@ -4,17 +4,24 @@ namespace SubsMan\Presentation\Http;
 
 use Psr\Http\Message\ServerRequestInterface;
 
-/** Checks the API's request rules, sets the route as path and the JSON object as parsed body. */
+/** Checks the API's request rules, shortens the path to the route and the JSON object as parsed body. */
 final class JsonRequest
 {
     private const int LIMIT = 32768;
 
     public static function prepare(ServerRequestInterface $request): ServerRequestInterface
     {
-        $route = $request->getQueryParams()['route'] ?? '';
-        if (!is_string($route)) { throw new HttpError(400, 'request.route'); }
-        $request = $request->withUri($request->getUri()->withPath('/' . $route));
+        $request = $request->withUri($request->getUri()->withPath(self::route($request)));
         return $request->withParsedBody($request->getMethod() === 'GET' ? [] : self::body($request));
+    }
+
+    /** The part of the address after the folder of index.php. The application may be installed in a subfolder. */
+    private static function route(ServerRequestInterface $request): string
+    {
+        $folder = rtrim(str_replace('\\', '/', dirname((string)($request->getServerParams()['SCRIPT_NAME'] ?? ''))), '/') . '/';
+        $path = $request->getUri()->getPath();
+        if (!str_starts_with($path, $folder)) { throw new HttpError(404, 'request.route'); }
+        return '/' . substr($path, strlen($folder));
     }
 
     /** @return array<string, mixed> */

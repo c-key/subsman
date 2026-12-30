@@ -495,7 +495,7 @@ test('the calendar address works without a session until it is replaced or revok
 test('contracts are filtered by several values and chips remove them', async ({page}) => {
   await login(page, accounts.second);
   const add = async (name: string, category: string, provider: string) => {
-    const response = await page.request.post('/api.php?route=contracts', {headers: {'X-Vertragsplaner': '1'},
+    const response = await page.request.post('/api/contracts', {headers: {'X-Vertragsplaner': '1'},
       data: {name, category, provider, start: today, payment: today, paymentEvery: {count: 1, unit: 'month'}, trackedFrom: today, minor: 500, currency: 'EUR'}});
     return (await response.json()).id as string;
   };
@@ -535,7 +535,7 @@ test('contracts are filtered by several values and chips remove them', async ({p
   await page.getByRole('button', {name: 'Alle Filter entfernen'}).click();
   await expect(chips).toHaveCount(0);
   await expect(names).toHaveCount(3);
-  for (const id of ids) await page.request.delete('/api.php?route=' + encodeURIComponent('contracts/' + id), {headers: {'X-Vertragsplaner': '1'}, data: {revision: 1}});
+  for (const id of ids) await page.request.delete('/api/contracts/' + id, {headers: {'X-Vertragsplaner': '1'}, data: {revision: 1}});
 });
 
 test('the schedule switches between list and monthly calendar', async ({page}) => {
@@ -613,23 +613,23 @@ test('payments are confirmed, adjusted and reopened', async ({page}) => {
 test('accounts are separated', async ({page, browser}) => {
   await login(page);
   await create(page, 'Geheim');
-  const {contracts} = await (await page.request.get('/api.php?route=contracts')).json();
+  const {contracts} = await (await page.request.get('/api/contracts')).json();
   const id = contracts.find((c: {name: string}) => c.name === 'Geheim').id;
 
   const other = await browser.newContext();
   const second = await other.newPage();
   await login(second, accounts.second);
   await expect(second.getByText('Noch keine Verträge.')).toBeVisible();
-  const route = `/api.php?route=${encodeURIComponent('contracts/' + id)}`;
+  const route = `/api/contracts/${id}`;
   expect((await second.request.get(route)).status()).toBe(404);
   const headers = {'X-Vertragsplaner': '1'};
   expect((await second.request.delete(route, {headers, data: {revision: 1}})).status()).toBe(404);
-  const dump = (await (await second.request.get('/api.php?route=export')).body()).toString('latin1');
+  const dump = (await (await second.request.get('/api/export')).body()).toString('latin1');
   expect(dump).toMatch(/^SQLite format 3/);
   expect(dump).not.toContain('Geheim');
   expect(dump).not.toContain(accounts.second.email);
   await other.close();
-  expect((await (await page.request.get('/api.php?route=export')).body()).toString('latin1')).toContain('Geheim');
+  expect((await (await page.request.get('/api/export')).body()).toString('latin1')).toContain('Geheim');
 });
 
 test('a stale contract is not overwritten', async ({page, context}) => {

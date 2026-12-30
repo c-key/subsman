@@ -1,6 +1,6 @@
 # SubsMan auf einem Shared-Hoster einrichten
 
-Der Hoster braucht PHP 8.5.x oder 8.6.x mit `mbstring` und `pdo_sqlite` (SQLite ab 3.35) und HTTPS. Node.js, Composer und Git braucht er nicht.
+Der Hoster braucht PHP 8.5.x oder 8.6.x mit `mbstring` und `pdo_sqlite` (SQLite ab 3.35) und HTTPS. Als Webserver ist Apache oder LiteSpeed mit `mod_rewrite` vorgesehen. Node.js, Composer und Git braucht er nicht.
 
 ## Bundle erstellen
 
@@ -23,14 +23,14 @@ Tests, Entwicklungspakete, Quellen des Frontends, die eigene `config.local.php` 
 
 ## Hochladen und einrichten
 
-1. Den Inhalt in einen Ordner wie `subsman/` hochladen, der nicht öffentlich ist. `public/.htaccess` ist eine versteckte Datei und muss mit.
+1. Den Inhalt in einen Ordner wie `subsman/` hochladen, der nicht öffentlich ist. `public/.htaccess` und `public/api/.htaccess` sind versteckte Dateien und müssen mit.
 2. In der Hosting-Oberfläche die Domain auf `subsman/public` zeigen lassen, PHP 8.5 oder 8.6 wählen und HTTPS einschalten.
 3. Neben `public/` einen leeren Ordner `data/` anlegen, in den PHP schreiben darf. Üblich ist das Recht 700.
 4. `config.example.php` als `config.local.php` kopieren und als Datenverzeichnis `'data' => __DIR__ . '/data',` eintragen. `allow_http_local` bleibt `false`.
 5. Bei `url` die Adresse eintragen, unter der die Anwendung im Browser zu erreichen ist. Sie steht in den Mails für ein neues Passwort.
 6. Für Erinnerungen und diese Mails `mail_transport` auf `smtp` stellen und die Zugangsdaten des Postfachs eintragen.
 
-Lässt sich die Domain nicht auf einen Unterordner richten, kommt der Inhalt von `public/` in das vorgegebene Webverzeichnis und alles andere eine Ebene darüber. `api.php` sucht `vendor/` und `src/` immer im Ordner über sich. Liegt das Datenverzeichnis im Webverzeichnis, verweigert SubsMan den Start.
+Lässt sich die Domain nicht auf einen Unterordner richten, kommt der Inhalt von `public/` in das vorgegebene Webverzeichnis und alles andere eine Ebene darüber. `api/index.php` sucht `vendor/` und `src/` immer im Ordner über dem Webverzeichnis. Liegt das Datenverzeichnis im Webverzeichnis, verweigert SubsMan den Start.
 
 ## Erstes Konto anlegen
 
@@ -58,6 +58,7 @@ Der Cronjob muss dieselbe PHP-Version nutzen wie die Website. Bietet der Hoster 
 
 - Die Startseite zeigt die Anmeldung, und die Anmeldung gelingt.
 - `https://<domain>/src/`, `https://<domain>/config.local.php` und `https://<domain>/data/` liefern nichts aus.
+- `https://<domain>/api/design` zeigt einen Text wie `{"design":"standard"}`. Kommt stattdessen eine Fehlerseite 404, fehlt `public/api/.htaccess` oder `mod_rewrite`.
 - Bleibt die Seite leer oder meldet einen Fehler, steht die Ursache im PHP-Fehlerprotokoll des Hosters.
 
 ## Aktualisieren

@@ -31,7 +31,7 @@ final class KernelTest extends KernelCase
     {
         $this->signIn();
         $cookie = session_get_cookie_params();
-        self::assertSame([true, true, 'Strict', '/subsman/'], [$cookie['secure'], $cookie['httponly'], $cookie['samesite'], $cookie['path']]);
+        self::assertSame([true, true, 'Strict', '/subsman/api/'], [$cookie['secure'], $cookie['httponly'], $cookie['samesite'], $cookie['path']]);
         self::assertSame(['1', '1'], [ini_get('session.use_strict_mode'), ini_get('session.use_only_cookies')]);
     }
 

@@ -53,9 +53,9 @@ abstract class KernelCase extends TestCase
     protected function send(string $method, string $route, array $body = [], string $https = 'on', array $query = []): ResponseInterface
     {
         if (session_status() === PHP_SESSION_ACTIVE) { session_write_close(); }
-        $server = ['SCRIPT_NAME' => '/subsman/api.php', 'REMOTE_ADDR' => '192.0.2.1', 'HTTPS' => $https];
-        $request = new ServerRequest($method, 'https://localhost/api.php', ['Content-Type' => 'application/json', 'X-Vertragsplaner' => '1'], json_encode((object)$body, JSON_THROW_ON_ERROR), serverParams: $server);
-        return new Kernel($this->app)->handle($request->withQueryParams(['route' => $route] + $query));
+        $server = ['SCRIPT_NAME' => '/subsman/api/index.php', 'REMOTE_ADDR' => '192.0.2.1', 'HTTPS' => $https];
+        $request = new ServerRequest($method, 'https://localhost/subsman/api/' . $route, ['Content-Type' => 'application/json', 'X-Vertragsplaner' => '1'], json_encode((object)$body, JSON_THROW_ON_ERROR), serverParams: $server);
+        return new Kernel($this->app)->handle($request->withQueryParams($query));
     }
 
     /** @param array<string, mixed> $body */

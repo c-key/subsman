@@ -8,7 +8,7 @@ SubsMan ist ein kleiner modularer Monolith: PHP ohne Vollframework, SQLite-Datei
 flowchart LR
     user([Person]) --> browser[Browser<br>Svelte-Oberfläche]
     calendar([Kalenderprogramm]) -->|Schlüssel in der Adresse| api
-    browser -->|JSON über HTTPS| api[public/api.php]
+    browser -->|JSON über HTTPS| api[public/api/index.php]
     cron([Cronjob]) --> cli[bin/console.php]
     api --> app[Anwendung in src/]
     cli --> app
@@ -17,7 +17,7 @@ flowchart LR
     app -->|Erinnerung,<br>neues Passwort| mail[SMTP-Server<br>oder Dateien]
 ```
 
-Es gibt zwei Einstiege: `public/api.php` für Browser und Kalenderprogramme, `bin/console.php` für Verwaltung und Cron.
+Es gibt zwei Einstiege: `public/api/index.php` für Browser und Kalenderprogramme, `bin/console.php` für Verwaltung und Cron.
 
 ## Schichten
 
@@ -129,7 +129,7 @@ Erwartete Fachfehler sind Exceptions. `HttpError::fromException` ordnet ihnen ei
 | Entscheidung | Grund | Folge |
 | --- | --- | --- |
 | Eine SQLite-Datei je Konto | Konten sind auf Dateiebene getrennt, der Export ist eine Datei | Migrationen laufen je Datei, Auswertungen über mehrere Konten gibt es nicht |
-| Pfad als `api.php?route=…` | läuft ohne URL-Umschreibung auf jedem Webspace | Pfade stehen als Parameter in der Adresse |
+| Pfade wie `api/contracts/{id}` | Ressource und HTTP-Methode sind an der Adresse und im Zugriffsprotokoll zu erkennen | Apache braucht `mod_rewrite`, ein anderer Webserver eine eigene Regel |
 | Termine berechnen statt speichern | ein ausgefallener Cronjob verschiebt nichts, Berichtigungen wirken überall | jede Übersicht rechnet neu |
 | Erfasste Zahlungen kopieren Preis und Tarif | eine spätere Berichtigung ändert keine bestätigte Zahlung | Beträge stehen zweimal in der Datenbank |
 | SQL in eigenen Dateien unter `sql/` | Abfragen sind ohne PHP lesbar und einzeln prüfbar | der Hoster braucht den Ordner `sql/` |
@@ -145,7 +145,7 @@ Erwartete Fachfehler sind Exceptions. `HttpError::fromException` ordnet ihnen ei
 
 | Pfad | Inhalt |
 | --- | --- |
-| `public/` | einziger öffentlicher Ordner: `api.php`, `.htaccess` und der Build der Oberfläche |
+| `public/` | einziger öffentlicher Ordner: `api/index.php`, zwei `.htaccess` und der Build der Oberfläche |
 | `bin/console.php` | `add-user`, `set-username`, `set-role`, `remove-user`, `reset-link`, `migrate`, `notify` |
 | `src/` | PHP nach den Schichten oben |
 | `sql/` | Abfragen und nummerierte Migrationen |

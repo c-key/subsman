@@ -117,7 +117,7 @@ const overview: Overview = {
 };
 const account: SignedIn = {username: 'Anna', email: 'anna@example.org', role: 'admin', calendar: true, design: 'standard', shared: []};
 
-/** Answers like api.php. Only the layouts and the sign-in change something, the data stays as it is. */
+/** Answers like the API. Only the layouts and the sign-in change something, the data stays as it is. */
 export function sampleApi(signedIn = true) {
   return (route: string, method: string, body: Record<string, unknown> = {}): {status: number; data: unknown} => {
     const [area, id = '', until = ''] = route.split('/');

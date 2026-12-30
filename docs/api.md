@@ -4,9 +4,9 @@ Die Schnittstelle gehört zur Oberfläche und wird mit ihr zusammen ausgeliefert
 
 ## Aufruf
 
-Der Pfad steht im Parameter `route`, damit der Hoster keine URL-Umschreibung braucht: `api.php?route=contracts`. Die Anmeldung läuft über das Sitzungscookie. Welche Rolle was darf, steht unter [Sicherheit](security.md#rollen).
+Alle Adressen liegen unter `api/`, zum Beispiel `api/contracts/{id}`. Die HTTP-Methode sagt, was passiert. `suspend`, `resume`, `login` und `redeem` sind Aktionen mit eigener Adresse. Die Anmeldung läuft über das Sitzungscookie. Welche Rolle was darf, steht unter [Sicherheit](security.md#rollen).
 
-Mit `&owner=<Konto-ID>` liest eine Anfrage freigegebene Verträge eines anderen Kontos. Das geht bei `GET` unter `contracts`, `statistics`, `agenda` und `calendar`. `layout` und `agendaLayout` kommen dabei vom angemeldeten Konto.
+Mit `?owner=<Konto-ID>` liest eine Anfrage freigegebene Verträge eines anderen Kontos. Das geht bei `GET` unter `contracts`, `statistics`, `agenda` und `calendar`. `layout` und `agendaLayout` kommen dabei vom angemeldeten Konto.
 
 Schreibende Anfragen brauchen:
 
@@ -15,7 +15,7 @@ Schreibende Anfragen brauchen:
 - bei vorhandenen Verträgen `revision` mit dem zuletzt gelesenen Wert
 
 ```http
-POST /api.php?route=contracts
+POST /api/contracts
 Content-Type: application/json
 X-Vertragsplaner: 1
 
@@ -102,7 +102,7 @@ Die Oberfläche baut aus `key` die Adresse `index.html#invite=<key>`.
 | --- | --- |
 | `GET statistics/{from}/{to}` | ganze Monate, beide eingeschlossen, höchstens 60. `payments` je Vertrag und Monat, `trend` mit den Jahreskosten zum Monatsende |
 | `GET agenda/{month}` | alle Termine eines Monats. Zahlungen haben Betrag und `state`: `paid`, `skipped`, `open`. `null` steht bei geplanten Zahlungen, vor Beginn der Erfassung und bei Fristen |
-| `GET calendar` | iCal-Datei, mit `&lang=en` auf Englisch |
+| `GET calendar` | iCal-Datei, mit `?lang=en` auf Englisch |
 | `POST calendar` | Abo-Schlüssel erzeugen, Antwort `201` mit `key`. Ein früherer Schlüssel gilt nicht mehr |
 | `DELETE calendar` | Abo beenden |
 | `GET calendar/{key}` | iCal-Datei ohne Sitzung |
@@ -119,7 +119,7 @@ Die Oberfläche baut aus `key` die Adresse `index.html#invite=<key>`.
 | --- | --- | --- |
 | 400 | `request.https` | Aufruf ohne HTTPS |
 | 400 | `request.json` | kein gültiges JSON-Objekt |
-| 400, 404 | `request.route` | `route` ist kein Text oder unbekannt |
+| 404 | `request.route` | Pfad unbekannt |
 | 401 | `auth.invalid` | Anmeldung falsch |
 | 401 | `auth.required` | keine oder abgelaufene Sitzung |
 | 403 | `access.denied` | Rolle oder Freigabe reicht nicht |

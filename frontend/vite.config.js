@@ -37,5 +37,5 @@ export default defineConfig({
   base: './',
   plugins: [svelte(), csp, notices, iconList, saveDesigns()],
   build: {outDir: '../public', emptyOutDir: false},
-  server: {proxy: {'/api.php': 'http://127.0.0.1:8080'}},
+  server: {proxy: {'/api/': 'http://127.0.0.1:8080'}},
 });

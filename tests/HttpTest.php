@@ -30,8 +30,16 @@ final class HttpTest extends TestCase
         }
         $error = $this->failure(fn() => $this->api->send('POST', 'contracts', '{}', ['Content-Type'=>'application/json']));
         self::assertSame([415, 'request.headers'], [$error->status, $error->key]);
-        $error = $this->failure(fn() => JsonRequest::prepare((new ServerRequest('GET', '/'))->withQueryParams(['route'=>['x']])));
-        self::assertSame([400, 'request.route'], [$error->status, $error->key]);
+    }
+
+    public function testRouteIsThePathBelowTheFolderOfTheScript(): void
+    {
+        $route = static fn(string $path, string $script): string => JsonRequest::prepare(new ServerRequest('GET', $path, serverParams: ['SCRIPT_NAME'=>$script]))->getUri()->getPath();
+        self::assertSame('/contracts/a', $route('/api/contracts/a?owner=b', '/api/index.php'));
+        self::assertSame('/contracts', $route('/subsman/api/contracts', '/subsman/api/index.php'));
+        self::assertSame('/', $route('/api/', '/api/index.php'));
+        $error = $this->failure(fn() => $route('/other/contracts', '/api/index.php'));
+        self::assertSame([404, 'request.route'], [$error->status, $error->key]);
     }
 
     public function testBodyAtTheLimitIsAccepted(): void

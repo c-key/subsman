@@ -13,7 +13,7 @@ header('X-Content-Type-Options: nosniff');
 header("Content-Security-Policy: default-src 'none'; frame-ancestors 'none'");
 header('Content-Type: application/json; charset=utf-8');
 try {
-    require dirname(__DIR__) . '/vendor/autoload.php';
+    require dirname(__DIR__, 2) . '/vendor/autoload.php';
     $container = Bootstrap::container();
     $factory = new Psr17Factory();
     $request = (new ServerRequestCreator($factory, $factory, $factory, $factory))->fromGlobals();

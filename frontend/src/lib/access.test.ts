@@ -6,12 +6,12 @@ import {apiUrl} from './api/client.js';
 beforeEach(() => owner.set(''));
 
 test('requests name the owner of shared contracts', () => {
-  expect(apiUrl('contracts')).toBe('./api.php?route=contracts');
+  expect(apiUrl('contracts')).toBe('./api/contracts');
   expect(get(editable)).toBe(true);
   owner.set('b1');
   expect(get(editable)).toBe(false);
-  expect(apiUrl('contracts/a')).toBe('./api.php?route=contracts%2Fa&owner=b1');
-  expect(apiUrl('labels')).toContain('&owner=b1');
+  expect(apiUrl('contracts/a')).toBe('./api/contracts/a?owner=b1');
+  expect(apiUrl('calendar', {lang: 'en'})).toBe('./api/calendar?owner=b1&lang=en');
 });
 test('requests about the own account never name another owner', () => {
   owner.set('b1');

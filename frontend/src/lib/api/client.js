@@ -1,9 +1,13 @@
 import {ownerFor} from '../access';
 
-/** @param {string} route */
-export function apiUrl(route) {
+/**
+ * @param {string} route
+ * @param {Record<string, string>} [query]
+ */
+export function apiUrl(route, query = {}) {
   const owner = ownerFor(route);
-  return `./api.php?route=${encodeURIComponent(route)}${owner && `&owner=${encodeURIComponent(owner)}`}`;
+  const search = new URLSearchParams(owner ? {owner, ...query} : query).toString();
+  return `./api/${route}${search && '?' + search}`;
 }
 
 /**

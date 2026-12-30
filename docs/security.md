@@ -92,7 +92,7 @@ sequenceDiagram
 - Anmeldungen, Änderungen am Konto und Aufrufe von Einladungs- und Passwortlinks teilen sich zwölf Versuche in zehn Minuten je IP-Adresse. Auch erfolgreiche zählen.
 - Die Sitzung endet nach zwölf Stunden ohne Aufruf. Bei der Anmeldung bekommt sie eine neue Kennung.
 - Ein neues Passwort beendet die Sitzungen auf anderen Geräten, weil jede Sitzung am Passwort-Hash hängt.
-- Das Cookie ist `Secure`, `HttpOnly` und `SameSite=Strict`.
+- Das Cookie ist `Secure`, `HttpOnly` und `SameSite=Strict`. Der Browser schickt es nur an `api/`.
 
 ## Kalenderabo
 
@@ -113,7 +113,7 @@ Kalenderprogramme können sich nicht anmelden, deshalb steht ein Schlüssel mit 
 | `X-Content-Type-Options: nosniff` | falsch erkannte Dateitypen |
 | `Cache-Control: no-store` an der API | Vertragsdaten im Zwischenspeicher |
 
-`frame-ancestors` wirkt nur als Header. Bei nginx gelten `.htaccess`-Dateien nicht, dort die drei Header in der Serverkonfiguration setzen.
+`frame-ancestors` wirkt nur als Header. Bei nginx gelten `.htaccess`-Dateien nicht, dort die drei Header in der Serverkonfiguration setzen und alles unter `/api/` an `api/index.php` geben.
 
 ## Eingaben
 

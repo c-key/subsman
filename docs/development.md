@@ -19,7 +19,7 @@ php bin/console.php add-user person@example.org Erika
 php -S 127.0.0.1:8080 -t public
 ```
 
-Für Änderungen an der Oberfläche läuft zusätzlich `npx vite` in `frontend/`. Vite zeigt sie sofort und leitet `/api.php` an PHP weiter. Farben und Icons lassen sich ohne PHP im [Design-Editor](frontend.md#designs) bearbeiten.
+Für Änderungen an der Oberfläche läuft zusätzlich `npx vite` in `frontend/`. Vite zeigt sie sofort und leitet `/api/` an PHP weiter. Farben und Icons lassen sich ohne PHP im [Design-Editor](frontend.md#designs) bearbeiten.
 
 ## Prüfen
 

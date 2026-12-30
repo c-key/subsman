@@ -5,7 +5,7 @@ declare(strict_types=1);
  * It lists what goes in. New files in the repository stay out until someone adds them here.
  */
 
-const FILES = ['LICENSE', 'THIRD-PARTY-NOTICES.md', 'config.example.php', 'composer.json', 'composer.lock', 'public/api.php', 'public/.htaccess'];
+const FILES = ['LICENSE', 'THIRD-PARTY-NOTICES.md', 'config.example.php', 'composer.json', 'composer.lock', 'public/api/index.php', 'public/api/.htaccess', 'public/.htaccess'];
 const FOLDERS = ['bin', 'sql', 'src'];
 const FORBIDDEN = '~(^|/)(\.[^/]+|config\.local\.php|[^/]+\.(sqlite3?|db|log)(-\w+)?)$~';
 
@@ -85,7 +85,7 @@ unlink($target . '/composer.lock');
 run('npm --prefix ' . escapeshellarg($root . '/frontend') . ' run build -- --outDir ' . escapeshellarg($target . '/public'));
 
 $files = filesIn($target);
-$wrong = array_filter($files, static fn(string $file): bool => !str_starts_with($file, 'vendor/') && $file !== 'public/.htaccess' && preg_match(FORBIDDEN, $file) === 1);
+$wrong = array_filter($files, static fn(string $file): bool => !str_starts_with($file, 'vendor/') && !in_array($file, FILES, true) && preg_match(FORBIDDEN, $file) === 1);
 if ($wrong) { stop("Gehört nicht ins Bundle:\n" . implode("\n", $wrong)); }
 
 $size = array_sum(array_map(static fn(string $file): int => (int) filesize("$target/$file"), $files));

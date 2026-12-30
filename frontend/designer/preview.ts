@@ -15,7 +15,7 @@ theme.set(wanted.get('theme') === 'dark' ? 'dark' : 'light');
 
 const answer = sampleApi(!wanted.has('signed-out'));
 window.fetch = async (input, options) => {
-  const route = new URL(String(input), location.href).searchParams.get('route') ?? '';
+  const route = new URL(String(input), location.href).pathname.split('/api/')[1] ?? '';
   const {status, data} = answer(route, options?.method ?? 'GET', options?.body ? JSON.parse(String(options.body)) : {});
   return new Response(JSON.stringify(data), {status});
 };

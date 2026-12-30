@@ -19,7 +19,7 @@ flowchart TD
     app --> account[account<br>Meine Daten, Design]
     app --> access[access<br>Konten, Freigaben, Links einlösen]
     app --> client["lib/api/client.js"]
-    client --> php[(api.php)]
+    client --> php[(api/index.php)]
 ```
 
 - `App.svelte` lädt und speichert. Die Ordner unter `src/features/` bekommen Daten und melden Aktionen zurück. Nur `ShareManager` und `UserManager` laden selbst, weil keine andere Ansicht ihre Daten braucht. Sie tun das über `run` der App, damit Fehler und Sperre der Knöpfe gleich bleiben.
