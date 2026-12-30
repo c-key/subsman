@@ -296,6 +296,7 @@ button:focus:not(:focus-visible) { box-shadow: none; }
   .settings > .switch { flex: 0 0 auto; }
   .tabs > * { flex: 1 1 auto; padding-inline: .4rem; }
   .tabs { gap: .4rem; }
+  .tabs > .stock { order: 1; flex-basis: 100%; padding: 0; }
   .tabs > :has(> .symbol) { flex: 0 0 auto; padding-inline: .7rem; }
   .stacked thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .stacked tr { display: block; border-bottom: 1px solid var(--pico-muted-border-color); padding-block: .5rem; }
@@ -319,7 +320,7 @@ button:focus:not(:focus-visible) { box-shadow: none; }
   .budgets li { grid-template-columns: 1fr; }
   .donut { max-width: 12rem; margin-inline: auto; }
 }
-.stock { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem 1rem; margin-bottom: 1rem; }
+.stock { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem 1rem; }
 .stock label { display: flex; align-items: center; flex-wrap: wrap; gap: .25rem .75rem; margin: 0; min-width: 0; }
 .stock select { width: auto; max-width: 100%; margin: 0; }
 .people { list-style: none; padding: 0; margin: 0 0 1rem; }

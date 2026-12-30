@@ -370,14 +370,14 @@
       {#each views as key}
         <button type="button" class="outline" aria-current={view === key ? 'page' : undefined} disabled={busy} onclick={() => show(key)}>{$text[key]}</button>
       {/each}
+      {#if showsContracts && (stocks.length > 1 || !$editable)}<div class="stock">
+        {#if stocks.length > 1}<label>{$text.contractsOf} <select disabled={busy} value={$owner} onchange={(e) => showStock(e.currentTarget.value)}>
+          {#each stocks as {id, name} (id)}<option value={id}>{name}</option>{/each}</select></label>
+        {:else}<span>{$text.contractsOf} <strong>{stocks[0]?.name}</strong></span>{/if}
+        {#if !$editable}<small>{$text.readOnly}</small>{/if}
+      </div>{/if}
       {#if $editable && overview}<button type="button" disabled={busy} aria-label={$text.create} title={$text.create} onclick={newContract}><Symbol name="add" /></button>{/if}
     </nav>
-    {#if showsContracts && (stocks.length > 1 || !$editable)}<div class="stock">
-      {#if stocks.length > 1}<label>{$text.contractsOf} <select disabled={busy} value={$owner} onchange={(e) => showStock(e.currentTarget.value)}>
-        {#each stocks as {id, name} (id)}<option value={id}>{name}</option>{/each}</select></label>
-      {:else}<span>{$text.contractsOf} <strong>{stocks[0]?.name}</strong></span>{/if}
-      {#if !$editable}<small>{$text.readOnly}</small>{/if}
-    </div>{/if}
   {/if}
   {#snippet alert()}{#if failure}
     <p role="alert">{errorMessage(failure.code, $locale)}
