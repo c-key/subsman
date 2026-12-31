@@ -112,6 +112,17 @@ final class CostTest extends TestCase
         ], $this->statistics('2026-02', '2026-02')['trend']);
     }
 
+    /** The order of the contracts is random, so each of them has a month in which only the other one costs something. */
+    public function testAContractWithoutCostsDoesNotHideTheOthers(): void
+    {
+        $this->create(['ends' => '2026-03-31']);
+        $this->create(['start' => '2026-04-01', 'payment' => '2026-04-01', 'trackedFrom' => '2026-04-01', 'minor' => 2000]);
+        self::assertSame(
+            ['2026-02' => 12000, '2026-03' => 12000, '2026-04' => 24000, '2026-05' => 24000],
+            self::byMonth($this->statistics('2026-02', '2026-05')['trend'], 'yearlyMinor'),
+        );
+    }
+
     public function testANewPriceCanMoveTheDayOfTheCharge(): void
     {
         $id = $this->create([]);
