@@ -152,7 +152,7 @@ Ohne gewählte Währung summiert SubsMan jede für sich. Mit gewählter Währung
 - Ein Kurs ist der Preis eines Euros. Betrag in der Zielwährung = Betrag ÷ Kurs der Vertragswährung × Kurs der Zielwährung, je Betrag auf die kleinste Einheit gerundet.
 - Laufende Kosten und Budgets nehmen den neuesten Kurs.
 - „Zahlungen je Monat“ nimmt für jede Zahlung den Kurs am Tag ihrer Fälligkeit.
-- Der Kostenverlauf nimmt in jedem Monat den Kurs an dem Tag, auf den die erste Zahlung des Vertrags fiel. Bei einer ersten Zahlung am 10. ist das der 10. jedes Monats.
+- Der Kostenverlauf nimmt in jedem Monat den Kurs an dem Tag, auf den die erste Zahlung des Vertrags fiel. Bei einer ersten Zahlung am 10. ist das der 10. jedes Monats. Bringt eine Änderung einen neuen Zahlungsplan mit, gilt ab dann dessen Tag.
 - An Wochenenden und Feiertagen gilt der letzte Kurs davor. Für kommende Tage und Tage ohne ältere Kurse gilt der neueste.
 - Fehlt eine Währung in den neuesten Kursen, bleibt sie eine eigene Summe. Das gilt z. B. für den Rubel, für den die EZB seit 2022 keinen Kurs veröffentlicht.
 - Ein Budget behält seine Währung. Ist eine Zielwährung gewählt, zählen auch Verträge in anderen Währungen mit, umgerechnet in die Währung des Budgets.

@@ -99,7 +99,7 @@ final class CostTest extends TestCase
         $month = $this->statistics('2026-03', '2026-03');
         self::assertSame(['2026-03', '2026-03'], [$month['from'], $month['to']]);
         self::assertSame([100, 100], array_column($month['payments'], 'minor'));
-        self::assertSame(['2026-03-01', '2026-03-31'], array_column($month['payments'], 'day'));
+        self::assertEqualsCanonicalizing(['2026-03-01', '2026-03-31'], array_column($month['payments'], 'day'));
     }
 
     public function testTheTrendNamesTheDayTheContractsAreCharged(): void
@@ -110,6 +110,16 @@ final class CostTest extends TestCase
         self::assertEqualsCanonicalizing([
             ['day' => '2026-02-28', 'currency' => 'EUR', 'yearlyMinor' => 13000], ['day' => '2026-02-10', 'currency' => 'USD', 'yearlyMinor' => 12000],
         ], $this->statistics('2026-02', '2026-02')['trend']);
+    }
+
+    public function testANewPriceCanMoveTheDayOfTheCharge(): void
+    {
+        $id = $this->create([]);
+        $this->api->call('POST', "contracts/$id/terms", ['revision' => 1, 'from' => '2026-04-15', 'minor' => 1200, 'billingFrom' => '2026-04-20', 'billingEvery' => self::MONTH]);
+        $this->api->call('POST', "contracts/$id/terms", ['revision' => 2, 'from' => '2026-06-01', 'minor' => 1500]);
+        $costs = $this->statistics('2026-03', '2026-06');
+        self::assertSame(['2026-03-10' => 1000, '2026-04-10' => 1000, '2026-04-20' => 1200, '2026-05-20' => 1200, '2026-06-20' => 1500], array_column($costs['payments'], 'minor', 'day'));
+        self::assertSame(['2026-03-10' => 12000, '2026-04-20' => 14400, '2026-05-20' => 14400, '2026-06-20' => 18000], array_column($costs['trend'], 'yearlyMinor', 'day'));
     }
 
     public function testPeriodIsLimitedToSixtyMonths(): void

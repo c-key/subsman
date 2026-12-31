@@ -17,6 +17,16 @@ it('clones the terms valid today', () => {
 it('asks for date and price of a change but keeps the current plan', () => {
   expect(changeDraft(contract, '2026-06-01')).toMatchObject({provider: 'Neu', from: '', amount: '', correction: false});
 });
+it('keeps the cycle when only the day of the charge changes', () => {
+  const draft = {...changeDraft(contract, '2026-06-01'), from: '2026-07-01', amount: '15'};
+  expect(termsPayload({...draft, billingFrom: '2026-07-20'})).toMatchObject({billingFrom: '2026-07-20', billingEvery: {count: 1, unit: 'month'}});
+  expect(termsPayload(draft)).toMatchObject({billingFrom: null, billingEvery: null});
+});
+it('clones the day of the charge that is valid today', () => {
+  const [first, second, third] = contract.terms;
+  const moved = {...contract, terms: [first, {...second, billingFrom: '2026-01-20', billingEvery: second.every}, {...third, from: '2026-05-01'}]};
+  expect(cloneDraft(moved, '2026-06-01', '', 'de').payment).toBe('2026-01-20');
+});
 it('sends minor units and upper case currencies, or nothing for an unreadable amount', () => {
   const draft = changeDraft(contract, '2026-06-01');
   expect(termsPayload({...draft, amount: '9,99', currency: 'usd'})).toMatchObject({minor: 999, currency: 'USD'});

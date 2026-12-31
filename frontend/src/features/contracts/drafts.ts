@@ -35,26 +35,27 @@ export function editDraft(contract: Contract): ContractDraft {
 }
 
 export function termsDraft(terms: Terms, lang: Locale): TermsDraft {
-  const {from, minor, provider, currency, tier, description, decision, billingFrom, billingEvery} = terms;
-  return structuredClone({from, amount: amountText(minor, currency, lang), provider, currency, tier, description, decision, billingFrom, billingEvery, correction: true});
+  const {from, minor, provider, currency, tier, description, decision, billingFrom, every} = terms;
+  return structuredClone({from, amount: amountText(minor, currency, lang), provider, currency, tier, description, decision, billingFrom, billingEvery: billingFrom ? terms.billingEvery : every, correction: true});
 }
 
 export function currentTerms(contract: Contract, today: string): Terms {
   return contract.terms.findLast(t => t.from <= today) ?? contract.terms[0];
 }
 
-/** A planned change starts from the current plan, only date and price are asked anew. */
+/** A planned change starts from the current plan, only date and price are asked anew. The cycle only counts with a new payment date. */
 export function changeDraft(contract: Contract, today: string): TermsDraft {
-  const {provider, currency, tier, description} = currentTerms(contract, today);
-  return {...emptyTerms(''), provider, currency, tier, description};
+  const {provider, currency, tier, description, every} = currentTerms(contract, today);
+  return {...emptyTerms(''), provider, currency, tier, description, billingEvery: every};
 }
 
 /** A copy starts with the terms valid today and without payment history. */
 export function cloneDraft(contract: Contract, today: string, suffix: string, lang: Locale): ContractDraft {
   const current = currentTerms(contract, today);
+  const billed = contract.terms.findLast(t => t.from <= current.from && t.billingFrom);
   return structuredClone({
     ...fieldsOf(contract), name: `${contract.name} ${suffix}`, trackedFrom: today,
-    payment: current.billingFrom ?? contract.payment, paymentEvery: current.every,
+    payment: billed?.billingFrom ?? contract.payment, paymentEvery: current.every,
     terms: {...termsDraft(current, lang), from: contract.start, decision: null, billingFrom: null, billingEvery: null, correction: false},
   });
 }
