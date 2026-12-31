@@ -11,7 +11,7 @@ use SubsMan\Application\Contract\PaymentLedger;
 use SubsMan\Application\Contract\UpdateContract\{UpdateContractCommand, UpdateContractHandler};
 use SubsMan\Application\Contract\WithdrawTermsChange\{WithdrawTermsChangeCommand, WithdrawTermsChangeHandler};
 use SubsMan\Application\Exception\NotFound;
-use SubsMan\Application\Port\{BudgetRepository, ContractRepository, LabelRepository, PaymentRepository, PreferenceRepository};
+use SubsMan\Application\Port\{BudgetRepository, ContractRepository, LabelRepository, PaymentRepository, PreferenceRepository, RateRepository};
 use SubsMan\Application\Query\ContractViews;
 use SubsMan\Domain\ValueObject\Day;
 
@@ -24,16 +24,20 @@ final readonly class ContractController
         private PreferenceRepository $preferences,
         private BudgetRepository $budgets,
         private ContractViews $views,
+        private RateRepository $rates,
         private Day $today,
     ) {}
 
     public function index(): ResponseInterface
     {
+        $latest = $this->rates->latest();
         return JsonResponse::of([
             'today' => $this->today->value,
             'contracts' => $this->views->overview($this->today),
             'layout' => $this->preferences->layout(),
             'agendaLayout' => $this->preferences->agendaLayout(),
+            'currency' => $this->preferences->currency()->code,
+            'rates' => $latest ? ['day' => $latest->day->value, 'rates' => $latest->rates] : null,
             'budgets' => BudgetController::output($this->budgets),
             'labels' => $this->labels->all(),
             'profiles' => $this->labels->profiles(),

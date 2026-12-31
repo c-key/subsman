@@ -103,14 +103,14 @@ function costs(from: string, to: string): Costs {
   const trend = months.flatMap(month => ['EUR', 'USD'].map(currency => {
     const day = `${month}-28`;
     const running = seeds.filter(s => (s.currency ?? 'EUR') === currency && s.every && s.from <= day && (s.ends ?? day) >= day && (s.suspendedOn ?? '9') > day);
-    return {month, currency, yearlyMinor: running.reduce((sum, s) => sum + Math.round(priceOn(s, day) * 12 / (s.every ?? 12)), 0)};
+    return {day, currency, yearlyMinor: running.reduce((sum, s) => sum + Math.round(priceOn(s, day) * 12 / (s.every ?? 12)), 0)};
   }));
-  return {from, to, trend, payments: seeds.flatMap(seed => dues(seed, `${from}-01`, `${to}-28`).map(due => ({id: idOf(seed), month: due.slice(0, 7), currency: seed.currency ?? 'EUR', minor: priceOn(seed, due)})))};
+  return {from, to, trend, rates: {}, payments: seeds.flatMap(seed => dues(seed, `${from}-01`, `${to}-28`).map(due => ({id: idOf(seed), day: due, currency: seed.currency ?? 'EUR', minor: priceOn(seed, due)})))};
 }
 
 const kinds = {provider: 'provider', category: 'category', paymentMethod: 'method', profile: 'profile'} as const;
 const overview: Overview = {
-  today, layout: 'cards', agendaLayout: 'calendar', contracts: contracts.map(cardOf), profiles, icons, upcoming,
+  today, layout: 'cards', agendaLayout: 'calendar', currency: '', rates: {day: '2026-06-12', rates: {CHF: '0.92', GBP: '0.86', USD: '1.15'}}, contracts: contracts.map(cardOf), profiles, icons, upcoming,
   budgets: [{category: '', currency: 'EUR', minor: 20_000}, {category: 'Unterhaltung', currency: 'EUR', minor: 2500}],
   labels: (Object.keys(kinds) as (keyof typeof kinds)[]).flatMap(kind => [...new Set(seeds.map(s => s[kinds[kind]]))]
     .map(name => ({kind, name, contracts: seeds.filter(s => s[kinds[kind]] === name).length}))),

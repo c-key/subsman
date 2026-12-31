@@ -6,7 +6,7 @@ Die Schnittstelle gehört zur Oberfläche und wird mit ihr zusammen ausgeliefert
 
 Alle Adressen liegen unter `api/`, zum Beispiel `api/contracts/{id}`. Die HTTP-Methode sagt, was passiert. `suspend`, `resume`, `login` und `redeem` sind Aktionen mit eigener Adresse. Die Anmeldung läuft über das Sitzungscookie. Welche Rolle was darf, steht unter [Sicherheit](security.md#rollen).
 
-Mit `?owner=<Konto-ID>` liest eine Anfrage freigegebene Verträge eines anderen Kontos. Das geht bei `GET` unter `contracts`, `statistics`, `agenda` und `calendar`. `layout` und `agendaLayout` kommen dabei vom angemeldeten Konto.
+Mit `?owner=<Konto-ID>` liest eine Anfrage freigegebene Verträge eines anderen Kontos. Das geht bei `GET` unter `contracts`, `statistics`, `agenda` und `calendar`. `layout`, `agendaLayout` und `currency` kommen dabei vom angemeldeten Konto.
 
 Schreibende Anfragen brauchen:
 
@@ -44,7 +44,7 @@ Die Antwort ist `201` mit `{"id": "…"}`. Andere Schreibzugriffe antworten mit 
 | `POST logout` | Sitzung beenden |
 | `GET account` | `username`, `email`, `role`, `design`, ob ein Kalenderabo besteht (`calendar`) und in `shared` die Konten (`id`, `name`), deren Verträge es sehen darf |
 | `PUT account` | `email`, `username`, `newPassword`, `currentPassword`, immer alle vier als Text. Ein leeres `newPassword` lässt das Passwort unverändert. `currentPassword` prüft der Server nur bei neuer E-Mail oder neuem Passwort |
-| `PUT preferences` | eine Einstellung je Anfrage: `layout` (`cards`, `table`), `agendaLayout` (`list`, `calendar`) oder `design` |
+| `PUT preferences` | eine Einstellung je Anfrage: `layout` (`cards`, `table`), `agendaLayout` (`list`, `calendar`), `design` oder `currency`, die Währung der Summen, leer für Summen je Währung |
 | `GET export` | SQLite-Datei des Kontos |
 
 ## Rollen, Freigaben und Links
@@ -69,7 +69,7 @@ Die Oberfläche baut aus `key` die Adresse `index.html#invite=<key>`.
 
 | Aufruf | Zweck |
 | --- | --- |
-| `GET contracts` | alles für die Übersicht: `contracts`, `upcoming`, `labels`, `profiles`, `icons`, `budgets`, `layout`, `agendaLayout`, `today` |
+| `GET contracts` | alles für die Übersicht: `contracts`, `upcoming`, `labels`, `profiles`, `icons`, `budgets`, `layout`, `agendaLayout`, `currency`, `today` und `rates` mit den neuesten Kursen, z. B. `{"day": "2026-12-30", "rates": {"USD": "1.0610"}}`, oder `null` |
 | `POST contracts` | Vertrag mit ersten Konditionen anlegen |
 | `GET contracts/{id}` | Stammdaten, Zeiträume (`terms`), offene (`open`) und erledigte Zahlungen (`payments`) |
 | `PUT contracts/{id}` | Stammdaten ersetzen. Fehlende Felder gelten als leer oder bekommen den Standardwert |
@@ -100,7 +100,7 @@ Die Oberfläche baut aus `key` die Adresse `index.html#invite=<key>`.
 
 | Aufruf | Zweck |
 | --- | --- |
-| `GET statistics/{from}/{to}` | ganze Monate, beide eingeschlossen, höchstens 60. `payments` je Vertrag und Monat, `trend` mit den Jahreskosten zum Monatsende |
+| `GET statistics/{from}/{to}` | ganze Monate, beide eingeschlossen, höchstens 60. `payments` je Vertrag und Fälligkeit (`day`), `trend` mit den Jahreskosten zum Monatsende, dort ist `day` der Zahlungstag im Monat. `rates` enthält die Kurse dieser Tage. Beträge sind nicht umgerechnet |
 | `GET agenda/{month}` | alle Termine eines Monats. Zahlungen haben Betrag und `state`: `paid`, `skipped`, `open`. `null` steht bei geplanten Zahlungen, vor Beginn der Erfassung und bei Fristen |
 | `GET calendar` | iCal-Datei, mit `?lang=en` auf Englisch |
 | `POST calendar` | Abo-Schlüssel erzeugen, Antwort `201` mit `key`. Ein früherer Schlüssel gilt nicht mehr |

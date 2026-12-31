@@ -2,7 +2,7 @@
 declare(strict_types=1);
 namespace SubsMan\Application\Port;
 
-use SubsMan\Application\Preference\{AgendaLayout, Design, Layout};
+use SubsMan\Application\Preference\{AgendaLayout, Design, Layout, TotalCurrency};
 
 interface PreferenceRepository
 {
@@ -13,4 +13,6 @@ interface PreferenceRepository
     /** Null as long as the account follows the installation. */
     public function design(): ?Design;
     public function saveDesign(Design $design): void;
+    public function currency(): TotalCurrency;
+    public function saveCurrency(TotalCurrency $currency): void;
 }

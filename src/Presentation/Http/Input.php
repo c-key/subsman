@@ -15,6 +15,8 @@ final readonly class Input
 
     public static function from(ServerRequestInterface $request): self { return new self((array)$request->getParsedBody()); }
 
+    public function has(string $key): bool { return isset($this->data[$key]); }
+
     public function text(string $key, ?string $default = null): string
     {
         $value = $this->data[$key] ?? $default;

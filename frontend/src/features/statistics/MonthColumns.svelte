@@ -1,5 +1,6 @@
 <script lang="ts">
-  import type {Card, Costs} from '../../lib/api/types';
+  import type {Card} from '../../lib/api/types';
+  import type {MonthlyCosts} from '../../lib/rates';
   import {locale, monthLabel, text} from '../../lib/i18n';
   import {formatPrice} from '../../lib/money';
   import type {Grouping} from '../contracts/list';
@@ -7,7 +8,7 @@
   import MonthBands from './MonthBands.svelte';
   import {tick} from './period';
 
-  interface Props {cards: Card[]; costs: Costs; data: Column[]; currency: string; by: Grouping; groups: Series[]; busy: boolean; onOpen: (id: string) => void}
+  interface Props {cards: Card[]; costs: MonthlyCosts; data: Column[]; currency: string; by: Grouping; groups: Series[]; busy: boolean; onOpen: (id: string) => void}
   let {cards, costs, data, currency, by, groups, busy, onOpen}: Props = $props();
   const id = $props.id();
   let chosen = $state('');

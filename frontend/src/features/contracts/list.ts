@@ -58,13 +58,13 @@ export function filterCards(cards: Card[], filters: Filters, displayed: (card: C
   });
 }
 
-/** Missing values stay at the end in both directions. Prices compare per year and only within a currency. */
-export function sortCards(cards: Card[], by: Sorting, descending: boolean): Card[] {
-  const value = (c: Card): string | number | null => by === 'price' ? c.yearlyMinor : c[by] || null;
+/** Missing values stay at the end in both directions. Prices compare per year and only within a currency, `priced` may convert them. */
+export function sortCards(cards: Card[], by: Sorting, descending: boolean, priced: (card: Card) => Card = card => card): Card[] {
+  const value = (c: Card): string | number | null => by === 'price' ? priced(c).yearlyMinor : c[by] || null;
   return cards.toSorted((a, b) => {
     const [x, y] = [value(a), value(b)];
     if (x === null || y === null) return x === y ? compareNames(a.name, b.name) : x === null ? 1 : -1;
-    const currency = by === 'price' ? (a.currency ?? '').localeCompare(b.currency ?? '') : 0;
+    const currency = by === 'price' ? (priced(a).currency ?? '').localeCompare(priced(b).currency ?? '') : 0;
     if (currency) return currency;
     const order = typeof x === 'number' && typeof y === 'number' ? x - y : compareNames(String(x), String(y));
     return (descending ? -order : order) || compareNames(a.name, b.name);
@@ -72,7 +72,7 @@ export function sortCards(cards: Card[], by: Sorting, descending: boolean): Card
 }
 
 export type Total = {currency: string; yearly: number};
-/** One sum per currency, never converted. */
+/** One sum per currency. */
 export function totals(cards: Card[]): Total[] {
   const sums = new Map<string, number>();
   for (const {yearlyMinor, currency} of cards) {

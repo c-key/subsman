@@ -18,7 +18,7 @@ Alle Bilder zeigen erfundene Verträge.
 - **Preisverlauf** mit vergangenen und geplanten Änderungen
 - **Fristen**: letzter Kündigungstag aus Verlängerung und Kündigungsfrist. Das ist eine Planungshilfe und keine Rechtsberatung
 - **Zahlungen** bestätigen oder automatisch als bezahlt annehmen
-- **Auswertung** und Monatsbudgets, je Währung getrennt
+- **Auswertung** und Monatsbudgets, je Währung getrennt oder umgerechnet mit den Referenzkursen der EZB
 - **Termine** als Liste, Monatskalender und iCal-Abo ohne Beträge
 - **Erinnerungen** per E-Mail
 - **Mehrere Konten** mit Rollen: Einladung per Link, eigene Verträge anderen Konten nur zum Ansehen freigeben

@@ -457,6 +457,50 @@ test('charts show payments by month and budgets the recurring cost', async ({pag
   await remove(page, 'Miete');
 });
 
+test('sums are converted into the chosen currency, prices keep theirs', async ({page}) => {
+  await login(page, accounts.sixth);
+  const picker = page.getByLabel('Summen in');
+  await create(page, 'Miete', dialog => dialog.getByLabel('Betrag').fill('10'));
+  await page.getByRole('button', {name: 'Zurück zur Übersicht'}).click();
+  await expect(picker).toHaveCount(0);
+  await create(page, 'Cloud', async dialog => {
+    await dialog.getByLabel('Betrag').fill('12,50');
+    await dialog.getByLabel('Währung').fill('USD');
+  });
+  await page.getByRole('button', {name: 'Zurück zur Übersicht'}).click();
+  await expect(page.getByText('120,00\u00a0€ pro Jahr')).toBeVisible();
+  await expect(page.getByText('150,00\u00a0$ pro Jahr')).toBeVisible();
+
+  await picker.selectOption('EUR');
+  await expect(page.getByText('240,00\u00a0€ pro Jahr')).toBeVisible();
+  await expect(page.getByText('150,00\u00a0$ pro Jahr')).toHaveCount(0);
+  await expect(page.getByText(/Referenzkursen der EZB vom \d\d\.\d\d\.\d{4}/)).toBeVisible();
+  await expect(page.getByText(/12,50\u00a0\$/).first()).toBeVisible();
+
+  await page.reload();
+  await expect(picker).toHaveValue('EUR');
+  await page.getByRole('button', {name: 'Auswertung'}).click();
+  await expect(page.getByText('240,00\u00a0€ pro Jahr')).toBeVisible();
+  const payments = page.getByRole('region', {name: 'Zahlungen je Monat'});
+  await expect(payments).toHaveCount(1);
+  await payments.getByRole('button', {name: /\d{4}: /}).nth(5).click();
+  await expect(payments.getByRole('listitem')).toHaveText([/10,00\u00a0€/, /10,00\u00a0€/]);
+  const budgets = page.getByRole('region', {name: 'Budgets'});
+  await budgets.getByRole('button', {name: 'Hinzufügen'}).click();
+  await budgets.getByLabel('Betrag pro Monat').fill('25');
+  await budgets.getByRole('button', {name: 'Speichern'}).click();
+  await expect(budgets.getByRole('listitem')).toContainText('5,00\u00a0€ frei');
+  await page.setViewportSize({width: 360, height: 740});
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  if (process.env.E2E_SHOTS) await page.screenshot({path: '../build/e2e/currency-small.png', fullPage: true});
+  await page.setViewportSize({width: 1280, height: 900});
+  if (process.env.E2E_SHOTS) await page.screenshot({path: '../build/e2e/currency-statistics.png', fullPage: true});
+
+  await picker.selectOption('je Währung');
+  await expect(payments).toHaveCount(2);
+  await expect(budgets.getByRole('listitem')).toContainText('15,00\u00a0€ frei');
+});
+
 test('the calendar address works without a session until it is replaced or revoked', async ({page, browser}) => {
   await login(page, accounts.second);
   await create(page, 'Vereinsbeitrag');

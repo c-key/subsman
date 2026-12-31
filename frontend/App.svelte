@@ -267,6 +267,12 @@
       await loadView();
     });
   }
+  function saveCurrency(currency: string) {
+    return run(async () => {
+      await api('preferences', 'PUT', {currency});
+      if (overview) overview.currency = currency;
+    });
+  }
   function saveDesign(design: string) {
     return run(async () => {
       await api('preferences', 'PUT', {design});
@@ -420,9 +426,9 @@
       <CalendarAccess active={account.calendar} {calendarKey} {busy} onCreate={createCalendar} onRevoke={revokeCalendar} />
     </Agenda>
   {:else if view === 'statistics'}
-    <Statistics {overview} {costs} period={period ?? choose('next', overview.today.slice(0, 7))} {busy} onOpen={open} onPeriod={(next) => run(() => loadCosts(next))} onSaveBudget={saveBudget} onRemoveBudget={removeBudget} onInvalid={invalid} />
+    <Statistics {overview} {costs} period={period ?? choose('next', overview.today.slice(0, 7))} {busy} onOpen={open} onPeriod={(next) => run(() => loadCosts(next))} onSaveBudget={saveBudget} onRemoveBudget={removeBudget} onInvalid={invalid} onCurrency={saveCurrency} />
   {:else}
-    <ContractList cards={overview.contracts} profiles={overview.profiles} icons={overview.icons} {busy} layout={overview.layout} bind:filters bind:sorting bind:descending onOpen={open} onPaid={quickPaid} onLayout={saveLayout} />
+    <ContractList {overview} {busy} bind:filters bind:sorting bind:descending onOpen={open} onPaid={quickPaid} onLayout={saveLayout} onCurrency={saveCurrency} />
   {/if}
   </div>
   {#if overview && form}

@@ -3,15 +3,16 @@
   import {editable} from '../../lib/access';
   import {fill, locale, text} from '../../lib/i18n';
   import {amountText, formatPrice, parseAmount} from '../../lib/money';
+  import type {Target} from '../../lib/rates';
   import {usage} from './costs';
 
   interface Props {
-    budgets: Budget[]; cards: Card[]; categories: string[]; busy: boolean;
+    budgets: Budget[]; cards: Card[]; target: Target | null; categories: string[]; busy: boolean;
     onSave: (budget: Budget) => Promise<boolean>; onRemove: (budget: Budget) => void; onInvalid: (field: string) => void;
   }
-  let {budgets, cards, categories, busy, onSave, onRemove, onInvalid}: Props = $props();
+  let {budgets, cards, target, categories, busy, onSave, onRemove, onInvalid}: Props = $props();
   let draft = $state<{category: string; currency: string; amount: string; existing: boolean} | null>(null);
-  const rows = $derived(usage(budgets, cards));
+  const rows = $derived(usage(budgets, cards, target));
   const nameOf = (budget: Pick<Budget, 'category'>) => budget.category || $text.allContracts;
 
   async function save() {
@@ -24,7 +25,7 @@
 </script>
 <section class="panel" aria-labelledby="budgets-title">
   <div class="heading"><h2 id="budgets-title">{$text.budgets}</h2>
-    {#if $editable && !draft}<button class="text" type="button" disabled={busy} onclick={() => { draft = {category: '', currency: cards.find(c => c.currency)?.currency ?? 'EUR', amount: '', existing: false}; }}>{$text.add}</button>{/if}</div>
+    {#if $editable && !draft}<button class="text" type="button" disabled={busy} onclick={() => { draft = {category: '', currency: target?.currency ?? cards.find(c => c.currency)?.currency ?? 'EUR', amount: '', existing: false}; }}>{$text.add}</button>{/if}</div>
   {#if rows.length}<ul class="bars budgets">
     {#each rows as row (row.currency + row.category)}
       <li class={{over: row.used > row.minor}}>

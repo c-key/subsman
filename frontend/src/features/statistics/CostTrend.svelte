@@ -1,11 +1,11 @@
 <script lang="ts">
-  import type {Costs} from '../../lib/api/types';
+  import type {MonthlyCosts} from '../../lib/rates';
   import {fill, locale, monthLabel, text} from '../../lib/i18n';
   import {formatPrice} from '../../lib/money';
   import {axisMax, monthlyTrend} from './costs';
   import MonthBands from './MonthBands.svelte';
 
-  let {costs, range, today, currency, budget}: {costs: Costs; range: string[]; today: string; currency: string; budget: number | null} = $props();
+  let {costs, range, today, currency, budget}: {costs: MonthlyCosts; range: string[]; today: string; currency: string; budget: number | null} = $props();
   const id = $props.id();
   const values = $derived(monthlyTrend(range, costs, currency));
   const max = $derived(axisMax(Math.max(...values, budget ?? 0)));

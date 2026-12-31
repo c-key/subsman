@@ -30,7 +30,7 @@ flowchart TD
 
 | Gespeichert in | Was |
 | --- | --- |
-| Datenbank des Kontos | Kacheln oder Tabelle, Liste oder Kalender, Design |
+| Datenbank des Kontos | Kacheln oder Tabelle, Liste oder Kalender, Design, Währung der Summen |
 | `localStorage` | Sprache, Hell oder Dunkel, Kopie des Designs gegen Farbwechsel beim Laden |
 | nur im Speicher | wessen Verträge zu sehen sind, Suche, Filter, Sortierung, gewählter Zeitraum |
 
@@ -85,7 +85,7 @@ Ein neues Icon braucht eine Datei unter `src/assets/fluent-emoji` und einen Name
 | --- | --- |
 | ![Budgets, Ringdiagramm, Zahlungen je Monat und Kostenverlauf im dunklen Thema](images/statistics.png) | ![Monatskalender mit Zahlungen und Kündigungstag](images/agenda.png) |
 
-Die Diagramme sind eigenes SVG und CSS. Der Server liefert Beträge, `costs.ts` gruppiert sie, `period.ts` berechnet Zeiträume. `MonthBands.svelte` zeigt Einzelheiten eines Monats für Maus, Finger und Tastatur.
+Die Diagramme sind eigenes SVG und CSS. Der Server liefert Beträge, `lib/rates.ts` rechnet sie bei Bedarf um, `costs.ts` gruppiert sie, `period.ts` berechnet Zeiträume. `MonthBands.svelte` zeigt Einzelheiten eines Monats für Maus, Finger und Tastatur.
 
 ## Regeln
 

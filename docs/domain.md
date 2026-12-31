@@ -132,7 +132,7 @@ flowchart TD
 
 ## Kosten
 
-- Beträge sind ganze Zahlen in der kleinsten Einheit, nie Gleitkommazahlen. Jede Währung wird getrennt summiert, umgerechnet wird nicht.
+- Beträge sind ganze Zahlen in der kleinsten Einheit, nie Gleitkommazahlen. Umgerechnet wird nur für Summen, siehe [Währungen](#währungen).
 - Jahreskosten = Preis × Fälligkeiten pro Jahr. Ein Jahr zählt 365 Tage, 12 Monate oder 365/7 Wochen. Monatswerte sind ein Zwölftel davon.
 
 | Turnus | Preis | Rechnung | Jahr | Monat |
@@ -144,6 +144,18 @@ flowchart TD
 - Laufende Kosten zählen nur aktive Verträge mit Turnus zum heutigen Preis. Einmalige Zahlungen und pausierte Verträge zählen nicht.
 - „Zahlungen je Monat“ nimmt den erfassten Betrag, sonst den Preis am Fälligkeitstag. Ausgefallene Zahlungen zählen nicht, einmalige schon.
 - Ein Budget gilt pro Monat und Währung, für alle Verträge oder eine Kategorie. Verglichen wird mit den laufenden Kosten, nicht mit den Zahlungen des Monats. Eine Jahreszahlung zählt deshalb mit einem Zwölftel.
+
+## Währungen
+
+Ohne gewählte Währung summiert SubsMan jede für sich. Mit gewählter Währung rechnet es Summen, Auswertung und Budgets um. Der Preis am Vertrag bleibt in seiner Währung.
+
+- Ein Kurs ist der Preis eines Euros. Betrag in der Zielwährung = Betrag ÷ Kurs der Vertragswährung × Kurs der Zielwährung, je Betrag auf die kleinste Einheit gerundet.
+- Laufende Kosten und Budgets nehmen den neuesten Kurs.
+- „Zahlungen je Monat“ nimmt für jede Zahlung den Kurs am Tag ihrer Fälligkeit.
+- Der Kostenverlauf nimmt in jedem Monat den Kurs an dem Tag, auf den die erste Zahlung des Vertrags fiel. Bei einer ersten Zahlung am 10. ist das der 10. jedes Monats.
+- An Wochenenden und Feiertagen gilt der letzte Kurs davor. Für kommende Tage und Tage ohne ältere Kurse gilt der neueste.
+- Fehlt eine Währung in den neuesten Kursen, bleibt sie eine eigene Summe. Das gilt z. B. für den Rubel, für den die EZB seit 2022 keinen Kurs veröffentlicht.
+- Ein Budget behält seine Währung. Ist eine Zielwährung gewählt, zählen auch Verträge in anderen Währungen mit, umgerechnet in die Währung des Budgets.
 
 ## Erinnerungen
 

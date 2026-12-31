@@ -4,7 +4,7 @@ namespace SubsMan\Application\Query;
 
 use SubsMan\Application\Port\{ContractRepository, PaymentRepository};
 use SubsMan\Domain\{Contract, Payment, PaymentStatus};
-use SubsMan\Domain\ValueObject\Day;
+use SubsMan\Domain\ValueObject\{Day, Money};
 
 /** Read side for the charts. Ranges consist of whole months. */
 final readonly class CostViews
@@ -13,23 +13,23 @@ final readonly class CostViews
 
     /**
      * Recorded payments count with their amount, all others with the price of their due date.
-     * @return list<array{id: string, month: string, currency: string, minor: int}>
+     * @return list<array{id: string, day: string, currency: string, minor: int}>
      */
     public function payments(Day $from, Day $to): array
     {
         $recorded = $this->payments->all();
         $rows = [];
         foreach ($this->contracts->all() as $contract) {
-            foreach (self::sums($contract, $recorded[$contract->id] ?? [], $from, $to) as $month => $sums) {
-                foreach ($sums as $currency => $minor) { $rows[] = ['id' => $contract->id, 'month' => $month, 'currency' => $currency, 'minor' => $minor]; }
+            foreach (self::amounts($contract, $recorded[$contract->id] ?? [], $from, $to) as $day => $price) {
+                $rows[] = ['id' => $contract->id, 'day' => $day, 'currency' => $price->currency, 'minor' => $price->minor];
             }
         }
         return $rows;
     }
 
     /**
-     * Recurring cost per year at the end of each month.
-     * @return list<array{month: string, currency: string, yearlyMinor: int}>
+     * Recurring cost per year at the end of each month. The day is the one the contracts are charged on, its rates convert the amount.
+     * @return list<array{day: string, currency: string, yearlyMinor: int}>
      */
     public function trend(Day $from, Day $to): array
     {
@@ -40,19 +40,24 @@ final readonly class CostViews
             $sums = [];
             foreach ($contracts as $contract) {
                 $yearly = $contract->yearlyMinor($day);
-                $currency = $contract->periodOn($day)?->terms->price->currency;
-                if ($yearly !== null && $currency !== null) { $sums[$currency] = ($sums[$currency] ?? 0) + $yearly; }
+                $period = $contract->periodOn($day);
+                if ($yearly === null || !$period?->billing) { continue; }
+                $charged = self::sameDayOfMonth($period->billing->first, $day);
+                $currency = $period->terms->price->currency;
+                $sums[$charged][$currency] = ($sums[$charged][$currency] ?? 0) + $yearly;
             }
-            foreach ($sums as $currency => $yearly) { $rows[] = ['month' => self::month($day), 'currency' => $currency, 'yearlyMinor' => $yearly]; }
+            foreach ($sums as $charged => $yearly) {
+                foreach ($yearly as $currency => $minor) { $rows[] = ['day' => $charged, 'currency' => $currency, 'yearlyMinor' => $minor]; }
+            }
         }
         return $rows;
     }
 
     /**
      * @param list<Payment> $recorded
-     * @return array<string, array<string, int>> minor units by month and currency
+     * @return array<string, Money> by due date
      */
-    private static function sums(Contract $contract, array $recorded, Day $from, Day $to): array
+    private static function amounts(Contract $contract, array $recorded, Day $from, Day $to): array
     {
         $amounts = [];
         foreach ($contract->payments($from, $to) as $due) { $amounts[$due->due->value] = $due->price; }
@@ -60,13 +65,12 @@ final readonly class CostViews
             if ($payment->due->isBefore($from) || $to->isBefore($payment->due)) { continue; }
             $amounts[$payment->due->value] = $payment->status === PaymentStatus::Paid ? $payment->amount : null;
         }
-        $sums = [];
-        foreach (array_filter($amounts) as $day => $price) {
-            $month = substr($day, 0, 7);
-            $sums[$month][$price->currency] = ($sums[$month][$price->currency] ?? 0) + $price->minor;
-        }
-        return $sums;
+        return array_filter($amounts);
     }
 
-    private static function month(Day $day): string { return substr($day->value, 0, 7); }
+    /** The 31st falls on the last day of shorter months. */
+    private static function sameDayOfMonth(Day $day, Day $lastOfMonth): string
+    {
+        return substr($lastOfMonth->value, 0, 8) . min(substr($day->value, 8), substr($lastOfMonth->value, 8));
+    }
 }

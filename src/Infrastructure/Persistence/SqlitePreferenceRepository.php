@@ -3,7 +3,7 @@ declare(strict_types=1);
 namespace SubsMan\Infrastructure\Persistence;
 
 use SubsMan\Application\Port\PreferenceRepository;
-use SubsMan\Application\Preference\{AgendaLayout, Design, Layout};
+use SubsMan\Application\Preference\{AgendaLayout, Design, Layout, TotalCurrency};
 
 final readonly class SqlitePreferenceRepository implements PreferenceRepository
 {
@@ -44,5 +44,17 @@ final readonly class SqlitePreferenceRepository implements PreferenceRepository
     public function saveDesign(Design $design): void
     {
         $this->sql->execute('preferences/put', ['design', $design->name]);
+    }
+
+    #[\Override]
+    public function currency(): TotalCurrency
+    {
+        return new TotalCurrency((string)$this->sql->execute('preferences/get', ['currency'])->fetchColumn());
+    }
+
+    #[\Override]
+    public function saveCurrency(TotalCurrency $currency): void
+    {
+        $this->sql->execute('preferences/put', ['currency', $currency->code]);
     }
 }

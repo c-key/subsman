@@ -3,7 +3,7 @@ declare(strict_types=1);
 namespace SubsMan\Presentation\Http;
 
 use League\Route\Router;
-use SubsMan\Application\Port\{BudgetRepository, ContractRepository, LabelRepository, PaymentRepository, PreferenceRepository};
+use SubsMan\Application\Port\{BudgetRepository, ContractRepository, LabelRepository, PaymentRepository, PreferenceRepository, RateRepository};
 use SubsMan\Application\Query\{ContractViews, CostViews, MonthView};
 use SubsMan\Domain\ValueObject\Day;
 
@@ -21,10 +21,11 @@ final class ApiRoutes
         ContractViews $views,
         CostViews $costs,
         MonthView $month,
+        RateRepository $rates,
         Day $today,
     ): Router
     {
-        $contract = new ContractController($contracts, $payments, $labels, $preferences, $budgets, $views, $today);
+        $contract = new ContractController($contracts, $payments, $labels, $preferences, $budgets, $views, $rates, $today);
         $payment = new PaymentController($contracts, $payments, $today);
         $label = new LabelController($labels);
         $budget = new BudgetController($budgets);
@@ -48,7 +49,7 @@ final class ApiRoutes
         $router->map('PUT', '/preferences', (new PreferenceController($preferences))->save(...));
         $router->map('PUT', '/budgets', $budget->save(...));
         $router->map('DELETE', '/budgets', $budget->remove(...));
-        $router->map('GET', '/statistics/{from:[0-9]{4}-[0-9]{2}}/{to:[0-9]{4}-[0-9]{2}}', (new CostController($costs))->show(...));
+        $router->map('GET', '/statistics/{from:[0-9]{4}-[0-9]{2}}/{to:[0-9]{4}-[0-9]{2}}', (new CostController($costs, $rates))->show(...));
         $router->map('GET', '/agenda/{month:[0-9]{4}-[0-9]{2}}', (new AgendaController($month, $today))->month(...));
         return $router;
     }

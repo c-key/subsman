@@ -29,11 +29,19 @@ final class CostTest extends TestCase
     private function payments(string $currency = 'EUR'): array
     {
         $rows = array_filter($this->statistics()['payments'], static fn(array $r): bool => $r['currency'] === $currency);
-        return array_column($rows, 'minor', 'month');
+        return self::byMonth($rows, 'minor');
     }
 
     /** @return array<string, int> */
-    private function trend(): array { return array_column($this->statistics()['trend'], 'yearlyMinor', 'month'); }
+    private function trend(): array { return self::byMonth($this->statistics()['trend'], 'yearlyMinor'); }
+
+    /** @return array<string, int> */
+    private static function byMonth(array $rows, string $field): array
+    {
+        $sums = [];
+        foreach ($rows as $row) { $sums[substr($row['day'], 0, 7)] = ($sums[substr($row['day'], 0, 7)] ?? 0) + $row[$field]; }
+        return $sums;
+    }
 
     private function failure(callable $request): HttpError
     {
@@ -79,7 +87,7 @@ final class CostTest extends TestCase
         self::assertSame('2026-03', array_key_last($months));
         self::assertSame('2026-04', array_key_last($this->payments('USD')));
         $trend = array_filter($this->statistics()['trend'], static fn(array $r): bool => $r['currency'] === 'EUR');
-        self::assertSame('2026-02', array_last($trend)['month']);
+        self::assertSame('2026-02', substr(array_last($trend)['day'], 0, 7));
         self::assertSame([null], array_values(array_column(array_filter($this->api->call('GET', 'contracts')['contracts'], static fn(array $c): bool => $c['id'] === $paused), 'yearlyMinor')));
     }
 
@@ -91,7 +99,17 @@ final class CostTest extends TestCase
         $month = $this->statistics('2026-03', '2026-03');
         self::assertSame(['2026-03', '2026-03'], [$month['from'], $month['to']]);
         self::assertSame([100, 100], array_column($month['payments'], 'minor'));
-        self::assertSame(['2026-03'], array_values(array_unique(array_column($month['payments'], 'month'))));
+        self::assertSame(['2026-03-01', '2026-03-31'], array_column($month['payments'], 'day'));
+    }
+
+    public function testTheTrendNamesTheDayTheContractsAreCharged(): void
+    {
+        $this->create(['payment' => '2025-01-31']);
+        $this->create(['payment' => '2025-01-31', 'paymentEvery' => self::YEAR]);
+        $this->create(['currency' => 'USD']);
+        self::assertEqualsCanonicalizing([
+            ['day' => '2026-02-28', 'currency' => 'EUR', 'yearlyMinor' => 13000], ['day' => '2026-02-10', 'currency' => 'USD', 'yearlyMinor' => 12000],
+        ], $this->statistics('2026-02', '2026-02')['trend']);
     }
 
     public function testPeriodIsLimitedToSixtyMonths(): void
@@ -101,7 +119,7 @@ final class CostTest extends TestCase
         foreach ([['2026-01', '2031-01'], ['2026-02', '2026-01'], ['2026-13', '2027-01'], ['2026-00', '2026-01'], ['1969-12', '1970-01'], ['2199-12', '2200-01']] as [$from, $to]) {
             self::assertSame([422, 'statistics.period'], (fn(HttpError $e): array => [$e->status, $e->key])($this->failure(fn() => $this->statistics($from, $to))));
         }
-        self::assertSame(['2199-12'], array_column($this->statistics('2199-12', '2199-12')['trend'], 'month'));
+        self::assertSame(['2199-12-10'], array_column($this->statistics('2199-12', '2199-12')['trend'], 'day'));
     }
 
     private function budgets(): array { return $this->api->call('GET', 'contracts')['budgets']; }

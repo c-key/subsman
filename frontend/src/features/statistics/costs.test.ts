@@ -1,5 +1,6 @@
 import {expect, test} from 'vitest';
-import type {Card, Costs} from '../../lib/api/types';
+import type {Card} from '../../lib/api/types';
+import type {MonthlyCosts} from '../../lib/rates';
 import {arc, axisMax, columns, monthlyTrend, series, slicesOf, sumParts, usage} from './costs';
 
 const card = (id: string, category: string, yearlyMinor: number | null, currency = 'EUR') => ({id, category, yearlyMinor, currency}) as Card;
@@ -7,7 +8,7 @@ const paid = (id: string, month: string, minor: number, currency = 'EUR') => ({i
 
 test('series put running costs first and include contracts that only have payments', () => {
   const cards = [card('a', 'Medien', 1200), card('b', 'Wohnen', 9000), card('c', 'Früher', null), card('d', 'Fremd', 5000, 'USD')];
-  const costs: Costs = {from: '2026-01', to: '2026-02', payments: [paid('c', '2026-01', 99_999), paid('a', '2026-01', 100)], trend: []};
+  const costs: MonthlyCosts = {from: '2026-01', to: '2026-02', payments: [paid('c', '2026-01', 99_999), paid('a', '2026-01', 100)], trend: []};
   expect(series(cards, costs, 'EUR', 'category').map(s => s.labels)).toEqual([['Wohnen'], ['Medien'], ['Früher']]);
 });
 
@@ -21,7 +22,7 @@ test('many labels share the last colour', () => {
 
 test('columns add the payments of a month per series and keep empty months', () => {
   const cards = [card('a', 'Medien', 1200), card('b', 'Medien', 600), card('c', 'Wohnen', 9000)];
-  const costs: Costs = {from: '2026-01', to: '2026-02', payments: [paid('a', '2026-01', 100), paid('b', '2026-01', 50), paid('c', '2026-01', 750), paid('a', '2026-01', 7, 'USD')], trend: []};
+  const costs: MonthlyCosts = {from: '2026-01', to: '2026-02', payments: [paid('a', '2026-01', 100), paid('b', '2026-01', 50), paid('c', '2026-01', 750), paid('a', '2026-01', 7, 'USD')], trend: []};
   expect(columns(['2026-01', '2026-02'], cards, costs, 'EUR', 'category', series(cards, costs, 'EUR', 'category'))).toEqual([
     {month: '2026-01', minor: 900, parts: [{color: 0, minor: 750}, {color: 1, minor: 150}]},
     {month: '2026-02', minor: 0, parts: []},
@@ -40,7 +41,7 @@ test('a ring segment starts at the top and may fill the whole ring', () => {
 });
 
 test('the trend is a monthly value and 0 without contracts', () => {
-  const costs: Costs = {from: '2026-01', to: '2026-02', payments: [], trend: [{month: '2026-02', currency: 'EUR', yearlyMinor: 1200}, {month: '2026-01', currency: 'USD', yearlyMinor: 60}]};
+  const costs: MonthlyCosts = {from: '2026-01', to: '2026-02', payments: [], trend: [{month: '2026-02', currency: 'EUR', yearlyMinor: 1200}, {month: '2026-01', currency: 'USD', yearlyMinor: 60}]};
   expect(monthlyTrend(['2026-01', '2026-02'], costs, 'EUR')).toEqual([0, 100]);
 });
 

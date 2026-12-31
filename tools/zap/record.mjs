@@ -98,6 +98,7 @@ await call('PUT', 'api/icons', {session, body: {kind: 'category', name: 'Haushal
 await call('PUT', 'api/profiles', {session, body: {name: 'Familie', color: '#336699', image: ''}});
 await call('PUT', 'api/preferences', {session, body: {layout: 'table'}});
 await call('PUT', 'api/preferences', {session, body: {design: 'forest'}});
+await call('PUT', 'api/preferences', {session, body: {currency: 'EUR'}});
 await call('PUT', 'api/budgets', {session, body: {category: 'Haushalt', currency: 'EUR', minor: 5000}});
 await call('DELETE', 'api/budgets', {session, body: {category: 'Haushalt', currency: 'EUR'}});
 for (const path of ['contracts', 'account', 'statistics/2026-01/2026-12', 'agenda/2026-01', 'calendar?lang=en', 'export', 'shares']) await call('GET', `api/${path}`, {session});

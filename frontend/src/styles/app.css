@@ -132,6 +132,9 @@ button:has(> .symbol) { padding-inline: .8rem; }
 .totals { display: flex; flex-wrap: wrap; gap: .5rem 2rem; }
 .totals strong { font-size: 1.35rem; }
 .totals small { display: block; }
+.conversion { display: flex; flex-wrap: wrap; gap: .25rem 1rem; align-items: center; margin-bottom: 1rem; }
+.conversion :is(label, select) { width: auto; margin: 0; }
+.conversion select { display: inline-block; margin-inline-start: .5rem; }
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr)); gap: .75rem; }
 .cards li { position: relative; padding: .85rem 1rem; margin: 0; border-radius: var(--pico-border-radius); box-shadow: var(--pico-card-box-shadow); overflow-wrap: anywhere; }
 .cards h3 { font-size: 1.1rem; flex: 1; }

@@ -131,6 +131,10 @@ Kalenderprogramme können sich nicht anmelden, deshalb steht ein Schlüssel mit 
 - Protokolliert wird bei Fehlern nur der Typ. Nie protokollieren: Vertragsdaten, Inhalte von Anfragen, Passwörter, SMTP-Konfiguration, Abo-Schlüssel, Einladungs- und Passwortlinks.
 - Mails gehen nur über TLS raus. Ohne TLS bricht der Versand vor dem Verbinden ab.
 
+## Kursdienst
+
+Nur `rates` auf der Kommandozeile fragt den Kursdienst ab. Die Anfrage enthält den Zeitraum und sonst nichts, auch nicht die benutzten Währungen. SubsMan verlangt HTTPS, folgt keinen Weiterleitungen, liest höchstens 2 MB und speichert nur gültige Tage, Währungen und Kurse.
+
 ## Lücke melden
 
 Sicherheitslücken nicht mit Einzelheiten in ein öffentliches Issue schreiben. Hat das Repository unter „Security“ die Schaltfläche „Report a vulnerability“, diesen Weg nutzen. Sonst in einem Issue ohne Einzelheiten um einen vertraulichen Kontakt bitten.

@@ -53,13 +53,17 @@ export interface AgendaMonth {month: string; events: MonthEvent[]}
 export interface Entry {kind: 'provider' | 'category' | 'paymentMethod' | 'profile'; name: string; contracts: number}
 /** Monthly limit, an empty category means all contracts. */
 export interface Budget {category: string; currency: string; minor: number}
-/** Payments per contract and month, and recurring cost per year at the end of each month. */
 /** Costs of whole months, `from` and `to` included. */
 export interface Costs {
   from: string; to: string;
-  payments: {id: string; month: string; currency: string; minor: number}[];
-  trend: {month: string; currency: string; yearlyMinor: number}[];
+  payments: {id: string; day: string; currency: string; minor: number}[];
+  /** Recurring cost per year at the end of each month, `day` is the day of the month the contracts are charged on. */
+  trend: {day: string; currency: string; yearlyMinor: number}[];
+  /** Rates of the days above as far as known. */
+  rates: Record<string, Record<string, string>>;
 }
+/** Price of one euro by currency. */
+export interface Rates {day: string; rates: Record<string, string>}
 export type Layout = 'cards' | 'table';
 export type AgendaLayout = 'list' | 'calendar';
-export interface Overview {today: string; layout: Layout; agendaLayout: AgendaLayout; contracts: Card[]; budgets: Budget[]; labels: Entry[]; profiles: Profile[]; icons: EntryIcon[]; upcoming: AgendaEvent[]}
+export interface Overview {today: string; layout: Layout; agendaLayout: AgendaLayout; currency: string; rates: Rates | null; contracts: Card[]; budgets: Budget[]; labels: Entry[]; profiles: Profile[]; icons: EntryIcon[]; upcoming: AgendaEvent[]}

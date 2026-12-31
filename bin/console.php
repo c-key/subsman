@@ -4,9 +4,10 @@ use SubsMan\Application\Access\Role;
 use SubsMan\Application\Account\AccountRules;
 use SubsMan\Application\Dto\Account;
 use SubsMan\Application\Exception\AccountRejected;
-use SubsMan\Application\UseCase\SendReminders;
+use SubsMan\Application\UseCase\{SendReminders, UpdateRates};
 use SubsMan\Infrastructure\Installation;
 use SubsMan\Infrastructure\Mail\MailSenderFactory;
+use SubsMan\Infrastructure\Rates\HttpRateSource;
 
 if (PHP_SAPI !== 'cli') { exit(1); }
 require dirname(__DIR__) . '/vendor/autoload.php';
@@ -71,7 +72,15 @@ if ($command === 'migrate') {
     echo "Kontendatenbank und " . count($accounts) . " Nutzer-Datenbanken auf aktuellem Stand.\n";
     exit;
 }
-if ($command !== 'notify') { fwrite(STDERR, "Befehle: add-user EMAIL [BENUTZERNAME] | set-username EMAIL BENUTZERNAME | set-role EMAIL ROLLE | remove-user EMAIL | reset-link EMAIL | migrate | notify\n"); exit(1); }
+if ($command === 'rates') {
+    try {
+        $day = new UpdateRates(new HttpRateSource((string)($app->config['rates_url'] ?? '')), $app->rates)->run($app->today(), ($argv[2] ?? '') === 'all');
+    } catch (RuntimeException $error) { fwrite(STDERR, 'Kurse nicht geladen: ' . $error->getMessage() . "\n"); exit(1); }
+    if (!$day) { fwrite(STDERR, "Der Kursdienst hat noch keine Kurse.\n"); exit(1); }
+    echo "Kurse vom $day gespeichert.\n";
+    exit;
+}
+if ($command !== 'notify') { fwrite(STDERR, "Befehle: add-user EMAIL [BENUTZERNAME] | set-username EMAIL BENUTZERNAME | set-role EMAIL ROLLE | remove-user EMAIL | reset-link EMAIL | migrate | rates [all] | notify\n"); exit(1); }
 $lock = fopen($app->data . '/notify.lock', 'c');
 if (!$lock) { throw new RuntimeException('Cron-Sperre kann nicht geöffnet werden.'); }
 if (!flock($lock, LOCK_EX | LOCK_NB)) { exit; }

@@ -54,6 +54,20 @@ In der Hosting-Oberfläche einen stündlichen Cronjob einrichten. Die Pfade nenn
 
 Der Cronjob muss dieselbe PHP-Version nutzen wie die Website. Bietet der Hoster nur Aufrufe einer Webadresse an, verschickt SubsMan keine Erinnerungen, denn der Befehl läuft nur auf der Kommandozeile.
 
+## Währungen umrechnen
+
+Dieser Schritt ist freiwillig. Die Kurse liefert [Rates](https://github.com/c-key/rates), eine eigene kleine Anwendung mit eigener Domain.
+
+1. Rates nach der Anleitung dort installieren und einmal `php bin/console.php update history` ausführen. Das lädt alle Kurse seit 1999.
+2. In `config.local.php` von SubsMan die Adresse eintragen, z. B. `'rates_url' => 'https://rates.example.org/',`.
+3. Einen täglichen Cronjob einrichten, etwa um 18 Uhr. Die EZB veröffentlicht gegen 16 Uhr, vorher muss der Cronjob von Rates gelaufen sein:
+
+```sh
+/pfad/zu/php /pfad/zu/subsman/bin/console.php rates
+```
+
+Der erste Lauf stellt eine Anfrage je Jahr seit 1999. Rates erlaubt 60 Anfragen je Minute.
+
 ## Prüfen
 
 - Die Startseite zeigt die Anmeldung, und die Anmeldung gelingt.
@@ -63,9 +77,9 @@ Der Cronjob muss dieselbe PHP-Version nutzen wie die Website. Bietet der Hoster 
 
 ## Aktualisieren
 
-1. Cronjob anhalten und `data/` und `config.local.php` herunterladen und aufbewahren.
+1. Cronjobs anhalten und `data/` und `config.local.php` herunterladen und aufbewahren.
 2. Auf dem Server `bin/`, `sql/`, `src/`, `vendor/` und `public/` löschen und aus dem neuen Bundle hochladen. `data/` und `config.local.php` bleiben unberührt.
 3. Einmal anmelden. Ausstehende Migrationen laufen beim Öffnen der Datenbank. Mit SSH geht es für alle Konten auf einmal: `php bin/console.php migrate`. Gab es vor diesem Update schon mehrere Konten und noch keine Rollen, danach einen Admin bestimmen: `php bin/console.php set-role person@example.org admin`.
-4. Cronjob wieder einschalten.
+4. Cronjobs wieder einschalten.
 
 Migrationen gehen nur aufwärts. Zurück zum alten Stand führt nur das alte Bundle zusammen mit der Sicherung von `data/`.

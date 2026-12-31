@@ -12,9 +12,10 @@ flowchart LR
     cron([Cronjob]) --> cli[bin/console.php]
     api --> app[Anwendung in src/]
     cli --> app
-    app --> accounts[(accounts.sqlite<br>Konten, Rollen, Freigaben)]
+    app --> accounts[(accounts.sqlite<br>Konten, Rollen, Freigaben,<br>Kurse)]
     app --> one[(user-….sqlite<br>eine Datei je Konto)]
     app -->|Erinnerung,<br>neues Passwort| mail[SMTP-Server<br>oder Dateien]
+    cli -->|täglich| rates[Rates<br>Kurse der EZB]
 ```
 
 Es gibt zwei Einstiege: `public/api/index.php` für Browser und Kalenderprogramme, `bin/console.php` für Verwaltung und Cron.
@@ -27,7 +28,7 @@ Ein Pfeil bedeutet „darf verwenden“. `composer quality:layers` prüft die Pf
 flowchart TD
     composition["Zusammenbau<br>public/, bin/, Kernel, Installation, Bootstrap, Sqlite"]
     presentation["Presentation<br>Routen, Controller, Ein- und Ausgabe"]
-    infrastructure["Infrastructure<br>Persistence und Mail"]
+    infrastructure["Infrastructure<br>Persistence, Mail und Rates"]
     application["Application<br>Handler, Lesesichten, Ports"]
     domain["Domain<br>Vertrag, Konditionen, Termine, Geld"]
     composition --> presentation
@@ -43,10 +44,10 @@ Der Zusammenbau darf alle Schichten verwenden. `Presentation` und `Infrastructur
 | --- | --- | --- |
 | `Domain` | Regeln für Termine, Konditionen, Beträge | HTTP, SQL, Logger oder Container kennen |
 | `Application` | ein Handler je Schreibfall, Lesesichten, Ports als Schnittstellen | wissen, wie gespeichert oder verschickt wird |
-| `Infrastructure` | Ports mit PDO/SQLite, PHPMailer und Dateien umsetzen | Fachregeln enthalten |
+| `Infrastructure` | Ports mit PDO/SQLite, PHPMailer, HTTP und Dateien umsetzen | Fachregeln enthalten |
 | `Presentation` | JSON prüfen und umwandeln, Fehler in Statuscodes übersetzen | SQL ausführen |
 
-Die Ports liegen unter `src/Application/Port`: Repositories für Verträge, Zahlungen, Einträge, Budgets, Einstellungen, Konten, Freigaben, Links und Kalenderschlüssel, dazu `ReminderSchedule` und `MailSender`.
+Die Ports liegen unter `src/Application/Port`: Repositories für Verträge, Zahlungen, Einträge, Budgets, Einstellungen, Konten, Freigaben, Links, Kalenderschlüssel und Kurse, dazu `ReminderSchedule`, `MailSender` und `RateSource`.
 
 ## Weg einer Änderung
 
@@ -88,7 +89,7 @@ Vier Klassen bauen ihre Antworten aus den geladenen Verträgen, nicht aus eigene
 | --- | --- |
 | `ContractViews` | Übersicht, Terminliste, iCal-Termine |
 | `MonthView` | alle Termine eines Monats für den Kalender |
-| `CostViews` | Zahlungen je Monat und Verlauf der laufenden Kosten |
+| `CostViews` | Zahlungen je Fälligkeit und Verlauf der laufenden Kosten |
 | `PaymentLedger` | offene, erfasste und angenommene Zahlungen eines Vertrags |
 
 Termine berechnet nur `Domain`. Eine SQL-Projektion bräuchte dieselbe Kalenderlogik ein zweites Mal.
@@ -132,6 +133,8 @@ Erwartete Fachfehler sind Exceptions. `HttpError::fromException` ordnet ihnen ei
 | Pfade wie `api/contracts/{id}` | Ressource und HTTP-Methode sind an der Adresse und im Zugriffsprotokoll zu erkennen | Apache braucht `mod_rewrite`, ein anderer Webserver eine eigene Regel |
 | Termine berechnen statt speichern | ein ausgefallener Cronjob verschiebt nichts, Berichtigungen wirken überall | jede Übersicht rechnet neu |
 | Erfasste Zahlungen kopieren Preis und Tarif | eine spätere Berichtigung ändert keine bestätigte Zahlung | Beträge stehen zweimal in der Datenbank |
+| Kurse per Cron speichern statt bei Bedarf abfragen | der Browser spricht nur mit SubsMan, ein Ausfall des Kursdienstes stört niemanden | Kurse sind bis zu einen Tag alt |
+| Umrechnen in der Oberfläche | die API liefert unveränderte Beträge, die Wahl wirkt ohne neue Abfrage | andere Programme müssen selbst umrechnen |
 | SQL in eigenen Dateien unter `sql/` | Abfragen sind ohne PHP lesbar und einzeln prüfbar | der Hoster braucht den Ordner `sql/` |
 | Kein ORM, kein Event Sourcing | neun Tabellen je Konto rechtfertigen beides nicht | Zuordnung in kleinen Mapper-Klassen |
 | Exceptions statt `Result`-Typ | alle Aufrufer brechen bei einem Konflikt ab | nur ein Rückgabeweg |
@@ -146,7 +149,7 @@ Erwartete Fachfehler sind Exceptions. `HttpError::fromException` ordnet ihnen ei
 | Pfad | Inhalt |
 | --- | --- |
 | `public/` | einziger öffentlicher Ordner: `api/index.php`, zwei `.htaccess` und der Build der Oberfläche |
-| `bin/console.php` | `add-user`, `set-username`, `set-role`, `remove-user`, `reset-link`, `migrate`, `notify` |
+| `bin/console.php` | `add-user`, `set-username`, `set-role`, `remove-user`, `reset-link`, `migrate`, `notify`, `rates` |
 | `src/` | PHP nach den Schichten oben |
 | `sql/` | Abfragen und nummerierte Migrationen |
 | `frontend/` | Oberfläche, Design-Editor, Vitest und Browsertests |

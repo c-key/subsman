@@ -28,12 +28,12 @@ flowchart TD
 
 | Ort | Inhalt |
 | --- | --- |
-| `tests/` | Rechte je Route und Rolle, Einladungen, Kalender, Konditionen, Zahlungen, Grenzwerte, Migrationen, Konten, Versand, die HTTP-Schnittstelle und über den `Kernel` Anmeldung, Sitzung und Trennung der Konten |
-| `frontend/src/**/*.test.ts` | Beträge, Filter, Sortierung, Summen, Reihen und Zeiträume der Diagramme, Budgetnutzung, Gruppen der Agenda, Wochen des Monatskalenders, Umwandlung der Formulare, Icons, Variablen und Kontraste der Designs |
+| `tests/` | Rechte je Route und Rolle, Einladungen, Kalender, Konditionen, Zahlungen, Kurse, Grenzwerte, Migrationen, Konten, Versand, die HTTP-Schnittstelle und über den `Kernel` Anmeldung, Sitzung und Trennung der Konten |
+| `frontend/src/**/*.test.ts` | Beträge, Umrechnung, Filter, Sortierung, Summen, Reihen und Zeiträume der Diagramme, Budgetnutzung, Gruppen der Agenda, Wochen des Monatskalenders, Umwandlung der Formulare, Icons, Variablen und Kontraste der Designs |
 | `frontend/e2e/` | Abläufe im Browser gegen eine Wegwerf-Installation unter `build/e2e`, der Design-Editor gegen den Entwicklungsserver |
 | `frontend/designer/*.test.ts` | Lesen, Schreiben und Speichern von Designs, Prüfung der SVG-Dateien |
 
-Die Browsertests decken ab: Anlage bis Löschen mit Konditionshistorie, Zahlungen, Trennung zweier Konten mit fremder Vertrags-ID und Export, veraltete Revision, Suche nach Betrag und Einträgen, Filter mit mehreren Werten, Dialog mit angefangenen Eingaben, Auswahl bisheriger Einträge, Umbenennen, Zusammenführen, Anlegen und Löschen, Tabs der Eintragsverwaltung mit angefangenen Eingaben, Tabellenansicht und Design je Konto, pausierte Verträge, Preisleiste, Diagramme mit Einzelheiten und Zeitraum, Budgets, Umschalten zwischen Terminliste und Monatskalender, Kalenderabo ohne Sitzung samt Erneuern und Beenden, Icons, Farbe und Bild je Profil, Kontomenü, Einladung mit Freigabe, Ansicht als Viewer, Wechsel zwischen eigenen und freigegebenen Verträgen, Sperren und Löschen von Konten, neues Passwort über den Link aus der Mail, Rollenwechsel, geänderte Kontodaten mit Abmeldung anderer Geräte, Sprache, Thema, 360 Pixel Breite, zweimaliges `notify` mit Datei-Adapter und Verstöße gegen die Content Security Policy.
+Die Browsertests decken ab: Anlage bis Löschen mit Konditionshistorie, Zahlungen, Trennung zweier Konten mit fremder Vertrags-ID und Export, veraltete Revision, Suche nach Betrag und Einträgen, Filter mit mehreren Werten, Dialog mit angefangenen Eingaben, Auswahl bisheriger Einträge, Umbenennen, Zusammenführen, Anlegen und Löschen, Tabs der Eintragsverwaltung mit angefangenen Eingaben, Tabellenansicht und Design je Konto, pausierte Verträge, Preisleiste, Diagramme mit Einzelheiten und Zeitraum, Budgets, Umrechnung der Summen mit erfundenen Kursen, Umschalten zwischen Terminliste und Monatskalender, Kalenderabo ohne Sitzung samt Erneuern und Beenden, Icons, Farbe und Bild je Profil, Kontomenü, Einladung mit Freigabe, Ansicht als Viewer, Wechsel zwischen eigenen und freigegebenen Verträgen, Sperren und Löschen von Konten, neues Passwort über den Link aus der Mail, Rollenwechsel, geänderte Kontodaten mit Abmeldung anderer Geräte, Sprache, Thema, 360 Pixel Breite, zweimaliges `notify` mit Datei-Adapter und Verstöße gegen die Content Security Policy.
 
 `tests/AccessTest.php` ruft jede Route mit jeder Rolle auf, auch in fremden Verträgen mit und ohne Freigabe.
 
@@ -41,7 +41,7 @@ Die Browsertests decken ab: Anlage bis Löschen mit Konditionshistorie, Zahlunge
 
 PHPUnit scheitert auch bei Warnungen und Hinweisen von PHP. Beim letzten Mutationslauf blieben Änderungen übrig, die nur Meldungstexte, ungenutzte Standardwerte oder gleichwertigen Code betreffen.
 
-Nicht automatisch geprüft: SMTP-Zustellung, das Abo in einem echten Kalenderprogramm, Cron und HTTPS auf dem Zielhosting. Die Schritte dafür stehen in der [Abnahme](v1.md#stand-der-freigabe).
+Nicht automatisch geprüft: SMTP-Zustellung, das Abo in einem echten Kalenderprogramm, Cron, Kursabruf und HTTPS auf dem Zielhosting. Die Schritte dafür stehen in der [Abnahme](v1.md#stand-der-freigabe).
 
 Die CI führt die Browsertests zweimal aus, mit dem Server von PHP und mit Apache (`tools/apache`). Der Lauf mit Apache prüft auch `public/.htaccess` und `public/api/.htaccess`.
 

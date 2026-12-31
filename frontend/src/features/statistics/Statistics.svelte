@@ -2,6 +2,8 @@
   import type {Budget, Costs, Overview} from '../../lib/api/types';
   import {locale, monthLabel, text} from '../../lib/i18n';
   import {formatPrice} from '../../lib/money';
+  import {convertCard, monthlyCosts, targetOf} from '../../lib/rates';
+  import CurrencyPicker from '../../lib/components/CurrencyPicker.svelte';
   import Totals from '../../lib/components/Totals.svelte';
   import {groupings, namesOf, totals, type Grouping} from '../contracts/list';
   import BudgetPanel from './BudgetPanel.svelte';
@@ -13,12 +15,15 @@
   import Shares from './Shares.svelte';
 
   interface Props {
-    overview: Overview; costs: Costs | null; period: Period; busy: boolean; onOpen: (id: string) => void; onPeriod: (period: Period) => void;
+    overview: Overview; costs: Costs | null; onCurrency: (currency: string) => void; period: Period; busy: boolean; onOpen: (id: string) => void; onPeriod: (period: Period) => void;
     onSaveBudget: (budget: Budget) => Promise<boolean>; onRemoveBudget: (budget: Budget) => void; onInvalid: (field: string) => void;
   }
-  let {overview, costs, period, busy, onOpen, onPeriod, onSaveBudget, onRemoveBudget, onInvalid}: Props = $props();
+  let {overview, costs: loaded, period, busy, onOpen, onPeriod, onSaveBudget, onRemoveBudget, onInvalid, onCurrency}: Props = $props();
   let grouping = $state<Grouping>('category');
-  const cards = $derived(overview.contracts);
+  const target = $derived(targetOf(overview));
+  const cards = $derived(overview.contracts.map(card => convertCard(card, target)));
+  const costs = $derived(loaded && monthlyCosts(loaded, target));
+  const used = $derived([...overview.contracts, ...(loaded?.payments ?? [])].map(row => row.currency));
   // The delivered range, a newly chosen one may still be loading.
   const range = $derived(costs ? monthsBetween(costs.from, costs.to) : []);
   const sections = $derived([...new Set([...totals(cards).map(t => t.currency), ...(costs?.payments ?? []).map(p => p.currency)])].sort().map(currency => {
@@ -34,13 +39,14 @@
   }));
   const price = (minor: number, currency: string) => formatPrice(Math.round(minor), currency, $locale);
 </script>
-<BudgetPanel budgets={overview.budgets} {cards} categories={namesOf(overview.labels, 'category')} {busy} onSave={onSaveBudget} onRemove={onRemoveBudget} {onInvalid} />
+<BudgetPanel budgets={overview.budgets} cards={overview.contracts} {target} categories={namesOf(overview.labels, 'category')} {busy} onSave={onSaveBudget} onRemove={onRemoveBudget} {onInvalid} />
 {#if sections.length || costs}
   <div class="toolbar">
     <PeriodPicker {period} today={overview.today} {busy} onSelect={onPeriod} />
     <label>{$text.groupBy}
       <select bind:value={grouping}>{#each groupings as key}<option value={key}>{$text.fields[key]}</option>{/each}</select></label>
   </div>
+  <CurrencyPicker {overview} {used} {busy} onSelect={onCurrency} />
 {/if}
 {#each sections as {currency, running, groups, data, yearly, peak, budget} (currency)}
   <section class="panel statistics" aria-label={currency}>

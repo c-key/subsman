@@ -119,11 +119,11 @@ final class ContractViewTest extends TestCase
         $second = $this->api->create(['name' => 'B', 'minor' => 200] + $data);
         $result = $this->api->call('GET', 'statistics/2026-03/2026-03');
         self::assertEqualsCanonicalizing([
-            ['id' => $first, 'month' => '2026-03', 'currency' => 'EUR', 'minor' => 100],
-            ['id' => $second, 'month' => '2026-03', 'currency' => 'EUR', 'minor' => 200],
+            ['id' => $first, 'day' => '2026-03-31', 'currency' => 'EUR', 'minor' => 100],
+            ['id' => $second, 'day' => '2026-03-31', 'currency' => 'EUR', 'minor' => 200],
         ], $result['payments']);
         // The last day of the month counts, so a contract that begins on it is included.
-        self::assertSame([['month' => '2026-03', 'currency' => 'EUR', 'yearlyMinor' => 3600]], $result['trend']);
+        self::assertSame([['day' => '2026-03-31', 'currency' => 'EUR', 'yearlyMinor' => 3600]], $result['trend']);
     }
 
     public function testRecordedPaymentsOutsideTheRangeDoNotCount(): void
@@ -132,6 +132,6 @@ final class ContractViewTest extends TestCase
         foreach (['2026-01-10', '2026-02-10', '2026-03-10'] as $index => $due) {
             $this->api->call('PUT', "contracts/$id/payments", ['revision' => $index + 1, 'due' => $due, 'minor' => 700, 'currency' => 'EUR', 'status' => 'paid', 'paidOn' => $due]);
         }
-        self::assertSame(['2026-02' => 700], array_column($this->api->call('GET', 'statistics/2026-02/2026-02')['payments'], 'minor', 'month'));
+        self::assertSame(['2026-02-10' => 700], array_column($this->api->call('GET', 'statistics/2026-02/2026-02')['payments'], 'minor', 'day'));
     }
 }

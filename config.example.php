@@ -7,6 +7,8 @@ return [
     'design' => 'standard',
     // Adresse der Anwendung im Browser. Steht in den Mails zum Zurücksetzen des Passworts.
     'url' => 'https://example.org/subsman/',
+    // Adresse des Kursdienstes https://github.com/c-key/rates für den Befehl 'rates'. Leer: keine Umrechnung.
+    'rates_url' => '',
     // 'file' legt E-Mails unter <data>/mail-outbox ab, 'smtp' verschickt sie.
     'mail_transport' => 'file',
     'smtp' => [

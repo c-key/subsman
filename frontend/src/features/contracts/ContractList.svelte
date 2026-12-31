@@ -1,7 +1,9 @@
 <script lang="ts">
-  import type {Card, EntryIcon as Icon, Layout, Profile} from '../../lib/api/types';
+  import type {Card, Layout, Overview} from '../../lib/api/types';
   import {cycleLabel, dateLabel, fill, locale, text, usesLabel} from '../../lib/i18n';
   import {amountText, formatPrice} from '../../lib/money';
+  import {convertCard, targetOf} from '../../lib/rates';
+  import CurrencyPicker from '../../lib/components/CurrencyPicker.svelte';
   import Symbol from '../../lib/components/Symbol.svelte';
   import Totals from '../../lib/components/Totals.svelte';
   import ContractCards from './ContractCards.svelte';
@@ -11,10 +13,12 @@
   import {activeFilters, filterCards, sortCards, sortings, totals, type Filters, type Sorting} from './list';
 
   interface Props {
-    cards: Card[]; profiles: Profile[]; icons: Icon[]; busy: boolean; layout: Layout; filters: Filters; sorting: Sorting; descending: boolean;
-    onOpen: (id: string) => void; onPaid: (card: Card, due: string) => void; onLayout: (layout: Layout) => void;
+    overview: Overview; busy: boolean; filters: Filters; sorting: Sorting; descending: boolean;
+    onOpen: (id: string) => void; onPaid: (card: Card, due: string) => void; onLayout: (layout: Layout) => void; onCurrency: (currency: string) => void;
   }
-  let {cards, profiles, icons, busy, layout, filters = $bindable(), sorting = $bindable(), descending = $bindable(), onOpen, onPaid, onLayout}: Props = $props();
+  let {overview, busy, filters = $bindable(), sorting = $bindable(), descending = $bindable(), onOpen, onPaid, onLayout, onCurrency}: Props = $props();
+  const {contracts: cards, profiles, icons, layout} = $derived(overview);
+  const target = $derived(targetOf(overview));
   let filtering = $state(false);
   let filterButton = $state<HTMLButtonElement>();
   const active = $derived(activeFilters(filters).length);
@@ -27,7 +31,7 @@
       ...(open.length ? [fill($text.openCount, {count: open.length}), dateLabel(open[0].due, $locale)] : []),
     ];
   }
-  const visible = $derived(sortCards(filterCards(cards, filters, displayed), sorting, descending));
+  const visible = $derived(sortCards(filterCards(cards, filters, displayed), sorting, descending, card => convertCard(card, target)));
   // Paused contracts stand below all others.
   const groups = $derived([
     {label: $text.contracts, heading: false, cards: visible.filter(c => c.state !== 'suspended')},
@@ -51,7 +55,8 @@
     </div>
     {#if filtering}<ContractFilters id="contract-filters" {cards} bind:filters />{/if}
     <FilterChips bind:filters onRemoved={() => filterButton?.focus()} />
-    <Totals totals={totals(visible)} />
+    <Totals totals={totals(visible.map(card => convertCard(card, target)))} />
+    <CurrencyPicker {overview} used={cards.map(c => c.currency)} {busy} onSelect={onCurrency} />
     <p aria-live="polite"><small>{visible.length ? usesLabel(visible.length, $locale) : $text.noMatch}</small></p>
     {#each groups as {label, cards, heading} (heading)}
       {#if heading}<h2 class="group">{label}</h2>{/if}

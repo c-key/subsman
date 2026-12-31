@@ -1,4 +1,5 @@
-import type {Budget, Card, Costs} from '../../lib/api/types';
+import type {Budget, Card} from '../../lib/api/types';
+import {convertCard, type MonthlyCosts, type Target} from '../../lib/rates';
 import {totals, type Grouping} from '../contracts/list';
 
 /** Series with their own colour, all further ones share the last. */
@@ -8,7 +9,7 @@ export type Part = {color: number; minor: number};
 export type Column = {month: string; minor: number; parts: Part[]};
 
 /** Labels of a grouping by cost. The order also covers contracts that only appear in payments. */
-export function series(cards: Card[], costs: Costs | null, currency: string, by: Grouping): Series[] {
+export function series(cards: Card[], costs: MonthlyCosts | null, currency: string, by: Grouping): Series[] {
   const sums = new Map<string, number>();
   const add = (label: string, minor: number) => sums.set(label, (sums.get(label) ?? 0) + minor);
   const labels = new Map(cards.map(c => [c.id, c[by]]));
@@ -24,7 +25,7 @@ export function series(cards: Card[], costs: Costs | null, currency: string, by:
   return [...own.map((label, color) => ({labels: [label], color, rest: false})), ...(others.length ? [{labels: others, color: colors, rest: true}] : [])];
 }
 
-export function columns(range: string[], cards: Card[], costs: Costs, currency: string, by: Grouping, groups: Series[]): Column[] {
+export function columns(range: string[], cards: Card[], costs: MonthlyCosts, currency: string, by: Grouping, groups: Series[]): Column[] {
   const labels = new Map(cards.map(c => [c.id, c[by]]));
   return range.map(month => {
     const paid = costs.payments.filter(p => p.month === month && p.currency === currency);
@@ -56,7 +57,7 @@ export function arc(start: number, percent: number): string {
 }
 
 /** Recurring cost per month for every month of the range, 0 where nothing runs. */
-export function monthlyTrend(range: string[], costs: Costs, currency: string): number[] {
+export function monthlyTrend(range: string[], costs: MonthlyCosts, currency: string): number[] {
   return range.map(month => Math.round((costs.trend.find(t => t.month === month && t.currency === currency)?.yearlyMinor ?? 0) / 12));
 }
 
@@ -68,10 +69,10 @@ export function axisMax(value: number): number {
 }
 
 export type Usage = Budget & {used: number; percent: number};
-/** Compares each budget with the recurring cost per month at today's prices. */
-export function usage(budgets: Budget[], cards: Card[]): Usage[] {
+/** Compares each budget with the recurring cost per month at today's prices. With a target, contracts in other currencies count as well. */
+export function usage(budgets: Budget[], cards: Card[], target: Target | null = null): Usage[] {
   return budgets.map(budget => {
-    const relevant = cards.filter(c => c.currency === budget.currency && (!budget.category || c.category === budget.category));
+    const relevant = cards.map(c => convertCard(c, target && {...target, currency: budget.currency})).filter(c => c.currency === budget.currency && (!budget.category || c.category === budget.category));
     const used = Math.round((totals(relevant)[0]?.yearly ?? 0) / 12);
     return {...budget, used, percent: used * 100 / budget.minor};
   });

@@ -13,6 +13,7 @@ SubsMan liest `config.local.php` neben `public/`. Die Umgebungsvariable `SUBSMAN
 | `allow_http_local` | `false` | erlaubt HTTP, nur auf dem eigenen Rechner einschalten |
 | `url` | keiner | Adresse der Anwendung im Browser, z. B. `https://example.org/subsman/`. Steht in den Mails zum Zurücksetzen, ohne sie gehen diese Mails nicht |
 | `design` | `standard` | Design der Anmeldeseite und neuer Konten |
+| `rates_url` | leer | Adresse des [Kursdienstes](hosting.md#währungen-umrechnen), nur `https://`. Für den eigenen Rechner geht auch `http://localhost` oder `http://127.0.0.1`. Leer: keine Umrechnung |
 | `mail_transport` | `smtp` | `smtp` verschickt, `file` legt Dateien unter `<data>/mail-outbox` ab |
 | `smtp` | keiner | `host`, `port`, `username`, `password`, `from` und `security`: `tls` für STARTTLS (meist Port 587), `ssl` für TLS ab Verbindungsbeginn (meist Port 465) |
 
@@ -29,6 +30,7 @@ In der Vorlage `config.example.php` steht `mail_transport` auf `file`, damit nie
 | `php bin/console.php reset-link <E-Mail>` | Link für ein neues Passwort ausgeben, gilt einen Tag |
 | `php bin/console.php migrate` | alle Datenbanken auf den aktuellen Stand bringen |
 | `php bin/console.php notify` | fällige Erinnerungen verschicken |
+| `php bin/console.php rates [all]` | neue Kurse laden, beim ersten Mal alle seit 1999. Mit `all` alle noch einmal |
 
 Bei Fehlern enden die Befehle mit Code 1. Läuft `notify` schon, endet der zweite Aufruf ohne Fehler.
 
@@ -79,4 +81,7 @@ Die einzelnen Schritte stehen in der [Installation](hosting.md#aktualisieren), d
 | Menüpunkt „Konten“ fehlt | das Konto ist kein Admin, `set-role` ausführen |
 | Keine Mails, `notify` meldet nichts | das Konto ist gesperrt oder Viewer, `mail_transport` steht auf `file`, der Vorlauf ist nicht erreicht oder die Erinnerung wurde schon verschickt |
 | `Schemaversion wird … nicht unterstützt` | Programm ist älter als die Datenbank, das neuere Bundle hochladen |
+| „Summen in“ fehlt | es sind keine Kurse geladen, oder alle Verträge haben dieselbe Währung |
+| Vergangene Zahlungen sind mit dem neuesten Kurs umgerechnet | der Kursdienst hatte beim ersten `rates` noch keine alten Kurse. Dort `update history` ausführen, danach hier `rates all` |
+| „Kurse nicht geladen“ | die Meldung nennt den Grund. `rates_url` im Browser öffnen, dort muss JSON mit Kursen stehen. Der Hoster muss ausgehende Verbindungen erlauben (`allow_url_fopen`) |
 | Kalender zeigt alte Termine | das Kalenderprogramm fragt meist nur einmal am Tag ab |

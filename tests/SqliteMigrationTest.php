@@ -25,7 +25,7 @@ final class SqliteMigrationTest extends TestCase
         $migrator = new SqliteMigrator(__DIR__ . '/../sql/migrations/accounts');
         $migrator->migrate($db);
         $migrator->migrate($db);
-        self::assertSame(5, (int) $db->query('PRAGMA user_version')->fetchColumn());
+        self::assertSame(6, (int) $db->query('PRAGMA user_version')->fetchColumn());
         self::assertSame('test@example.org', $db->query('SELECT email FROM accounts')->fetchColumn());
         self::assertSame(3, (int) $db->query('SELECT attempts FROM login_attempts')->fetchColumn());
         self::assertSame('login_attempts_expiry', $db->query("SELECT name FROM sqlite_master WHERE name='login_attempts_expiry'")->fetchColumn());

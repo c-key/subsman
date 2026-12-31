@@ -4,7 +4,7 @@ Im Datenverzeichnis liegen eine Datenbank für alle Konten und eine je Konto:
 
 | Datei | Inhalt |
 | --- | --- |
-| `accounts.sqlite` | Konten mit Rolle, Freigaben, offene Links, Passwort-Hashes, Anmeldeversuche |
+| `accounts.sqlite` | Konten mit Rolle, Freigaben, offene Links, Passwort-Hashes, Anmeldeversuche, Kurse |
 | `user-<Konto-ID>.sqlite` | Verträge, Zahlungen und Einstellungen eines Kontos |
 | `notify.lock` | Sperre gegen parallele Läufe von `notify` |
 | `mail-outbox/` | Mails als Dateien, nur mit `mail_transport` = `file` |
@@ -42,6 +42,10 @@ erDiagram
         TEXT ip PK
         INTEGER expires "Unix-Zeit"
         INTEGER attempts "höchstens 12"
+    }
+    rates {
+        TEXT day PK "Tag der Veröffentlichung"
+        TEXT rates "JSON, Preis eines Euros je Währung"
     }
 ```
 
@@ -98,7 +102,7 @@ Die übrigen Tabellen haben keinen Fremdschlüssel:
 | `icons` | `kind`, `name` | `icon`, der Dateiname |
 | `profiles` | `name` | `color`, `image` als Data-URL |
 | `budgets` | `category` (leer für alle Verträge), `currency` | `minor` pro Monat |
-| `preferences` | `name`: `layout`, `agenda`, `design` | `value` |
+| `preferences` | `name`: `layout`, `agenda`, `design`, `currency` | `value` |
 | `deliveries` | `event_key`, siehe [Erinnerungen](architecture.md#erinnerungen) | `sent_at` |
 
 Das Diagramm zeigt die Felder mit eigener Bedeutung. Dazu kommen die Paare `…_count` und `…_unit` für jeden Turnus sowie Farbe, Notiz, Link und Beschreibung.
@@ -131,6 +135,7 @@ flowchart LR
 | `accounts/003-username` | Benutzername, vorhandene Konten bleiben ohne |
 | `accounts/004-calendar` | Schlüssel für das Kalenderabo |
 | `accounts/005-roles` | Rollen, Sperre, Freigaben, Links. Ein einziges vorhandenes Konto wird Admin, bei mehreren bleiben alle Editor |
+| `accounts/006-rates` | Kurse je Tag |
 | `user/001-contracts` | Verträge, Konditionen, Versandvermerke |
 | `user/002-v1-planning` | Turnus, Verlängerung, Zahlungen, Einordnung. Der frühere Monatsturnus wird übernommen, die Erfassung vorhandener Verträge beginnt am Tag der Migration |
 | `user/003-profiles` | Aussehen der Profile |
