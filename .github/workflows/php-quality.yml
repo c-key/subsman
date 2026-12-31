@@ -20,10 +20,9 @@ jobs:
           tools: composer:v2
       - run: composer install --no-interaction --prefer-dist --no-plugins --no-scripts
       - run: composer quality:${{ matrix.check }}
-  # Reports surviving mutants. Not a gate until a threshold has been agreed on.
+  # Fails below the share of killed mutants set as minMsi in infection.json5.
   mutation:
     runs-on: ubuntu-latest
-    continue-on-error: true
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: {persist-credentials: false}

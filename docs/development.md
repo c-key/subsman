@@ -31,7 +31,7 @@ Für Änderungen an der Oberfläche läuft zusätzlich `npx vite` in `frontend/`
 | `composer quality:complexity` | zyklomatische Komplexität bis 10 | blockiert |
 | `composer quality:layers` | Schichten nach `deptrac.yaml` | blockiert |
 | `composer quality:taint` | ungefilterte Eingaben mit Psalm | blockiert |
-| `composer quality:mutation` | Aussagekraft der Tests für `Domain` und `Application` | informativ |
+| `composer quality:mutation` | Aussagekraft der Tests für `Domain` und `Application` | blockiert unter 95 % erkannten Mutanten |
 | `npm --prefix frontend audit` | bekannte Lücken in den npm-Paketen | blockiert |
 | `npm --prefix frontend run verify` | Typen, Vitest, Build | blockiert |
 | `npm --prefix frontend run e2e` | Abläufe im Browser, braucht vorher den Build | blockiert |
@@ -48,12 +48,12 @@ flowchart LR
     acceptance --> front[npm audit, Typen,<br>Vitest, Build]
     acceptance --> browser[Browsertests mit<br>PHP-Server und Apache]
     quality --> static[audit, phpstan, complexity,<br>layers, taint]
-    quality -.->|blockiert nicht| mutation[mutation]
+    quality --> mutation[mutation<br>mindestens 95 %]
     php --> r1[(php-coverage-…)]
     mutation --> r2[(mutation)]
 ```
 
-Die Berichte hängen als Artefakte am Workflow-Lauf. Lokal liegen sie unter `build/`. `quality:mutation` und `composer test:coverage` brauchen Xdebug oder PCOV, Xdebug mit `XDEBUG_MODE=coverage`. Eine Mindestquote gibt es noch nicht.
+Die Berichte hängen als Artefakte am Workflow-Lauf. Lokal liegen sie unter `build/`. `quality:mutation` und `composer test:coverage` brauchen Xdebug oder PCOV, Xdebug mit `XDEBUG_MODE=coverage`. Die Mindestquote steht als `minMsi` in `infection.json5`. Mutanten mit Zeitüberschreitung zählen als erkannt.
 
 Für die Browsertests einmal `npx playwright install chromium` in `frontend/` ausführen oder mit `E2E_CHANNEL=msedge` einen installierten Browser nutzen. `PHP_BINARY` nennt PHP, wenn es nicht im Pfad liegt.
 
