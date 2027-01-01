@@ -63,7 +63,7 @@ const own = id(accounts.first);
 
 const contract = {
   name: 'Strom', start: '2026-01-01', minor: 999, currency: 'EUR', provider: 'Stadtwerk', tier: 'Basis', description: 'Test', payment: '2026-01-01', paymentEvery: {count: 1, unit: 'month'},
-  renewal: '2027-01-01', renewalEvery: {count: 1, unit: 'year'}, notice: {count: 1, unit: 'month'}, leadDays: 14, reminders: true, tracking: 'manual', trackedFrom: '2026-01-01',
+  renewal: '2027-01-01', renewalEvery: {count: 1, unit: 'year'}, notice: {count: 1, unit: 'month'}, leadDays: [30, 7], reminders: true, tracking: 'manual', trackedFrom: '2026-01-01',
   category: 'Haushalt', profile: 'Familie', paymentMethod: 'Lastschrift', color: '#336699', notes: 'Notiz', link: 'https://example.org/',
 };
 const add = async (keep = false) => `api/contracts/${(await call('POST', 'api/contracts', {session, body: contract}, keep)).json.id}`;
@@ -84,6 +84,11 @@ const payment = {revision, due: '2026-01-01', minor: 999};
 const paid = await add();
 await call('PUT', `${paid}/payments`, {session, body: payment}, false);
 await call('DELETE', `${paid}/payments`, {session, body: {revision, due: payment.due}});
+const cancellation = {revision, sentOn: '2026-01-02', confirmedOn: '2026-01-03', ends: '2026-12-31'};
+await call('PUT', `${await add()}/cancellation`, {session, body: cancellation});
+const cancelled = await add();
+await call('PUT', `${cancelled}/cancellation`, {session, body: cancellation}, false);
+await call('DELETE', `${cancelled}/cancellation`, {session, body: {revision}});
 await call('POST', `${await add()}/suspend`, {session, body: {revision}});
 const paused = await add();
 await call('POST', `${paused}/suspend`, {session, body: {revision}}, false);
@@ -96,7 +101,13 @@ await call('PUT', 'api/labels', {session, body: {kind: 'category', from: 'Sport'
 await call('DELETE', 'api/labels', {session, body: {kind: 'category', name: 'Reise'}});
 await call('PUT', 'api/icons', {session, body: {kind: 'category', name: 'Haushalt', icon: ''}});
 await call('PUT', 'api/profiles', {session, body: {name: 'Familie', color: '#336699', image: ''}});
+await call('PUT', 'api/logos', {session, body: {name: 'Stadtwerk', image: ''}});
+await call('PUT', 'api/templates', {session, body: contract});
+await call('PUT', 'api/templates', {session, body: {...contract, name: 'Gas'}}, false);
+await call('DELETE', 'api/templates', {session, body: {name: 'Gas'}});
 await call('PUT', 'api/preferences', {session, body: {layout: 'table'}});
+await call('PUT', 'api/preferences', {session, body: {agendaLayout: 'calendar'}});
+await call('PUT', 'api/preferences', {session, body: {sender: 'Erika Muster, Musterweg 1'}});
 await call('PUT', 'api/preferences', {session, body: {design: 'forest'}});
 await call('PUT', 'api/preferences', {session, body: {currency: 'EUR'}});
 await call('PUT', 'api/budgets', {session, body: {category: 'Haushalt', currency: 'EUR', minor: 5000}});
@@ -106,15 +117,21 @@ await call('POST', 'api/calendar', {session, body: {}});
 // A key of another account, because each new key of an account replaces the previous one.
 const {key} = (await call('POST', 'api/calendar', {session: await signIn(accounts.third), body: {}}, false)).json;
 await call('GET', `api/calendar/${key}?lang=en`);
+await call('DELETE', 'api/calendar', {session: await signIn(accounts.sixth), body: {}});
+// The test installation writes mails and messages to files, so nothing leaves the machine.
+await call('PUT', 'api/channel', {session, body: {kind: 'ntfy', address: 'https://ntfy.example.org/erika'}});
 
 await call('POST', 'api/shares', {session, body: {login: accounts.fourth.email}});
-await call('GET', `api/contracts?owner=${own}`, {session: await signIn(accounts.fourth)});
+const viewer = await signIn(accounts.fourth);
+await call('GET', `api/contracts?owner=${own}`, {session: viewer});
+await call('PUT', 'api/reminders', {session: viewer, body: {owner: own, reminders: true}});
 await call('DELETE', `api/shares/${id(accounts.third)}`, {session, body: {}});
 await call('PUT', `api/users/${id(accounts.third)}`, {session, body: {role: 'editor', blocked: false}});
 await call('POST', `api/users/${id(accounts.third)}/reset`, {session, body: {}});
 await call('DELETE', `api/users/${id(accounts.fifth)}`, {session, body: {}});
 const invite = async (name, keep) => (await call('POST', 'api/invitations', {session, body: {name, role: 'viewer', days: 7, share: false}}, keep)).json.key;
 const open = await invite('Zoe', true);
+await call('POST', 'api/invitations', {session, body: {name: 'Xaver', role: 'viewer', days: 7, share: false, email: 'xaver@example.org'}});
 await call('POST', 'api/link', {body: {key: open}});
 await call('POST', 'api/redeem', {body: {key: await invite('Yan', false), email: 'yan@example.org', username: 'Yan', password: 'only-for-e2e-tests-7'}});
 await call('DELETE', `api/invitations/${'0'.repeat(64)}`, {session, body: {}});
