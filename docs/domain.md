@@ -206,7 +206,7 @@ Ohne gewählte Währung summiert SubsMan jede für sich. Mit gewählter Währung
 
 ## Erinnerungen
 
-SubsMan erinnert an diese Termine, sobald der Vorlauf des Vertrags erreicht ist:
+SubsMan erinnert an diese Termine, sobald ein Vorlauf des Vertrags erreicht ist:
 
 | Art | Termin |
 | --- | --- |
@@ -216,7 +216,13 @@ SubsMan erinnert an diese Termine, sobald der Vorlauf des Vertrags erreicht ist:
 | Tarifänderung | Wirksamkeit geplanter Konditionen |
 | Entscheidungsfrist | eingetragene Frist geplanter Konditionen |
 
-Jeden Termin verschickt SubsMan einmal, auch wenn eine zurückgezogene Änderung mit gleichem Termin wieder angelegt wird. Verstrichene Termine holt es nicht nach. Der Vorlauf beträgt 0 bis 365 Tage, voreingestellt sind 14. Je Vertrag lassen sich Erinnerungen abschalten.
+Ein Vertrag hat ein bis fünf Vorläufe von 0 bis 365 Tagen, voreingestellt ist einer mit 14 Tagen. Je Vertrag lassen sich Erinnerungen abschalten.
+
+- Zu jedem Termin kommt je Vorlauf höchstens eine Mail, auch wenn eine zurückgezogene Änderung mit gleichem Termin wieder angelegt wird.
+- Sind beim Lauf mehrere Vorläufe erreicht, kommt nur die Mail für den kürzesten. Nach einer Mail folgen nur noch kürzere Vorläufe. Wer nach der Mail von 14 auf 30 Tage ändert, bekommt also keine zweite.
+- Verstrichene Termine holt SubsMan nicht nach.
+- Wer freigegebene Verträge sieht, kann unter „Meine Daten“ Mails zu deren Terminen einschalten, je Eigentümer und unabhängig von der Rolle. Es gelten die Vorläufe und der Schalter am Vertrag. Die Mail nennt den Eigentümer.
+- „Meine Daten“ zeigt, wann SubsMan zuletzt geprüft hat, und warnt nach zwei Tagen ohne Lauf. Admins sehen dazu, wie viele Mails der Lauf verschickt hat und bei wie vielen Konten er scheiterte.
 
 ## Einträge
 

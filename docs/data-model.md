@@ -27,6 +27,7 @@ erDiagram
     shares {
         TEXT owner_id PK, FK "wem die Verträge gehören"
         TEXT viewer_id PK, FK "wer sie sieht"
+        INTEGER reminders "1, wenn der Sehende Mails möchte"
     }
     links {
         TEXT hash PK "SHA-256 des Schlüssels"
@@ -47,6 +48,12 @@ erDiagram
         TEXT day PK "Tag der Veröffentlichung"
         TEXT rates "JSON, Preis eines Euros je Währung"
     }
+    reminder_run {
+        INTEGER id PK "immer 1, nur der letzte Lauf"
+        INTEGER finished "Unix-Zeit"
+        INTEGER sent "verschickte Mails"
+        INTEGER failed "Konten mit Fehlern"
+    }
 ```
 
 ## Datenbank eines Kontos
@@ -64,7 +71,7 @@ erDiagram
         TEXT payment "erster Zahlungstag"
         TEXT renewal
         TEXT cancel_by
-        INTEGER lead_days
+        TEXT remind_before "Vorläufe in Tagen, z. B. 30,7"
         TEXT tracking "manual oder auto"
         TEXT tracked_from
         TEXT suspended_on
@@ -112,7 +119,7 @@ Die übrigen Tabellen haben keinen Fremdschlüssel:
 | `templates` | `name` | `fields`, die Werte als JSON |
 | `budgets` | `category` (leer für alle Verträge), `currency` | `minor` pro Monat |
 | `preferences` | `name`: `layout`, `agenda`, `design`, `currency`, `sender` | `value` |
-| `deliveries` | `event_key`, siehe [Erinnerungen](architecture.md#erinnerungen) | `sent_at` |
+| `deliveries` | `event_key`, siehe [Erinnerungen](architecture.md#erinnerungen) | `sent_at`, `lead_days`, der kürzeste verschickte Vorlauf |
 
 Das Diagramm zeigt die Felder mit eigener Bedeutung. Dazu kommen die Paare `…_count` und `…_unit` für jeden Turnus sowie Farbe, Notiz, Link und Beschreibung.
 
@@ -145,6 +152,7 @@ flowchart LR
 | `accounts/004-calendar` | Schlüssel für das Kalenderabo |
 | `accounts/005-roles` | Rollen, Sperre, Freigaben, Links. Ein einziges vorhandenes Konto wird Admin, bei mehreren bleiben alle Editor |
 | `accounts/006-rates` | Kurse je Tag |
+| `accounts/007-reminders` | Erinnerungen an Freigaben, zunächst aus. Letzter Lauf |
 | `user/001-contracts` | Verträge, Konditionen, Versandvermerke |
 | `user/002-v1-planning` | Turnus, Verlängerung, Zahlungen, Einordnung. Der frühere Monatsturnus wird übernommen, die Erfassung vorhandener Verträge beginnt am Tag der Migration |
 | `user/003-profiles` | Aussehen der Profile |
@@ -153,6 +161,7 @@ flowchart LR
 | `user/006-budgets` | Budgets |
 | `user/007-cancellation` | Kündigung und Bestätigung am Vertrag |
 | `user/008-tags-logos-templates` | Tags, Logos, eigene Vorlagen |
+| `user/009-reminders` | Mehrere Vorläufe je Vertrag und Vorlage. Der bisherige Vorlauf wird übernommen, verschickte Erinnerungen gelten weiter als verschickt |
 
 Regeln:
 

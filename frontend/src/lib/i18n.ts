@@ -6,6 +6,11 @@ export type Locale = 'de' | 'en';
 const de = {
   language: 'Sprache', theme: 'Darstellung', loading: 'Lädt …', login: 'Anmelden', loginName: 'Benutzername oder E-Mail', menu: 'Menü', signedInAs: 'Angemeldet als',
   myData: 'Meine Daten', signIn: 'Anmeldung und Erinnerungen', changePassword: 'Passwort ändern', repeatPassword: 'Neues Passwort wiederholen', accountSaved: 'Deine Daten sind gespeichert.',
+  addReminder: 'Weitere Erinnerung', reminders: 'Erinnerungen', contractsOfName: 'Verträge von {name}',
+  sharedRemindersHint: 'Zu diesen freigegebenen Verträgen bekommst du E-Mails, wenn du es einschaltest. Wann sie kommen, legt der Eigentümer am Vertrag fest.',
+  lastRun: 'Zuletzt geprüft: {moment}.', runNumbers: 'E-Mails verschickt: {sent}. Konten mit Fehlern: {failed}.',
+  runOverdue: 'Das ist mehr als zwei Tage her. Bis der Cronjob wieder läuft, kommen keine Erinnerungen.',
+  noRun: 'SubsMan hat noch nie geprüft, ob Erinnerungen fällig sind. Dafür muss der Cronjob eingerichtet sein.',
   usernameHint: '2 bis 40 Zeichen: Buchstaben ohne Umlaute, Ziffern, Punkt, Binde- und Unterstrich. Leer lassen, um nur die E-Mail zu nutzen.',
   emailHint: 'An diese Adresse gehen auch die Erinnerungen.', passwordHint: 'Mindestens 12 Zeichen. Andere Geräte werden abgemeldet.',
   currentPasswordHint: 'Zur Bestätigung einer neuen E-Mail oder eines neuen Passworts.', knownValues: 'Bisherige Einträge: {field}',
@@ -126,6 +131,11 @@ const de = {
 const en: typeof de = {
   language: 'Language', theme: 'Appearance', loading: 'Loading …', login: 'Sign in', loginName: 'Username or email', menu: 'Menu', signedInAs: 'Signed in as',
   myData: 'My data', signIn: 'Sign-in and reminders', changePassword: 'Change password', repeatPassword: 'Repeat new password', accountSaved: 'Your data has been saved.',
+  addReminder: 'Another reminder', reminders: 'Reminders', contractsOfName: 'Contracts of {name}',
+  sharedRemindersHint: 'You get emails about these shared contracts if you switch them on. The owner decides at the contract when they are sent.',
+  lastRun: 'Last checked: {moment}.', runNumbers: 'Emails sent: {sent}. Accounts with errors: {failed}.',
+  runOverdue: 'That is more than two days ago. No reminders are sent until the cron job runs again.',
+  noRun: 'SubsMan has never checked whether reminders are due. This needs the cron job to be set up.',
   usernameHint: '2 to 40 characters: a-z, digits, dot, hyphen and underscore. Leave empty to use the email address only.',
   emailHint: 'Reminders are sent to this address, too.', passwordHint: 'At least 12 characters. Other devices are signed out.',
   currentPasswordHint: 'Confirms a new email address or password.', knownValues: 'Previous entries: {field}',
@@ -266,6 +276,10 @@ export function selectLanguage(value: string) {
 export function dateLabel(iso: string | null, lang: Locale) {
   if (!iso) return '–';
   return new Intl.DateTimeFormat(lang === 'de' ? 'de-DE' : 'en-GB', {dateStyle: 'medium', timeZone: 'UTC'}).format(new Date(`${iso}T00:00:00Z`));
+}
+/** Date and time of day in the time zone of the reader. */
+export function momentLabel(moment: string, lang: Locale) {
+  return new Date(moment).toLocaleString(lang === 'de' ? 'de-DE' : 'en-GB', {dateStyle: 'medium', timeStyle: 'short'});
 }
 /** Label for a month such as "2026-12". */
 export {monthLabel} from './months';

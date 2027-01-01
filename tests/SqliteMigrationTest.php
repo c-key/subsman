@@ -11,7 +11,7 @@ final class SqliteMigrationTest extends TestCase
     public function testFreshUserDatabaseIsMigrated(): void
     {
         $store = new Sqlite(':memory:');
-        self::assertSame(8, (int) $store->db->query('PRAGMA user_version')->fetchColumn());
+        self::assertSame(9, (int) $store->db->query('PRAGMA user_version')->fetchColumn());
         self::assertSame(['budgets', 'contract_tags', 'contracts', 'deliveries', 'icons', 'labels', 'logos', 'payments', 'preferences', 'profiles', 'templates', 'terms'], $store->db->query("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name")->fetchAll(PDO::FETCH_COLUMN));
     }
 
@@ -25,7 +25,7 @@ final class SqliteMigrationTest extends TestCase
         $migrator = new SqliteMigrator(__DIR__ . '/../sql/migrations/accounts');
         $migrator->migrate($db);
         $migrator->migrate($db);
-        self::assertSame(6, (int) $db->query('PRAGMA user_version')->fetchColumn());
+        self::assertSame(7, (int) $db->query('PRAGMA user_version')->fetchColumn());
         self::assertSame('test@example.org', $db->query('SELECT email FROM accounts')->fetchColumn());
         self::assertSame(3, (int) $db->query('SELECT attempts FROM login_attempts')->fetchColumn());
         self::assertSame('login_attempts_expiry', $db->query("SELECT name FROM sqlite_master WHERE name='login_attempts_expiry'")->fetchColumn());
@@ -83,6 +83,21 @@ final class SqliteMigrationTest extends TestCase
             PRAGMA user_version=4;");
         (new SqliteMigrator(__DIR__ . '/../sql/migrations/user'))->migrate($db);
         self::assertSame(['category' => 'Medien', 'provider' => 'Netz'], $db->query('SELECT kind, name FROM labels ORDER BY kind')->fetchAll(PDO::FETCH_KEY_PAIR));
+    }
+
+    public function testLeadTimeBecomesAListAndSentRemindersStaySent(): void
+    {
+        $db = new PDO('sqlite::memory:');
+        foreach (glob(__DIR__ . '/../sql/migrations/user/00[1-8]-*.sql') ?: [] as $step) { $db->exec((string)file_get_contents($step)); }
+        $id = str_repeat('a', 32);
+        $db->exec("INSERT INTO contracts (id, name, start, lead_days, revision) VALUES ('$id', 'A', '2026-01-01', 7, 1);
+            INSERT INTO deliveries VALUES ('$id:Zahlung:2026-02-01:', '2026-01-25'), ('gone:Zahlung:2026-02-01:', '2026-01-25');
+            INSERT INTO templates VALUES ('T', '{\"leadDays\":30,\"tier\":\"Ä\"}');
+            PRAGMA user_version=8;");
+        (new SqliteMigrator(__DIR__ . '/../sql/migrations/user'))->migrate($db);
+        self::assertSame('7', $db->query('SELECT remind_before FROM contracts')->fetchColumn());
+        self::assertSame(["$id:Zahlung:2026-02-01:" => 7, 'gone:Zahlung:2026-02-01:' => 0], $db->query('SELECT event_key, lead_days FROM deliveries ORDER BY event_key')->fetchAll(PDO::FETCH_KEY_PAIR));
+        self::assertSame(['leadDays' => [30], 'tier' => 'Ä'], json_decode((string)$db->query('SELECT fields FROM templates')->fetchColumn(), true));
     }
 
     public function testMigrationFailureRollsBackSchemaAndVersion(): void

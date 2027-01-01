@@ -37,6 +37,8 @@ Die Browsertests decken ab: Anlage bis Löschen mit Konditionshistorie, Zahlunge
 
 `tests/AccessTest.php` ruft jede Route mit jeder Rolle auf, auch in fremden Verträgen mit und ohne Freigabe.
 
+`tests/ReminderRunTest.php` prüft einen Lauf über mehrere Konten: Vorläufe, freigegebene Verträge, gesperrte Konten und fehlgeschlagenen Versand.
+
 `tests/KernelTest.php` prüft, was die Browsertests nicht prüfen: Sperre ab dem 13. Anmeldeversuch, Ende der Sitzung nach zwölf Stunden ohne Aufruf und die Pflicht zu HTTPS. Jeder dieser Tests läuft in einem eigenen Prozess mit einer Installation im temporären Ordner, weil PHP je Prozess nur eine Sitzung führt.
 
 PHPUnit scheitert auch bei Warnungen und Hinweisen von PHP. Beim letzten Mutationslauf blieben Änderungen übrig, die nur Meldungstexte, ungenutzte Standardwerte oder gleichwertigen Code betreffen.

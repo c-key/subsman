@@ -63,7 +63,7 @@ function contractOf(seed: Seed): Contract {
   return {
     id: idOf(seed), revision: 1, state, suspendedOn: seed.suspendedOn ?? null, cancellation: null, earliestEnd: null, name: seed.name, start: seed.from, ends: seed.ends ?? null, payment: seed.from, paymentEvery: every,
     renewal: seed.renewal ?? null, renewalEvery: seed.renewal ? {count: 1, unit: 'year'} : null, notice: seed.renewal ? {count: 1, unit: 'month'} : null, cancelBy: null,
-    leadDays: 14, reminders: true, tracking: seed.auto ? 'auto' : 'manual', trackedFrom: seed.from,
+    leadDays: [14], reminders: true, tracking: seed.auto ? 'auto' : 'manual', trackedFrom: seed.from,
     category: seed.category, profile: seed.profile, paymentMethod: seed.method, color: seed.color, notes: seed.notes ?? '', link: '', tags: seed.tags ?? [],
     nextPayment: state === 'suspended' ? null : dues(seed, today, '2027-12-31')[0] ?? null, nextDeadline: seed.deadline ?? null, nextRenewal: seed.renewal ?? null,
     terms, open: payments(seed).slice(0, open), payments: payments(seed).slice(open),
@@ -116,7 +116,7 @@ const overview: Overview = {
   labels: [...[...new Set(seeds.flatMap(s => s.tags ?? []))].map(name => ({kind: 'tag' as const, name, contracts: seeds.filter(s => s.tags?.includes(name)).length})), ...(Object.keys(kinds) as (keyof typeof kinds)[]).flatMap(kind => [...new Set(seeds.map(s => s[kinds[kind]]))]
     .map(name => ({kind, name, contracts: seeds.filter(s => s[kinds[kind]] === name).length})))],
 };
-const account: SignedIn = {username: 'Anna', email: 'anna@example.org', role: 'admin', calendar: true, design: 'standard', shared: []};
+const account: SignedIn = {username: 'Anna', email: 'anna@example.org', role: 'admin', calendar: true, design: 'standard', shared: [], reminderRun: null};
 
 /** Answers like the API. Only the layouts and the sign-in change something, the data stays as it is. */
 export function sampleApi(signedIn = true) {

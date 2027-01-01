@@ -3,8 +3,11 @@ export type Account = {username: string; email: string};
 export type Role = 'viewer' | 'editor' | 'admin';
 /** Another account by its username or email address. */
 export type Person = {id: string; name: string};
-/** `shared` lists the accounts whose contracts this one may see. */
-export type SignedIn = Account & {role: Role; calendar: boolean; design: string; shared: Person[]};
+/** Another account whose contracts this one may see, with its choice to be reminded of their dates. */
+export type Stock = Person & {reminders: boolean};
+/** Only admins get the numbers. */
+export type ReminderRun = {finished: string; sent?: number; failed?: number};
+export type SignedIn = Account & {role: Role; calendar: boolean; design: string; shared: Stock[]; reminderRun: ReminderRun | null};
 export type User = Account & {id: string; role: Role; blocked: boolean};
 export type Invitation = {id: string; name: string; role: Role; share: boolean; expires: string};
 export type OpenedLink = {purpose: 'invite' | 'reset'; name: string; role: Role};
@@ -22,7 +25,7 @@ export interface ContractFields extends Labels {
   name: string; start: string; ends: string | null;
   payment: string | null; paymentEvery: Cycle | null;
   renewal: string | null; renewalEvery: Cycle | null; notice: Cycle | null; cancelBy: string | null;
-  leadDays: number; reminders: boolean; tracking: Tracking; trackedFrom: string;
+  leadDays: number[]; reminders: boolean; tracking: Tracking; trackedFrom: string;
 }
 export interface TermsFields {
   provider: string; currency: string; tier: string; description: string;

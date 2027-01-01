@@ -75,6 +75,17 @@ test('an invited viewer sees shared contracts and cannot change them', async ({p
     for (const name of ['Konten', 'Freigaben', 'Einträge verwalten']) await expect(guest.getByRole('button', {name, exact: true})).toHaveCount(0);
     await expect(guest.getByRole('link', {name: 'SQLite exportieren'})).toHaveCount(0);
 
+    await guest.keyboard.press('Escape');
+    await menu(guest, 'Meine Daten');
+    const wanted = guest.getByRole('switch', {name: 'Verträge von Erika'});
+    await expect(wanted).not.toBeChecked();
+    await wanted.check();
+    await expect(wanted).toBeEnabled();
+    expect(await fits(guest)).toBe(true);
+    await guest.reload();
+    await menu(guest, 'Meine Daten');
+    await expect(guest.getByRole('switch', {name: 'Verträge von Erika'})).toBeChecked();
+
     // The owner stops sharing while the page is open.
     await menu(page, 'Freigaben');
     page.once('dialog', question => question.accept());

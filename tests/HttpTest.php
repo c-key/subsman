@@ -91,6 +91,9 @@ final class HttpTest extends TestCase
         yield 'css in color' => ['color', 'red;}'];
         yield 'amount as text' => ['minor', '999'];
         yield 'negative amount' => ['minor', -1];
+        yield 'single lead time' => ['leadDays', 14];
+        yield 'lead time as text' => ['leadDays', [7, '14']];
+        yield 'no lead time' => ['leadDays', []];
         yield 'flag as number' => ['reminders', 1];
         yield 'unknown unit' => ['paymentEvery', ['count'=>1, 'unit'=>'decade']];
         yield 'zero interval' => ['paymentEvery', ['count'=>0, 'unit'=>'day']];

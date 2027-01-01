@@ -33,6 +33,7 @@ Die Antwort ist `201` mit `{"id": "…"}`. Andere Schreibzugriffe antworten mit 
 - Beträge: ganze Zahl in der kleinsten Einheit (`minor`), Währung als drei Großbuchstaben. Ohne `currency` gilt bei Konditionen und Zahlungen `EUR`.
 - Datum: `2026-12-28`, Monat: `2026-12`. Ein leerer Text oder `null` bedeutet „nicht gesetzt“.
 - Turnus: `count` und `unit` mit `day`, `week`, `month` oder `year`.
+- Vorlauf der Erinnerungen: `leadDays` als Liste von Tagen, z. B. `[30, 7]`. Ohne Angabe gilt `[14]`.
 - Typen wandelt der Server nicht um. `"1499"` als Betrag ist ein Fehler.
 
 ## Konto und Sitzung
@@ -42,9 +43,10 @@ Die Antwort ist `201` mit `{"id": "…"}`. Andere Schreibzugriffe antworten mit 
 | `GET design` | Design der Anmeldeseite, ohne Sitzung |
 | `POST login` | `login` (Benutzername oder E-Mail) und `password` |
 | `POST logout` | Sitzung beenden |
-| `GET account` | `username`, `email`, `role`, `design`, ob ein Kalenderabo besteht (`calendar`) und in `shared` die Konten (`id`, `name`), deren Verträge es sehen darf |
+| `GET account` | `username`, `email`, `role`, `design`, ob ein Kalenderabo besteht (`calendar`) in `shared` die Konten (`id`, `name`), deren Verträge es sehen darf, jeweils mit `reminders`, und in `reminderRun` der letzte Lauf der Erinnerungen mit `finished` in UTC oder `null`. Admins erhalten dazu `sent` und `failed` |
 | `PUT account` | `email`, `username`, `newPassword`, `currentPassword`, immer alle vier als Text. Ein leeres `newPassword` lässt das Passwort unverändert. `currentPassword` prüft der Server nur bei neuer E-Mail oder neuem Passwort |
 | `PUT preferences` | eine Einstellung je Anfrage: `layout` (`cards`, `table`), `agendaLayout` (`list`, `calendar`), `design`, `currency`, die Währung der Summen, leer für Summen je Währung, oder `sender`, Name und Anschrift für Kündigungsschreiben |
+| `PUT reminders` | `owner`, die `id` aus `shared`, und `reminders`: Mails zu dessen Terminen ein- oder ausschalten |
 | `GET export` | SQLite-Datei des Kontos |
 
 ## Rollen, Freigaben und Links

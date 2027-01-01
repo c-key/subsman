@@ -14,7 +14,7 @@ final class TemplateTest extends TestCase
     private const array MONTH = ['count' => 1, 'unit' => 'month'];
     private const array YEAR = ['count' => 1, 'unit' => 'year'];
     private const array FULL = [
-        'paymentEvery' => self::MONTH, 'renewalEvery' => self::YEAR, 'notice' => self::MONTH, 'leadDays' => 30, 'reminders' => false, 'tracking' => 'auto',
+        'paymentEvery' => self::MONTH, 'renewalEvery' => self::YEAR, 'notice' => self::MONTH, 'leadDays' => [30, 7], 'reminders' => false, 'tracking' => 'auto',
         'category' => 'Wohnen', 'profile' => 'Anna', 'paymentMethod' => 'Lastschrift', 'color' => '#aa0000', 'notes' => 'Über die Hausverwaltung', 'link' => 'https://example.org/',
         'tags' => ['Haus', 'Strom'], 'provider' => 'Stadtwerke', 'tier' => 'Basis', 'description' => 'Ökostrom', 'minor' => 4550, 'currency' => 'CHF',
     ];

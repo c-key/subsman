@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 use PHPUnit\Framework\Attributes\{DataProvider, Group, PreserveGlobalState, RunTestsInSeparateProcesses};
 use SubsMan\Application\Access\Role;
-use SubsMan\Application\Dto\Account;
+use SubsMan\Application\Dto\{Account, ReminderRun};
 use SubsMan\Presentation\Http\HttpError;
 use SubsMan\Tests\KernelCase;
 
@@ -40,7 +40,7 @@ final class AccessTest extends KernelCase
         $own = ['editor', 'admin'];
         $contract = 'contracts/' . self::NONE;
         return [
-            ['GET', 'account', $all], ['PUT', 'preferences', $all],
+            ['GET', 'account', $all], ['PUT', 'preferences', $all], ['PUT', 'reminders', $all],
             ['GET', 'contracts', $read], ['GET', $contract, $read], ['GET', 'statistics/2026-01/2026-02', $read], ['GET', 'agenda/2026-01', $read], ['GET', 'calendar', $read],
             ['POST', 'contracts', $own], ['PUT', $contract, $own], ['DELETE', $contract, $own], ['PUT', "$contract/cancellation", $own], ['DELETE', "$contract/cancellation", $own], ['POST', "$contract/suspend", $own], ['POST', "$contract/resume", $own],
             ['POST', "$contract/terms", $own], ['PUT', "$contract/terms", $own], ['DELETE', "$contract/terms", $own], ['PUT', "$contract/payments", $own], ['DELETE', "$contract/payments", $own],
@@ -88,7 +88,7 @@ final class AccessTest extends KernelCase
         self::assertSame(['viewers' => [['id' => $this->vera, 'name' => 'Vera']]], $this->read('shares'));
 
         $this->signIn('Vera');
-        self::assertSame(['viewer', [['id' => $this->bernd, 'name' => 'Bernd']]], array_values(array_intersect_key($this->read('account'), ['role' => 0, 'shared' => 0])));
+        self::assertSame(['viewer', [['id' => $this->bernd, 'name' => 'Bernd', 'reminders' => false]]], array_values(array_intersect_key($this->read('account'), ['role' => 0, 'shared' => 0])));
         self::assertSame('Zähler im Keller', $this->read("contracts/$id", ['owner' => $this->bernd])['notes']);
         $this->rejected(403, 'access.denied', 'DELETE', "contracts/$id", ['revision' => 1], query: ['owner' => $this->bernd]);
         foreach ([$this->anna, self::NONE, '', '../accounts', [$this->bernd]] as $owner) { $this->rejected(403, 'access.denied', 'GET', 'contracts', query: ['owner' => $owner]); }
@@ -108,6 +108,29 @@ final class AccessTest extends KernelCase
         self::assertSame('table', $this->read('contracts', ['owner' => $this->bernd])['layout']);
         $this->signIn('Bernd');
         self::assertSame('cards', $this->read('contracts')['layout']);
+    }
+
+    public function testViewerChoosesRemindersPerOwner(): void
+    {
+        $this->app->shares->add($this->anna, $this->vera);
+        $this->app->shares->add($this->bernd, $this->vera);
+        $this->signIn('Vera');
+        $this->send('PUT', 'reminders', ['owner' => $this->bernd, 'reminders' => true]);
+        self::assertSame(['Anna' => false, 'Bernd' => true], array_column($this->read('account')['shared'], 'reminders', 'name'));
+        $this->send('PUT', 'reminders', ['owner' => $this->bernd, 'reminders' => false]);
+        self::assertSame(['Anna' => false, 'Bernd' => false], array_column($this->read('account')['shared'], 'reminders', 'name'));
+        foreach ([$this->vera, self::NONE] as $owner) { $this->rejected(403, 'access.denied', 'PUT', 'reminders', ['owner' => $owner, 'reminders' => true]); }
+    }
+
+    public function testLastReminderRunIsShownWithNumbersOnlyToAdmins(): void
+    {
+        $this->signIn();
+        self::assertNull($this->read('account')['reminderRun']);
+        $this->app->reminderRuns->save(new ReminderRun(1_800_000_000, 1, 0));
+        $this->app->reminderRuns->save(new ReminderRun(1_800_086_400, 3, 2));
+        self::assertSame(['finished' => '2027-01-16T08:00:00Z', 'sent' => 3, 'failed' => 2], $this->read('account')['reminderRun']);
+        $this->signIn('Bernd');
+        self::assertSame(['finished' => '2027-01-16T08:00:00Z'], $this->read('account')['reminderRun']);
     }
 
     public function testBlockTakesEffectOnTheNextRequest(): void
@@ -208,7 +231,7 @@ final class AccessTest extends KernelCase
         $this->rejected(422, 'account.invalid', 'POST', 'redeem', ['password' => null] + $data);
         $this->send('POST', 'redeem', $data);
         $account = $this->read('account');
-        self::assertSame(['Oma', 'viewer', [['id' => $this->anna, 'name' => 'Anna']]], [$account['username'], $account['role'], $account['shared']]);
+        self::assertSame(['Oma', 'viewer', [['id' => $this->anna, 'name' => 'Anna', 'reminders' => false]]], [$account['username'], $account['role'], $account['shared']]);
         $this->rejected(410, 'link.invalid', 'POST', 'redeem', ['email' => 'two@example.org', 'username' => ''] + $data);
         $this->rejected(410, 'link.invalid', 'POST', 'link', ['key' => $key]);
         $this->rejected(410, 'link.invalid', 'POST', 'link', ['key' => [$key]]);

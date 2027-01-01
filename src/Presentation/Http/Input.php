@@ -39,6 +39,15 @@ final readonly class Input
         return $value;
     }
 
+    /** @return list<int>|null */
+    public function integers(string $key): ?array
+    {
+        $values = $this->data[$key] ?? null;
+        if ($values === null) { return null; }
+        if (!is_array($values) || !array_all($values, static fn(mixed $value): bool => is_int($value))) { throw new InvalidValue($key); }
+        return array_values($values);
+    }
+
     public function flag(string $key, bool $default): bool
     {
         $value = $this->data[$key] ?? $default;

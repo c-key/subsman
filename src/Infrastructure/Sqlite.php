@@ -39,6 +39,9 @@ final readonly class Sqlite
         $this->reminders = new SqliteReminderRepository($this->sql, $this->views);
     }
 
+    /** Reminders of another account's contracts, sent ones are remembered here. */
+    public function remindersFor(self $owner): ReminderSchedule { return new SqliteReminderRepository($this->sql, $owner->views); }
+
     public function exportTo(string $path): void
     {
         $this->sql->execute('contracts/export', [$path]);

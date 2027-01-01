@@ -4,7 +4,7 @@ namespace SubsMan\Presentation\Http;
 
 use SubsMan\Domain\{ContractDetails, PaymentTracking};
 use SubsMan\Domain\Exception\InvalidValue;
-use SubsMan\Domain\ValueObject\{Day, Labels, Money, Renewal, Terms};
+use SubsMan\Domain\ValueObject\{Day, Labels, LeadDays, Money, Renewal, Terms};
 
 /** Maps API fields to domain values. */
 final class ContractInput
@@ -16,7 +16,7 @@ final class ContractInput
             $in->billing('payment', 'paymentEvery'),
             new Renewal($in->day('renewal'), $in->cycle('renewalEvery'), $in->cycle('notice'), $in->day('cancelBy')),
             $in->day('ends'),
-            $in->integer('leadDays') ?? 14,
+            new LeadDays(...$in->integers('leadDays') ?? [14]),
             $in->flag('reminders', true),
             PaymentTracking::tryFrom($in->text('tracking', 'manual')) ?? throw new InvalidValue('tracking'),
             new Labels(

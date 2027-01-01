@@ -40,10 +40,10 @@ final class ContractMutationTest extends TestCase
     public function testUpdatePreservesStartAndEntireHistory(): void
     {
         $before = $this->request('GET');
-        $this->request('PUT', ['name'=>' Internet ', 'revision'=>2, 'start'=>'2025-01-01', 'minor'=>1, 'leadDays'=>0]);
+        $this->request('PUT', ['name'=>' Internet ', 'revision'=>2, 'start'=>'2025-01-01', 'minor'=>1, 'leadDays'=>[0]]);
         $after = $this->request('GET');
         self::assertSame('Internet', $after['name']);
-        self::assertSame(0, $after['leadDays']);
+        self::assertSame([0], $after['leadDays']);
         self::assertSame(3, $after['revision']);
         self::assertSame($before['start'], $after['start']);
         self::assertSame($before['terms'], $after['terms']);

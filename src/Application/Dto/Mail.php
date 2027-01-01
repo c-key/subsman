@@ -6,10 +6,10 @@ final readonly class Mail
 {
     public function __construct(public string $subject, public string $body) {}
 
-    public static function reminder(Reminder $reminder): self
+    public static function reminder(Reminder $reminder, ?string $owner = null): self
     {
         $date = implode('.', array_reverse(explode('-', $reminder->date->value)));
-        return new self('SubsMan: ' . $reminder->kind . ' am ' . $date, $reminder->name . "\n" . $reminder->kind . ' am ' . $date . "\n");
+        return new self('SubsMan: ' . $reminder->kind . ' am ' . $date, $reminder->name . "\n" . $reminder->kind . ' am ' . $date . "\n" . ($owner === null ? '' : "Vertrag von $owner\n"));
     }
 
     public static function passwordReset(#[\SensitiveParameter] string $address): self

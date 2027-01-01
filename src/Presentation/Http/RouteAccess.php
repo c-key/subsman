@@ -8,7 +8,7 @@ use SubsMan\Application\Access\Role;
 final class RouteAccess
 {
     /** Concern only the signed-in account itself. */
-    private const array SELF = ['GET /account', 'PUT /preferences'];
+    private const array SELF = ['GET /account', 'PUT /preferences', 'PUT /reminders'];
     private const array READ = ['contracts', 'statistics', 'agenda', 'calendar'];
     private const array ADMIN = ['users', 'invitations'];
 

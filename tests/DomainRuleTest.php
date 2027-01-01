@@ -6,7 +6,7 @@ use PHPUnit\Framework\TestCase;
 use SubsMan\Application\Label\{Label, LabelIcon, LabelKind, Logo};
 use SubsMan\Domain\{Contract, ContractDetails, Payment, PaymentStatus};
 use SubsMan\Domain\Exception\InvalidValue;
-use SubsMan\Domain\ValueObject\{Billing, Cycle, CycleUnit, Day, Labels, Money, Profile, Renewal, Terms};
+use SubsMan\Domain\ValueObject\{Billing, Cycle, CycleUnit, Day, Labels, LeadDays, Money, Profile, Renewal, Terms};
 
 /** Rules that hold for every entry channel. Each limit is checked with its last accepted and its first rejected value. */
 #[Group('classic')]
@@ -69,8 +69,10 @@ final class DomainRuleTest extends TestCase
         $late = new Day('2026-01-02');
         $month = new Cycle(1, CycleUnit::Month);
         yield 'name of spaces' => ['name', static fn() => new ContractDetails('  ')];
-        yield 'negative lead time' => ['leadDays', static fn() => new ContractDetails('A', leadDays: -1)];
-        yield 'lead time over a year' => ['leadDays', static fn() => new ContractDetails('A', leadDays: 366)];
+        yield 'negative lead time' => ['leadDays', static fn() => new LeadDays(7, -1)];
+        yield 'lead time over a year' => ['leadDays', static fn() => new LeadDays(366, 7)];
+        yield 'no lead time' => ['leadDays', static fn() => new LeadDays()];
+        yield 'six lead times' => ['leadDays', static fn() => new LeadDays(1, 2, 3, 4, 5, 6)];
         yield 'negative amount' => ['minor', static fn() => self::price(-1)];
         yield 'amount over the limit' => ['minor', static fn() => self::price(Money::LIMIT + 1)];
         yield 'renewal term without date' => ['renewal', static fn() => new Renewal(term: $month)];
@@ -98,8 +100,7 @@ final class DomainRuleTest extends TestCase
     public function testValuesOnTheLimitAreAccepted(): void
     {
         $day = new Day('2026-01-01');
-        self::assertSame(0, new ContractDetails('A', leadDays: 0)->leadDays);
-        self::assertSame(365, new ContractDetails('A', leadDays: 365)->leadDays);
+        self::assertSame([365, 30, 7, 1, 0], new LeadDays(0, 7, 365, 1, 7, 30)->days);
         self::assertSame(0, self::price(0)->minor);
         self::assertSame(Money::LIMIT, self::price(Money::LIMIT)->minor);
         self::assertSame($day, new Renewal($day, cancelBy: $day)->cancelBy);

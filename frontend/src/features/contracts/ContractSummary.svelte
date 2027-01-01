@@ -29,7 +29,7 @@
     [$text.fields.confirmedOn, contract.cancellation && (contract.cancellation.confirmedOn ? dateLabel(contract.cancellation.confirmedOn, $locale) : $text.notConfirmed)],
     [$text.fields.paymentEvery, contract.payment && cycleLabel(contract.terms.at(-1)?.every ?? null, $locale)],
     [$text.fields.tracking, $text.tracking[contract.tracking]],
-    [$text.reminder, contract.reminders ? `${contract.leadDays} ${$text.fields.leadDays}` : '–'],
+    [$text.reminder, contract.reminders ? `${contract.leadDays.join(', ')} ${$text.fields.leadDays}` : '–'],
   ].filter(([, value]) => value));
 </script>
 <section class="panel tinted" style:--tint={contract.color}>

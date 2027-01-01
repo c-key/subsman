@@ -122,7 +122,7 @@ button:has(> .symbol) { padding-inline: .8rem; }
 .timeline li:first-child > div { border-start-start-radius: var(--pico-border-radius); border-end-start-radius: var(--pico-border-radius); }
 .timeline li:last-child > div { border-start-end-radius: var(--pico-border-radius); border-end-end-radius: var(--pico-border-radius); }
 .timeline figcaption { padding: 0; text-align: end; }
-.check { align-self: center; }
+.removable { display: flex; align-items: center; gap: .25rem; }
 .upper { text-transform: uppercase; }
 .prose { white-space: pre-line; }
 .toolbar { display: flex; flex-wrap: wrap; gap: .75rem; align-items: end; }

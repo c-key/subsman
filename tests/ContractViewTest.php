@@ -71,12 +71,12 @@ final class ContractViewTest extends TestCase
 
     public function testDatesAreOrderedByDayAndNameTheirReminder(): void
     {
-        $first = $this->api->create(['name' => 'A', 'start' => '2026-01-01', 'payment' => '2026-04-20', 'renewal' => '2026-04-10', 'minor' => 1, 'leadDays' => 3]);
+        $first = $this->api->create(['name' => 'A', 'start' => '2026-01-01', 'payment' => '2026-04-20', 'renewal' => '2026-04-10', 'minor' => 1, 'leadDays' => [3, 30]]);
         $second = $this->api->create(['name' => 'B', 'start' => '2026-01-01', 'payment' => '2026-04-15', 'minor' => 1, 'reminders' => false]);
         self::assertSame([
-            ['id' => $first, 'name' => 'A', 'kind' => 'Verlängerung', 'date' => '2026-04-10', 'notify' => '2026-04-07', 'key' => "$first:Verlängerung:2026-04-10:"],
-            ['id' => $second, 'name' => 'B', 'kind' => 'Zahlung', 'date' => '2026-04-15', 'notify' => null, 'key' => "$second:Zahlung:2026-04-15:"],
-            ['id' => $first, 'name' => 'A', 'kind' => 'Zahlung', 'date' => '2026-04-20', 'notify' => '2026-04-17', 'key' => "$first:Zahlung:2026-04-20:"],
+            ['id' => $first, 'name' => 'A', 'kind' => 'Verlängerung', 'date' => '2026-04-10', 'lead' => 30, 'key' => "$first:Verlängerung:2026-04-10:"],
+            ['id' => $second, 'name' => 'B', 'kind' => 'Zahlung', 'date' => '2026-04-15', 'lead' => null, 'key' => "$second:Zahlung:2026-04-15:"],
+            ['id' => $first, 'name' => 'A', 'kind' => 'Zahlung', 'date' => '2026-04-20', 'lead' => null, 'key' => "$first:Zahlung:2026-04-20:"],
         ], $this->store->views->agenda(new Day('2026-03-15')));
     }
 
@@ -109,7 +109,9 @@ final class ContractViewTest extends TestCase
     public function testRemindersComeTwoWeeksAheadUnlessChosenOtherwise(): void
     {
         $this->api->create(['name' => 'A', 'start' => '2026-01-01', 'payment' => '2026-04-15', 'minor' => 1]);
-        self::assertSame(['2026-04-01'], array_column($this->store->views->agenda(new Day('2026-03-15')), 'notify'));
+        foreach (['2026-03-31' => null, '2026-04-01' => 14, '2026-04-15' => 14] as $today => $lead) {
+            self::assertSame([$lead], array_column($this->store->views->agenda(new Day($today)), 'lead'));
+        }
     }
 
     public function testStatisticsNameTheContractAndAddUpTheTrend(): void

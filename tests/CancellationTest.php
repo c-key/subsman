@@ -61,7 +61,7 @@ final class CancellationTest extends TestCase
         self::assertSame('confirmed', $this->api->call('GET', 'contracts')['contracts'][0]['cancellation']);
         self::assertSame(['2026-04-10', '2026-05-10'], array_column($this->store->views->calendar(new Day('2026-03-15')), 'date'));
         // Every other detail stays as it was.
-        self::assertSame(['Mobil', self::MONTH, self::YEAR, 14, true, 'manual'], [$contract['name'], $contract['paymentEvery'], $contract['renewalEvery'], $contract['leadDays'], $contract['reminders'], $contract['tracking']]);
+        self::assertSame(['Mobil', self::MONTH, self::YEAR, [14], true, 'manual'], [$contract['name'], $contract['paymentEvery'], $contract['renewalEvery'], $contract['leadDays'], $contract['reminders'], $contract['tracking']]);
         $this->api->today = new Day('2026-06-01');
         self::assertSame('ended', $this->contract()['state']);
     }

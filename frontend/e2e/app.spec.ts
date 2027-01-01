@@ -782,6 +782,19 @@ test('a reminder is written once', async ({page}) => {
   };
   expect(notify()).toHaveLength(1);
   expect(notify()).toHaveLength(1);
+
+  await page.getByRole('button', {name: 'Bearbeiten'}).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('button', {name: 'Weitere Erinnerung'}).click();
+  await dialog.getByRole('button', {name: 'Weitere Erinnerung'}).click();
+  await dialog.getByRole('button', {name: 'Löschen: 14 Tage vorher'}).click();
+  await expect(dialog.getByLabel('Tage vorher', {exact: true})).toHaveCount(2);
+  await dialog.getByRole('button', {name: 'Speichern', exact: true}).click();
+  await expect(page.getByText('30, 7 Tage vorher')).toBeVisible();
+
+  await page.getByRole('button', {name: /^Menü/}).click();
+  await page.getByRole('button', {name: 'Meine Daten', exact: true}).click();
+  await expect(page.getByRole('region', {name: 'Erinnerungen'})).toContainText(/Zuletzt geprüft: .+ Konten mit Fehlern: 0\./);
 });
 
 test('the API does not name its PHP version', async ({request}) => {

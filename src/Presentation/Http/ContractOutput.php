@@ -20,7 +20,7 @@ final class ContractOutput
             'payment' => $d->billing?->first->value, 'paymentEvery' => ContractViews::cycle($d->billing?->cycle),
             'renewal' => $d->renewal->date?->value, 'renewalEvery' => ContractViews::cycle($d->renewal->term),
             'notice' => ContractViews::cycle($d->renewal->notice), 'cancelBy' => $d->renewal->cancelBy?->value,
-            'leadDays' => $d->leadDays, 'reminders' => $d->reminders, 'tracking' => $d->tracking->value,
+            'leadDays' => $d->leadDays->days, 'reminders' => $d->reminders, 'tracking' => $d->tracking->value,
             'trackedFrom' => $c->trackedFrom->value, 'suspendedOn' => $c->suspendedOn?->value,
             ...get_object_vars($d->labels),
             'cancellation' => self::cancellation($c->cancellation),

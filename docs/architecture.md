@@ -105,19 +105,20 @@ sequenceDiagram
     participant M as Versand
     C->>N: stündlich
     N->>N: Sperrdatei, zweiter Lauf endet sofort
-    loop jedes Konto, außer gesperrte und Viewer
+    loop jedes nicht gesperrte Konto, eigene und gewünschte freigegebene Verträge
         N->>S: E-Mail und heutiges Datum
         S->>D: Termine mit erreichtem Vorlauf
         loop jeder Termin ohne Vermerk
             S->>M: senden
             M-->>S: angenommen
-            S->>D: Schlüssel vermerken
+            S->>D: Schlüssel und Vorlauf vermerken
         end
     end
+    N->>N: Ergebnis des Laufs speichern
     N-->>C: Code 0, bei einem Fehler 1
 ```
 
-Ein Fehler bei einem Konto hält die anderen nicht auf. Der Vermerk folgt erst nach erfolgreichem Versand. Bricht der Lauf dazwischen ab, kommt die Mail ein zweites Mal.
+`ReminderRunner` geht die Konten durch. Ein Fehler bei einem Konto hält die anderen nicht auf. Bei freigegebenen Verträgen liest `SendReminders` die Termine aus der Datenbank des Eigentümers, der Vermerk steht in der des Empfängers. Der Vermerk folgt erst nach erfolgreichem Versand. Bricht der Lauf dazwischen ab, kommt die Mail ein zweites Mal.
 
 Der Schlüssel hat die Form `Vertrag:Art:Datum:Zusatz`. Sein Format und die deutschen Bezeichnungen der Art nicht ändern, sonst verschickt SubsMan alte Erinnerungen erneut.
 

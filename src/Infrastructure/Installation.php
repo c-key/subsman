@@ -4,10 +4,10 @@ namespace SubsMan\Infrastructure;
 
 use SubsMan\Application\Access\{LinkService, PasswordReset};
 use SubsMan\Application\Calendar\CalendarAccess;
-use SubsMan\Application\Port\{LinkRepository, MailSender, RateRepository, ShareRepository, UserRepository};
+use SubsMan\Application\Port\{LinkRepository, MailSender, RateRepository, ReminderRunLog, ShareRepository, UserRepository};
 use SubsMan\Domain\ValueObject\Day;
 use SubsMan\Infrastructure\Mail\MailSenderFactory;
-use SubsMan\Infrastructure\Persistence\{ConnectionFactory, SqlStatements, SqliteCalendarKeyRepository, SqliteLinkRepository, SqliteRateRepository, SqliteShareRepository, SqliteUserRepository};
+use SubsMan\Infrastructure\Persistence\{ConnectionFactory, SqlStatements, SqliteCalendarKeyRepository, SqliteLinkRepository, SqliteRateRepository, SqliteReminderRunLog, SqliteShareRepository, SqliteUserRepository};
 
 final class Installation
 {
@@ -19,6 +19,7 @@ final class Installation
     public readonly LinkRepository $links;
     public readonly LinkService $linkService;
     public readonly RateRepository $rates;
+    public readonly ReminderRunLog $reminderRuns;
     /** @var array<string, mixed> */
     public readonly array $config;
     private readonly \PDO $db;
@@ -35,6 +36,7 @@ final class Installation
         $this->calendars = new CalendarAccess(new SqliteCalendarKeyRepository($sql));
         $this->shares = new SqliteShareRepository($sql);
         $this->rates = new SqliteRateRepository($sql);
+        $this->reminderRuns = new SqliteReminderRunLog($sql);
         $this->links = new SqliteLinkRepository($sql);
         $this->linkService = new LinkService($this->links, $this->accounts, $this->shares);
     }

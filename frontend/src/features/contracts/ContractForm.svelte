@@ -8,6 +8,7 @@
   import CycleField from '../../lib/components/CycleField.svelte';
   import LabelField from '../../lib/components/LabelField.svelte';
   import TagField from '../../lib/components/TagField.svelte';
+  import LeadDaysField from './LeadDaysField.svelte';
   import TermsFields from './TermsFields.svelte';
   import {emptyContract, type ContractDraft} from './drafts';
   import {namesOf} from './list';
@@ -111,10 +112,8 @@
   </fieldset>
   <fieldset>
     <legend>{$text.reminder}</legend>
-    <div class="grid">
-      <label class="check"><input type="checkbox" role="switch" bind:checked={draft.reminders}> {$text.fields.reminders}</label>
-      <label>{$text.fields.leadDays} <input type="number" required min="0" max="365" disabled={!draft.reminders} bind:value={draft.leadDays}></label>
-    </div>
+    <label class="toggle"><input type="checkbox" role="switch" bind:checked={draft.reminders}> {$text.fields.reminders}</label>
+    <LeadDaysField bind:days={draft.leadDays} disabled={!draft.reminders} />
   </fieldset>
   <fieldset>
     <legend>{$text.assignment}</legend>

@@ -7,6 +7,7 @@ use SubsMan\Application\Port\ReminderSchedule;
 use SubsMan\Application\Query\ContractViews;
 use SubsMan\Domain\ValueObject\Day;
 
+/** Deliveries belong to the recipient, the views may be those of another account. */
 final readonly class SqliteReminderRepository implements ReminderSchedule
 {
     public function __construct(private SqlStatements $sql, private ContractViews $views) {}
@@ -15,20 +16,20 @@ final readonly class SqliteReminderRepository implements ReminderSchedule
     public function reminders(Day $today): iterable
     {
         foreach ($this->views->agenda($today) as $event) {
-            if ($event['notify'] === null) { continue; }
-            yield new Reminder($event['key'], $event['name'], $event['kind'], new Day($event['date']), new Day($event['notify']));
+            if ($event['lead'] === null) { continue; }
+            yield new Reminder($event['key'], $event['name'], $event['kind'], new Day($event['date']), $event['lead']);
         }
     }
 
     #[\Override]
-    public function wasSent(string $key): bool
+    public function wasSent(Reminder $reminder): bool
     {
-        return (bool)$this->sql->execute('reminders/sent', [$key])->fetchColumn();
+        return (bool)$this->sql->execute('reminders/sent', [$reminder->key, $reminder->lead])->fetchColumn();
     }
 
     #[\Override]
-    public function markSent(string $key): void
+    public function markSent(Reminder $reminder): void
     {
-        $this->sql->execute('reminders/mark', [$key, gmdate(DATE_ATOM)]);
+        $this->sql->execute('reminders/mark', [$reminder->key, $reminder->lead, gmdate(DATE_ATOM)]);
     }
 }

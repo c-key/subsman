@@ -7,8 +7,9 @@ use SubsMan\Domain\ValueObject\Day;
 
 interface ReminderSchedule
 {
-    /** @return iterable<Reminder> */
+    /** @return iterable<Reminder> whose lead time is reached */
     public function reminders(Day $today): iterable;
-    public function wasSent(string $key): bool;
-    public function markSent(string $key): void;
+    /** Whether this reminder or a later one for the same date has been sent. */
+    public function wasSent(Reminder $reminder): bool;
+    public function markSent(Reminder $reminder): void;
 }

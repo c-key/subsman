@@ -3,7 +3,7 @@
   import {errorMessage} from './src/lib/api/errors';
   import {editable, owner, readLink} from './src/lib/access';
   import {api} from './src/lib/api/client.js';
-  import type {AccountChange, AgendaLayout, AgendaMonth, Budget, Card, Contract, Costs, Credentials, EntryIcon, Layout, Logo, OpenedLink, OpenPayment, Overview, Payment, Profile, SignedIn, Terms} from './src/lib/api/types';
+  import type {AccountChange, AgendaLayout, AgendaMonth, Budget, Card, Contract, Costs, Credentials, EntryIcon, Layout, Logo, OpenedLink, OpenPayment, Overview, Payment, Profile, SignedIn, Stock, Terms} from './src/lib/api/types';
   import {dateLabel, fill, locale, selectLanguage, text, usesLabel} from './src/lib/i18n';
   import {amountText, parseAmount} from './src/lib/money';
   import {showDesign} from './src/lib/design';
@@ -15,6 +15,7 @@
   import UserManager from './src/features/access/UserManager.svelte';
   import AccountForm from './src/features/account/AccountForm.svelte';
   import DesignPicker from './src/features/account/DesignPicker.svelte';
+  import ReminderPanel from './src/features/account/ReminderPanel.svelte';
   import Agenda from './src/features/agenda/Agenda.svelte';
   import CalendarAccess from './src/features/agenda/CalendarAccess.svelte';
   import LoginForm from './src/features/auth/LoginForm.svelte';
@@ -100,6 +101,8 @@
   }
   /** Data that only one view needs. */
   async function loadView() {
+    // The last reminder run may be newer than the sign-in.
+    if (view === 'account') account = await api<SignedIn>('account');
     if (view === 'statistics') await loadCosts();
     if (view === 'agenda' && overview?.agendaLayout === 'calendar') await loadMonth();
   }
@@ -165,7 +168,7 @@
     // The address is shown only once, right after it was created.
     calendarKey = '';
     view = next;
-    if (next === 'statistics' || next === 'agenda') return run(loadView);
+    if (next === 'account' || next === 'statistics' || next === 'agenda') return run(loadView);
   }
   /** Keeps the previous period if the new one is rejected. */
   async function loadCosts(next = period) {
@@ -280,6 +283,12 @@
     return run(async () => {
       await api('preferences', 'PUT', {sender});
       if (overview) overview.sender = sender;
+    });
+  }
+  function saveReminders({id}: Stock, reminders: boolean) {
+    return run(async () => {
+      // Also after an error, so the switch shows what is stored.
+      try { await api('reminders', 'PUT', {owner: id, reminders}); } finally { account = await api<SignedIn>('account'); }
     });
   }
   function saveDesign(design: string) {
@@ -426,6 +435,7 @@
     <LoginForm {busy} onLogin={login} />
   {:else if view === 'account'}
     <AccountForm {account} {busy} {saved} onSave={saveAccount} />
+    <ReminderPanel {account} {busy} onToggle={saveReminders} />
     <DesignPicker {busy} onSelect={saveDesign} />
   {:else if view === 'shares'}
     <ShareManager {busy} {run} />

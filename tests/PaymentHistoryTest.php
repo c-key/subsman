@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
+use SubsMan\Application\Dto\Reminder;
 use SubsMan\Application\Exception\{Conflict, NotFound};
 use SubsMan\Domain\Exception\InvalidValue;
 use SubsMan\Domain\ValueObject\Day;
@@ -153,8 +154,8 @@ final class PaymentHistoryTest extends TestCase
         $path = $this->create(['trackedFrom'=>'2026-03-01']);
         $other = $this->create(['name'=>'Video']);
         $id = substr($path, 10);
-        $this->store->reminders->markSent($id . ':Zahlung:2026-03-01:');
-        $this->store->reminders->markSent(substr($other, 10) . ':Zahlung:2026-03-01:');
+        $this->store->reminders->markSent(new Reminder($id . ':Zahlung:2026-03-01:', 'A', 'Zahlung', new Day('2026-03-01'), 14));
+        $this->store->reminders->markSent(new Reminder(substr($other, 10) . ':Zahlung:2026-03-01:', 'B', 'Zahlung', new Day('2026-03-01'), 14));
         $this->api->call('PUT', $path . '/payments', ['revision'=>1, 'due'=>'2026-03-01']);
         try { $this->api->call('DELETE', $path, ['revision'=>1]); self::fail(); } catch (Conflict) {}
         $this->api->call('DELETE', $path, ['revision'=>2]);
@@ -168,7 +169,7 @@ final class PaymentHistoryTest extends TestCase
     public function testDisabledRemindersStayVisibleButAreNotSent(): void
     {
         $this->create(['reminders'=>false]);
-        self::assertSame([null], array_column($this->api->call('GET', 'contracts')['upcoming'], 'notify'));
+        self::assertSame([null], array_column($this->api->call('GET', 'contracts')['upcoming'], 'lead'));
         self::assertSame([], [...$this->store->reminders->reminders($this->api->today)]);
     }
 }

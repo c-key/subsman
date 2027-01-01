@@ -79,7 +79,8 @@ Die einzelnen Schritte stehen in der [Installation](hosting.md#aktualisieren), d
 | Keine Mails, `notify` meldet einen Fehler | Zugangsdaten und `security` prüfen. Der nächste Lauf versucht es erneut |
 | „In der Konfiguration fehlt die Adresse der Anwendung (url).“ | `url` in `config.local.php` eintragen |
 | Menüpunkt „Konten“ fehlt | das Konto ist kein Admin, `set-role` ausführen |
-| Keine Mails, `notify` meldet nichts | das Konto ist gesperrt oder Viewer, `mail_transport` steht auf `file`, der Vorlauf ist nicht erreicht oder die Erinnerung wurde schon verschickt |
+| Keine Mails, `notify` meldet nichts | das Konto ist gesperrt, `mail_transport` steht auf `file`, kein Vorlauf ist erreicht oder die Erinnerung wurde schon verschickt. Viewer bekommen Mails nur, wenn sie sie unter „Meine Daten“ eingeschaltet haben |
+| „Meine Daten“ meldet keinen oder einen alten Lauf | der Cronjob fehlt oder bricht ab. `notify` von Hand ausführen und die Ausgabe lesen |
 | `Schemaversion wird … nicht unterstützt` | Programm ist älter als die Datenbank, das neuere Bundle hochladen |
 | „Summen in“ fehlt | es sind keine Kurse geladen, oder alle Verträge haben dieselbe Währung |
 | Vergangene Zahlungen sind mit dem neuesten Kurs umgerechnet | der Kursdienst hatte beim ersten `rates` noch keine alten Kurse. Dort `update history` ausführen, danach hier `rates all` |

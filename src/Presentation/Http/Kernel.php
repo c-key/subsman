@@ -8,7 +8,7 @@ use Psr\Http\Message\{ResponseInterface, ServerRequestInterface};
 use Psr\Http\Server\RequestHandlerInterface;
 use SubsMan\Application\Access\Role;
 use SubsMan\Application\Account\ChangeAccountHandler;
-use SubsMan\Application\Dto\Account;
+use SubsMan\Application\Dto\{Account, ReminderRun};
 use SubsMan\Infrastructure\{Installation, Sqlite};
 
 final readonly class Kernel implements RequestHandlerInterface
@@ -82,9 +82,11 @@ final readonly class Kernel implements RequestHandlerInterface
         $router = ApiRoutes::router(
             $store->contracts, $store->payments, $store->labels, $own->preferences, $own->templates, $store->budgets, $store->views, $store->costs, $store->month, $this->app->rates, $this->app->today(),
         );
+        $share = new ShareController($account, $this->app->shares, $this->app->accounts);
         $router->map('GET', '/account', fn(): ResponseInterface => JsonResponse::of([
             'username' => $account->username ?? '', 'email' => $account->email, 'role' => $account->role->value, 'calendar' => $this->app->calendars->isOpen($id),
-            'design' => $own->preferences->design()->name ?? $this->app->design(), 'shared' => ShareController::names($owners),
+            'design' => $own->preferences->design()->name ?? $this->app->design(), 'shared' => $share->stocks($owners),
+            'reminderRun' => self::reminderRun($this->app->reminderRuns->last(), $account->role),
         ]));
         $router->map('GET', '/calendar', fn(ServerRequestInterface $r): ResponseInterface => $this->calendar($store, $r));
         $router->map('POST', '/calendar', fn(): ResponseInterface => JsonResponse::of(['key' => $this->app->calendars->open($id)], 201));
@@ -93,13 +95,24 @@ final readonly class Kernel implements RequestHandlerInterface
             return JsonResponse::ok();
         });
         $router->map('GET', '/export', fn(): ResponseInterface => $this->export($store));
-        $this->mapAccess($router, $account);
+        $this->mapAccess($router, $account, $share);
         return $router->dispatch($request);
     }
 
-    private function mapAccess(Router $router, Account $account): void
+    /**
+     * Everybody may know whether reminders work, the numbers concern all accounts.
+     * @return array<string, int|string>|null
+     */
+    private static function reminderRun(?ReminderRun $run, Role $role): ?array
     {
-        $share = new ShareController($account, $this->app->shares, $this->app->accounts);
+        if (!$run) { return null; }
+        $finished = ['finished' => gmdate('Y-m-d\TH:i:s\Z', $run->finished)];
+        return $role === Role::Admin ? [...$finished, 'sent' => $run->sent, 'failed' => $run->failed] : $finished;
+    }
+
+    private function mapAccess(Router $router, Account $account, ShareController $share): void
+    {
+        $router->map('PUT', '/reminders', $share->remind(...));
         $router->map('GET', '/shares', $share->index(...));
         $router->map('POST', '/shares', $share->add(...));
         $router->map('DELETE', '/shares/{id:[a-f0-9]{32}}', $share->remove(...));

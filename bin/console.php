@@ -4,8 +4,8 @@ use SubsMan\Application\Access\Role;
 use SubsMan\Application\Account\AccountRules;
 use SubsMan\Application\Dto\Account;
 use SubsMan\Application\Exception\AccountRejected;
-use SubsMan\Application\UseCase\{SendReminders, UpdateRates};
-use SubsMan\Infrastructure\Installation;
+use SubsMan\Application\UseCase\UpdateRates;
+use SubsMan\Infrastructure\{Installation, ReminderRunner};
 use SubsMan\Infrastructure\Mail\MailSenderFactory;
 use SubsMan\Infrastructure\Rates\HttpRateSource;
 
@@ -86,12 +86,5 @@ if (!$lock) { throw new RuntimeException('Cron-Sperre kann nicht geöffnet werde
 if (!flock($lock, LOCK_EX | LOCK_NB)) { exit; }
 $today = $app->today();
 $sender = MailSenderFactory::create($app->config, $app->data);
-$failed = false;
-foreach ($app->accounts->all() as $user) {
-    // Read again, because opening the file of an account removed meanwhile would create it anew.
-    if (!$app->accounts->get($user->id)?->isActiveEditor()) { continue; }
-    try {
-        (new SendReminders($app->store($user->id)->reminders, $sender))->run($user->email, $today);
-    } catch (Throwable $e) { $failed = true; fwrite(STDERR, 'Erinnerungsfehler für Konto ' . $user->id . ' (' . $e::class . ").\n"); }
-}
-exit($failed ? 1 : 0);
+$report = static function (string $accountId, Throwable $cause): void { fwrite(STDERR, 'Erinnerungsfehler für Konto ' . $accountId . ' (' . $cause::class . ").\n"); };
+exit(new ReminderRunner($app, $sender, $report)->run($today, time())->failed > 0 ? 1 : 0);

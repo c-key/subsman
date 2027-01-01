@@ -19,7 +19,7 @@ final readonly class Template
         return new self($details->name, [
             'paymentEvery' => ContractViews::cycle($details->billing?->cycle),
             'renewalEvery' => ContractViews::cycle($details->renewal->term), 'notice' => ContractViews::cycle($details->renewal->notice),
-            'leadDays' => $details->leadDays, 'reminders' => $details->reminders, 'tracking' => $details->tracking->value,
+            'leadDays' => $details->leadDays->days, 'reminders' => $details->reminders, 'tracking' => $details->tracking->value,
             ...get_object_vars($details->labels),
             'provider' => $terms->provider, 'tier' => $terms->tier, 'description' => $terms->description,
             'minor' => $terms->price->minor, 'currency' => $terms->price->currency,

@@ -19,4 +19,10 @@ final readonly class SqliteShareRepository implements ShareRepository
 
     #[\Override]
     public function owners(string $viewerId): array { return AccountRow::all($this->sql->execute('shares/owners', [$viewerId])); }
+
+    #[\Override]
+    public function setReminders(string $ownerId, string $viewerId, bool $wanted): void { $this->sql->execute('shares/set-reminders', [(int)$wanted, $ownerId, $viewerId]); }
+
+    #[\Override]
+    public function reminding(string $viewerId): array { return AccountRow::all($this->sql->execute('shares/reminding', [$viewerId])); }
 }

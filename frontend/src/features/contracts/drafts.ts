@@ -16,7 +16,7 @@ export function emptyTerms(from: string): TermsDraft {
 export function emptyContract(today: string): ContractDraft {
   return {
     name: '', start: today, ends: null, payment: today, paymentEvery: {count: 1, unit: 'month'},
-    renewal: null, renewalEvery: null, notice: null, cancelBy: null, leadDays: 14, reminders: true,
+    renewal: null, renewalEvery: null, notice: null, cancelBy: null, leadDays: [14], reminders: true,
     tracking: 'manual', trackedFrom: today,
     category: '', profile: '', paymentMethod: '', color: defaultColor, notes: '', link: '', tags: [],
     terms: emptyTerms(today),

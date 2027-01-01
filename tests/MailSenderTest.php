@@ -16,7 +16,7 @@ final class MailSenderTest extends TestCase
         mkdir($dir, 0700);
         try {
             $day = new Day('2026-12-24');
-            MailSenderFactory::create(['mail_transport'=>'file'], $dir)->send('test@example.org', Mail::reminder(new Reminder('k', 'Müsli-Abo', 'Zahlung', $day, $day)));
+            MailSenderFactory::create(['mail_transport'=>'file'], $dir)->send('test@example.org', Mail::reminder(new Reminder('k', 'Müsli-Abo', 'Zahlung', $day, 14)));
             $files = glob($dir . '/mail-outbox/*.txt') ?: [];
             self::assertCount(1, $files);
             self::assertSame("An: test@example.org\nBetreff: SubsMan: Zahlung am 24.12.2026\n\nMüsli-Abo\nZahlung am 24.12.2026\n", file_get_contents($files[0]));

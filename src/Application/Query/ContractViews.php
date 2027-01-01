@@ -22,7 +22,7 @@ final readonly class ContractViews
         );
     }
 
-    /** @return list<array{id:string,name:string,kind:string,date:string,notify:?string,key:string}> */
+    /** @return list<array{id:string,name:string,kind:string,date:string,lead:?int,key:string}> lead is the lead time of the due reminder */
     public function agenda(Day $today): array
     {
         $events = [];
@@ -102,7 +102,7 @@ final readonly class ContractViews
         };
     }
 
-    /** @return list<array{id:string,name:string,kind:string,date:string,notify:?string,key:string}> */
+    /** @return list<array{id:string,name:string,kind:string,date:string,lead:?int,key:string}> */
     private function events(Contract $c, Day $today): array
     {
         $dates = [
@@ -120,7 +120,7 @@ final readonly class ContractViews
             if (!$date || $date->isBefore($today)) { continue; }
             $events[] = [
                 'id' => $c->id, 'name' => $c->details->name, 'kind' => $kind, 'date' => $date->value,
-                'notify' => $c->details->reminders ? $date->minus($c->details->leadDays)->value : null,
+                'lead' => $c->details->reminders ? $c->details->leadDays->due($date, $today) : null,
                 // The key marks sent reminders, its format must stay stable.
                 'key' => implode(':', [$c->id, $kind, $date->value, $suffix]),
             ];

@@ -16,7 +16,7 @@ final class SendRemindersTest extends TestCase
     public function testFailedDeliveryIsNeverMarkedAndErrorReachesCaller(): void
     {
         $today = new Day('2026-12-14');
-        $due = new Reminder('due', 'Mobil', 'Zahlung', new Day('2026-12-15'), $today);
+        $due = new Reminder('due', 'Mobil', 'Zahlung', new Day('2026-12-15'), 1);
         $schedule = $this->createMock(ReminderSchedule::class);
         $schedule->method('reminders')->willReturn([$due]);
         $schedule->method('wasSent')->willReturn(false);
@@ -34,15 +34,14 @@ final class SendRemindersTest extends TestCase
     {
         $today = new Day('2026-12-14');
         $date = new Day('2026-12-20');
-        $due = new Reminder('due', 'Mobil', 'Zahlung', $date, $today);
+        $due = new Reminder('due', 'Mobil', 'Zahlung', $date, 7);
         $schedule = $this->createMock(ReminderSchedule::class);
         $schedule->method('reminders')->willReturn([
-            new Reminder('later', 'TV', 'Zahlung', $date, new Day('2026-12-15')),
-            new Reminder('sent', 'Internet', 'Zahlung', $date, $today),
+            new Reminder('sent', 'Internet', 'Zahlung', $date, 7),
             $due,
         ]);
-        $schedule->method('wasSent')->willReturnCallback(static fn(string $key): bool => $key === 'sent');
-        $schedule->expects(self::once())->method('markSent')->with('due');
+        $schedule->method('wasSent')->willReturnCallback(static fn(Reminder $reminder): bool => $reminder->key === 'sent');
+        $schedule->expects(self::once())->method('markSent')->with($due);
         $sender = $this->createMock(MailSender::class);
         $sender->expects(self::once())->method('send')->with(self::EMAIL, Mail::reminder($due));
 

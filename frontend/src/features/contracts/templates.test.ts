@@ -12,9 +12,9 @@ it('adds cycles and stays within the month', () => {
 it('starts a contract from an own template', () => {
   const draft = templateDraft({
     name: 'Strom', paymentEvery: {count: 1, unit: 'month'}, renewalEvery: {count: 1, unit: 'year'}, notice: {count: 1, unit: 'month'},
-    tags: ['Haus'], minor: 4550, currency: 'CHF', provider: 'Stadtwerke', leadDays: 30,
+    tags: ['Haus'], minor: 4550, currency: 'CHF', provider: 'Stadtwerke', leadDays: [30, 7],
   }, '2026-03-01', 'de');
-  expect(draft).toMatchObject({name: 'Strom', start: '2026-03-01', payment: '2026-03-01', renewal: '2027-03-01', tags: ['Haus'], leadDays: 30});
+  expect(draft).toMatchObject({name: 'Strom', start: '2026-03-01', payment: '2026-03-01', renewal: '2027-03-01', tags: ['Haus'], leadDays: [30, 7]});
   expect(termsPayload(draft.terms)).toMatchObject({minor: 4550, currency: 'CHF', provider: 'Stadtwerke'});
   expect(draft).not.toHaveProperty('minor');
 });
