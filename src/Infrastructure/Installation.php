@@ -2,7 +2,7 @@
 declare(strict_types=1);
 namespace SubsMan\Infrastructure;
 
-use SubsMan\Application\Access\{LinkService, PasswordReset};
+use SubsMan\Application\Access\{LinkMailer, LinkService};
 use SubsMan\Application\Calendar\CalendarAccess;
 use SubsMan\Application\Port\{LinkRepository, MailSender, RateRepository, ReminderRunLog, ShareRepository, UserRepository};
 use SubsMan\Domain\ValueObject\Day;
@@ -66,10 +66,10 @@ final class Installation
     /** For the sign-in page and accounts without a choice of their own. */
     public function design(): string { return (string)($this->config['design'] ?? 'standard'); }
     public function mail(): MailSender { return MailSenderFactory::create($this->config, $this->data); }
-    public function passwordReset(): PasswordReset
+    public function linkMailer(): LinkMailer
     {
         $address = (string)($this->config['url'] ?? '');
-        return new PasswordReset($this->linkService, $this->links, $address === '' ? null : $this->mail(), $address);
+        return new LinkMailer($this->linkService, $this->links, $address === '' ? null : $this->mail(), $address);
     }
     public function store(string $id): Sqlite { return new Sqlite($this->file($id)); }
 

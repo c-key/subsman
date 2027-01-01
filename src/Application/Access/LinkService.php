@@ -20,6 +20,8 @@ final readonly class LinkService
         ), $now);
     }
 
+    public function withdraw(#[\SensitiveParameter] string $key): void { $this->links->withdraw(self::hash($key)); }
+
     /** An earlier link of the account stops working. */
     public function reset(Account $account, int $now): string
     {

@@ -9,11 +9,12 @@
 
   let {account, busy, run}: {account: Account; busy: boolean; run: (task: () => Promise<void>) => Promise<void>} = $props();
   const roles: Role[] = ['viewer', 'editor', 'admin'];
-  const empty = () => ({name: '', role: 'editor' as Role, days: 7, share: false});
+  const empty = () => ({name: '', role: 'editor' as Role, days: 7, share: false, email: ''});
   let data = $state<{users: User[]; invitations: Invitation[]} | null>(null);
   let draft = $state(empty());
   let created = $state<{name: string; address: string} | null>(null);
   let sentTo = $state('');
+  let invitedTo = $state('');
   const nameOf = (user: User) => user.username || user.email;
   /** The server names a moment, the reader thinks in days of the own time zone. */
   const localDay = (moment: string) => new Date(moment).toLocaleDateString('sv');
@@ -52,17 +53,20 @@
     return run(async () => { await api(`users/${id}/reset`, 'POST'); sentTo = email; });
   }
   function invite() {
+    created = null;
+    invitedTo = '';
     return run(async () => {
-      const {name} = draft;
-      const {key} = await api<{key: string}>('invitations', 'POST', $state.snapshot(draft));
-      created = {name, address: linkAddress({purpose: 'invite', key}, window.location.href)};
+      const {name, email} = draft;
+      const {key} = await api<{key: string | null}>('invitations', 'POST', $state.snapshot(draft));
+      if (key) created = {name, address: linkAddress({purpose: 'invite', key}, window.location.href)};
+      else invitedTo = email;
       draft = empty();
       await load();
     });
   }
   function withdraw({id, name}: Invitation) {
     if (!window.confirm(fill($text.confirmWithdrawInvite, {name}))) return;
-    return run(async () => { await api('invitations/' + id, 'DELETE'); created = null; await load(); });
+    return run(async () => { await api('invitations/' + id, 'DELETE'); created = null; invitedTo = ''; await load(); });
   }
   onMount(() => { void run(load); });
 </script>
@@ -91,6 +95,7 @@
 <section class="panel" aria-labelledby="invitations-title">
   <h2 id="invitations-title">{$text.invitations}</h2>
   {#if created}<div class="inset"><CopyField label={fill($text.inviteLink, {name: created.name})} value={created.address} hint={$text.inviteSecret} /></div>{/if}
+  {#if invitedTo}<p role="status"><mark>{fill($text.inviteSent, {email: invitedTo})}</mark></p>{/if}
   {#if data?.invitations.length}<ul class="people">
     {#each data.invitations as invitation (invitation.id)}
       <li>
@@ -105,6 +110,7 @@
       <label>{$text.role} <select bind:value={draft.role}>{#each roles as role}<option value={role}>{$text.roles[role]}</option>{/each}</select></label>
       <label>{$text.duration} <select bind:value={draft.days}>{#each [1, 7, 30] as days}<option value={days}>{$text.days[days]}</option>{/each}</select></label>
     </div>
+    <label>{$text.inviteEmail} <input type="email" maxlength="254" autocomplete="off" aria-describedby="invite-email-hint" bind:value={draft.email}><small id="invite-email-hint">{$text.inviteEmailHint}</small></label>
     <label class="toggle"><input type="checkbox" role="switch" bind:checked={draft.share}> {$text.inviteShare}</label>
     <div class="actions"><button disabled={busy}>{$text.invite}</button></div>
   </form>

@@ -2,6 +2,8 @@
 declare(strict_types=1);
 namespace SubsMan\Application\Dto;
 
+use SubsMan\Application\Access\InviteCommand;
+
 final readonly class Mail
 {
     public function __construct(public string $subject, public string $body) {}
@@ -10,6 +12,13 @@ final readonly class Mail
     {
         $date = implode('.', array_reverse(explode('-', $reminder->date->value)));
         return new self('SubsMan: ' . $reminder->kind . ' am ' . $date, $reminder->name . "\n" . $reminder->kind . ' am ' . $date . "\n" . ($owner === null ? '' : "Vertrag von $owner\n"));
+    }
+
+    public static function invitation(InviteCommand $invitation, string $sender, #[\SensitiveParameter] string $address): self
+    {
+        $days = $invitation->days === 1 ? 'einen Tag' : $invitation->days . ' Tage';
+        return new self('SubsMan: Einladung', "Hallo $invitation->name,\n\n$sender lädt dich zu SubsMan ein. Über diesen Link legst du dein Konto an. Er gilt $days und nur einmal.\n\n$address\n\n"
+            . "Kennst du $sender nicht, brauchst du nichts zu tun.\n");
     }
 
     public static function passwordReset(#[\SensitiveParameter] string $address): self

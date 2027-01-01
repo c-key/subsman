@@ -60,7 +60,7 @@ Die Antwort ist `201` mit `{"id": "…"}`. Andere Schreibzugriffe antworten mit 
 | `PUT users/{id}` | nur Admin: `role`, wahlweise `blocked` |
 | `DELETE users/{id}` | nur Admin: Konto mit allen Verträgen löschen. Das eigene Konto ergibt `403` |
 | `POST users/{id}/reset` | nur Admin: Link für ein neues Passwort an die Adresse des Kontos schicken |
-| `POST invitations` | nur Admin: `name`, `role`, `days` (1, 7, 30), `share`. Antwort `201` mit `key` |
+| `POST invitations` | nur Admin: `name`, `role`, `days` (1, 7, 30), `share`, wahlweise `email`. Antwort `201` mit `key`. Mit `email` geht der Link dorthin und `key` ist `null` |
 | `DELETE invitations/{id}` | nur Admin: Einladung zurückziehen |
 | `POST link` | ohne Sitzung: `key` prüfen, Antwort `purpose` (`invite`, `reset`), `name`, `role` |
 | `POST redeem` | ohne Sitzung: `key` und `password`, bei Einladungen auch `email` und `username`. Meldet gleich an |
@@ -140,7 +140,7 @@ Die Oberfläche baut aus `key` die Adresse `index.html#invite=<key>`.
 | 409 | `label.taken`, `label.missing` | Eintrag gibt es schon oder nicht mehr |
 | 409 | `account.taken` | E-Mail oder Benutzername vergeben |
 | 409 | `user.last_admin` | der letzte aktive Admin muss bleiben |
-| 409 | `reset.unavailable` | `url` oder Mailversand nicht eingerichtet |
+| 409 | `mail.unavailable` | `url` oder Mailversand nicht eingerichtet |
 | 410 | `link.invalid` | Link abgelaufen, zurückgezogen oder benutzt |
 | 413 | `request.size` | mehr als 32 KiB |
 | 415 | `request.headers` | Inhaltstyp oder `X-Vertragsplaner` fehlt |
@@ -150,4 +150,4 @@ Die Oberfläche baut aus `key` die Adresse `index.html#invite=<key>`.
 | 422 | `statistics.period`, `agenda.month` | Zeitraum oder Monat ungültig |
 | 429 | `auth.limit` | zu viele Versuche, siehe [Sicherheit](security.md#anmeldung) |
 | 500 | `server.failure` | unerwarteter Fehler, der Typ steht im PHP-Fehlerprotokoll |
-| 502 | `reset.failed` | der Mailserver hat die Mail nicht angenommen |
+| 502 | `mail.failed` | der Mailserver hat die Mail nicht angenommen |

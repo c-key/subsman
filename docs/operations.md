@@ -11,7 +11,7 @@ SubsMan liest `config.local.php` neben `public/`. Die Umgebungsvariable `SUBSMAN
 | `data` | keiner, Pflicht | absoluter Pfad zum Datenverzeichnis, beschreibbar und außerhalb des Webverzeichnisses |
 | `timezone` | `Europe/Berlin` | bestimmt, wann ein neuer Tag beginnt |
 | `allow_http_local` | `false` | erlaubt HTTP, nur auf dem eigenen Rechner einschalten |
-| `url` | keiner | Adresse der Anwendung im Browser, z. B. `https://example.org/subsman/`. Steht in den Mails zum Zurücksetzen, ohne sie gehen diese Mails nicht |
+| `url` | keiner | Adresse der Anwendung im Browser, z. B. `https://example.org/subsman/`. Steht in den Mails für Einladungen und neue Passwörter, ohne sie gehen diese Mails nicht |
 | `design` | `standard` | Design der Anmeldeseite und neuer Konten |
 | `rates_url` | leer | Adresse des [Kursdienstes](hosting.md#währungen-umrechnen), nur `https://`. Für den eigenen Rechner geht auch `http://localhost` oder `http://127.0.0.1`. Leer: keine Umrechnung |
 | `mail_transport` | `smtp` | `smtp` verschickt, `file` legt Dateien unter `<data>/mail-outbox` ab |
@@ -38,7 +38,7 @@ Bei Fehlern enden die Befehle mit Code 1. Läuft `notify` schon, endet der zweit
 
 Admins finden im Menü „Konten“ alle Konten und offenen Einladungen. Was die Rollen dürfen, steht unter [Sicherheit](security.md#rollen).
 
-- **Einladen:** Name, Rolle und Gültigkeit wählen, Link kopieren und selbst verschicken. Mit „Darf meine Verträge sehen“ ist die Freigabe gleich dabei.
+- **Einladen:** Name, Rolle und Gültigkeit wählen, Link kopieren und selbst verschicken. Mit einer E-Mail-Adresse verschickt SubsMan den Link, dafür müssen `url` und der Mailversand eingerichtet sein. Mit „Darf meine Verträge sehen“ ist die Freigabe gleich dabei.
 - **Passwort vergessen:** „Passwort zurücksetzen“ schickt der Person einen Link. Dafür müssen `url` und der Mailversand eingerichtet sein. Hat der einzige Admin sein Passwort vergessen, hilft `reset-link`.
 - **Zum Viewer machen:** Eigene Verträge bleiben gespeichert, sind aber nicht erreichbar. Erinnerungen, Kalenderabo und eigene Freigaben ruhen. Als Editor hat das Konto alles wieder.
 - **Sperren:** Das Konto wird abgemeldet und alles ruht, bis es entsperrt wird.

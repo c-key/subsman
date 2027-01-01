@@ -48,8 +48,8 @@ final class HttpError extends \RuntimeException
             'link.invalid' => 410,
             'user.missing' => 404,
             'share.unknown' => 422,
-            'user.last_admin', 'reset.unavailable' => 409,
-            'reset.failed' => 502,
+            'user.last_admin', 'mail.unavailable' => 409,
+            'mail.failed' => 502,
         };
     }
 

@@ -117,7 +117,7 @@ final readonly class Kernel implements RequestHandlerInterface
         $router->map('POST', '/shares', $share->add(...));
         $router->map('DELETE', '/shares/{id:[a-f0-9]{32}}', $share->remove(...));
         if ($account->role !== Role::Admin) { return; }
-        $user = new UserController($account, $this->app->accounts, $this->app->links, $this->app->linkService, $this->app->passwordReset(...), $this->app->removeAccount(...), time());
+        $user = new UserController($account, $this->app->accounts, $this->app->links, $this->app->linkService, $this->app->linkMailer(...), $this->app->removeAccount(...), time());
         $router->map('GET', '/users', $user->index(...));
         $router->map('PUT', '/users/{id:[a-f0-9]{32}}', $user->change(...));
         $router->map('DELETE', '/users/{id:[a-f0-9]{32}}', $user->remove(...));

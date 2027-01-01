@@ -170,6 +170,30 @@ test('an admin blocks an account and lets it set a new password', async ({page, 
   });
 });
 
+test('an invitation with an address goes out by mail', async ({page, browser}) => {
+  await page.setViewportSize({width: 360, height: 740});
+  await login(page);
+  await menu(page, 'Konten');
+  const form = page.getByRole('form', {name: 'Einladen'});
+  await form.getByLabel('Für wen').fill('Dora');
+  await form.getByLabel('E-Mail (optional)').fill('dora@example.org');
+  await form.getByRole('button', {name: 'Einladen'}).click();
+  await expect(page.getByRole('status')).toContainText('dora@example.org');
+  await expect(page.getByLabel('Einladungslink für Dora')).toHaveCount(0);
+  expect(await page.content()).not.toContain('invite=');
+  expect(await fits(page)).toBe(true);
+  const outbox = resolve(data, 'mail-outbox');
+  const mail = readdirSync(outbox).map(file => readFileSync(resolve(outbox, file), 'utf8')).find(content => content.includes('#invite='));
+  expect(mail).toContain('An: dora@example.org');
+  await visitor(browser, async guest => {
+    await guest.goto(/http\S+#invite=\S+/.exec(mail ?? '')![0]);
+    await expect(guest.getByRole('heading', {name: 'Willkommen, Dora'})).toBeVisible();
+  });
+  page.once('dialog', question => question.accept());
+  await page.getByRole('button', {name: 'Zurückziehen: Dora'}).click();
+  await expect(page.getByRole('status')).toHaveCount(0);
+});
+
 test('roles change after a question and invitations can be withdrawn', async ({page}) => {
   await page.setViewportSize({width: 360, height: 740});
   await login(page);

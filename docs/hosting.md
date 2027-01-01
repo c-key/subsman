@@ -27,7 +27,7 @@ Tests, Entwicklungspakete, Quellen des Frontends, die eigene `config.local.php` 
 2. In der Hosting-Oberfläche die Domain auf `subsman/public` zeigen lassen, PHP 8.5 oder 8.6 wählen und HTTPS einschalten.
 3. Neben `public/` einen leeren Ordner `data/` anlegen, in den PHP schreiben darf. Üblich ist das Recht 700.
 4. `config.example.php` als `config.local.php` kopieren und als Datenverzeichnis `'data' => __DIR__ . '/data',` eintragen. `allow_http_local` bleibt `false`.
-5. Bei `url` die Adresse eintragen, unter der die Anwendung im Browser zu erreichen ist. Sie steht in den Mails für ein neues Passwort.
+5. Bei `url` die Adresse eintragen, unter der die Anwendung im Browser zu erreichen ist. Sie steht in den Mails für Einladungen und neue Passwörter.
 6. Für Erinnerungen und diese Mails `mail_transport` auf `smtp` stellen und die Zugangsdaten des Postfachs eintragen.
 
 Lässt sich die Domain nicht auf einen Unterordner richten, kommt der Inhalt von `public/` in das vorgegebene Webverzeichnis und alles andere eine Ebene darüber. `api/index.php` sucht `vendor/` und `src/` immer im Ordner über dem Webverzeichnis. Liegt das Datenverzeichnis im Webverzeichnis, verweigert SubsMan den Start.

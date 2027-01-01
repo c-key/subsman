@@ -3,7 +3,7 @@ declare(strict_types=1);
 namespace SubsMan\Presentation\Http;
 
 use Psr\Http\Message\{ResponseInterface, ServerRequestInterface};
-use SubsMan\Application\Access\{AccessRejected, InviteCommand, Link, LinkService, PasswordReset, Role};
+use SubsMan\Application\Access\{AccessRejected, InviteCommand, Link, LinkMailer, LinkService, Role};
 use SubsMan\Application\Dto\Account;
 use SubsMan\Application\Port\{LinkRepository, UserRepository};
 use SubsMan\Domain\Exception\InvalidValue;
@@ -12,7 +12,7 @@ use SubsMan\Domain\Exception\InvalidValue;
 final readonly class UserController
 {
     /**
-     * @param \Closure(): PasswordReset $reset built on use, so accounts can be managed without mail settings
+     * @param \Closure(): LinkMailer $mailer built on use, so accounts can be managed without mail settings
      * @param \Closure(string): bool $remove returns false for the last active admin
      */
     public function __construct(
@@ -20,7 +20,7 @@ final readonly class UserController
         private UserRepository $users,
         private LinkRepository $links,
         private LinkService $service,
-        private \Closure $reset,
+        private \Closure $mailer,
         private \Closure $remove,
         private int $now,
     ) {}
@@ -66,14 +66,20 @@ final readonly class UserController
      */
     public function resetPassword(ServerRequestInterface $_, array $args): ResponseInterface
     {
-        ($this->reset)()->send($this->account($args), $this->now);
+        ($this->mailer)()->reset($this->account($args), $this->now);
         return JsonResponse::ok();
     }
 
+    /** With an address the link goes there and the answer does not contain it. */
     public function invite(ServerRequestInterface $request): ResponseInterface
     {
         $in = Input::from($request);
         $command = new InviteCommand($this->admin->id, $in->text('name'), self::role($in), $in->integer('days') ?? 0, $in->flag('share', false));
+        $recipient = $in->text('email', '');
+        if ($recipient !== '') {
+            ($this->mailer)()->invite($command, $recipient, $this->admin->name(), $this->now);
+            return JsonResponse::of(['key' => null], 201);
+        }
         return JsonResponse::of(['key' => $this->service->invite($command, $this->now)], 201);
     }
 

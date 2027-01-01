@@ -264,9 +264,28 @@ final class AccessTest extends KernelCase
     public function testPasswordLinkNeedsAnAddressAndWorkingMail(): void
     {
         $this->signIn();
-        $this->rejected(409, 'reset.unavailable', 'POST', "users/$this->bernd/reset");
+        $invitation = ['name' => 'Oma', 'role' => 'viewer', 'days' => 7, 'email' => 'oma@example.org'];
+        $this->rejected(409, 'mail.unavailable', 'POST', "users/$this->bernd/reset");
+        $this->rejected(409, 'mail.unavailable', 'POST', 'invitations', $invitation);
         $this->app = $this->install(['url' => 'https://example.org', 'smtp' => ['host' => '127.0.0.1', 'port' => 1, 'username' => '', 'password' => '', 'from' => 'test@example.org', 'security' => '']]);
-        $this->rejected(502, 'reset.failed', 'POST', "users/$this->bernd/reset");
+        $this->rejected(502, 'mail.failed', 'POST', "users/$this->bernd/reset");
+        $this->rejected(502, 'mail.failed', 'POST', 'invitations', $invitation);
+        $this->rejected(422, 'account.invalid', 'POST', 'invitations', ['email' => 'oma'] + $invitation);
+        self::assertSame([], $this->read('users')['invitations']);
+    }
+
+    public function testMailedInvitationIsNotShownToTheAdmin(): void
+    {
+        $this->app = $this->install(['mail_transport' => 'file', 'url' => 'https://example.org/subsman/']);
+        $this->signIn();
+        $answer = $this->send('POST', 'invitations', ['name' => 'Oma', 'role' => 'viewer', 'days' => 7, 'email' => 'oma@example.org']);
+        self::assertSame([201, '{"key":null}'], [$answer->getStatusCode(), (string)$answer->getBody()]);
+        self::assertStringNotContainsString('oma@example.org', (string)$this->send('GET', 'users')->getBody());
+        $mail = (string)file_get_contents((glob($this->folder . '/data/mail-outbox/*') ?: [''])[0]);
+        self::assertStringStartsWith('An: oma@example.org', $mail);
+        self::assertStringContainsString('Anna lädt dich zu SubsMan ein.', $mail);
+        self::assertSame(1, preg_match('~https://example\.org/subsman/#invite=([a-f0-9]{64})\s~', $mail, $match));
+        self::assertSame('{"purpose":"invite","name":"Oma","role":"viewer"}', (string)$this->send('POST', 'link', ['key' => $match[1]])->getBody());
     }
 
     public function testLinksShareTheAttemptLimitOfTheSignIn(): void

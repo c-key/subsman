@@ -5,7 +5,7 @@ return [
     'allow_http_local' => false,
     // Design der Anmeldeseite und neuer Konten, Name eines Ordners unter frontend/src/designs.
     'design' => 'standard',
-    // Adresse der Anwendung im Browser. Steht in den Mails zum Zurücksetzen des Passworts.
+    // Adresse der Anwendung im Browser. Steht in den Mails für Einladungen und neue Passwörter.
     'url' => 'https://example.org/subsman/',
     // Adresse des Kursdienstes https://github.com/c-key/rates für den Befehl 'rates'. Leer: keine Umrechnung.
     'rates_url' => '',

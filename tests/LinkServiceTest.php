@@ -1,9 +1,9 @@
 <?php
 declare(strict_types=1);
 
-use PHPUnit\Framework\Attributes\{DataProvider, Group};
+use PHPUnit\Framework\Attributes\{DataProvider, Group, TestWith};
 use PHPUnit\Framework\TestCase;
-use SubsMan\Application\Access\{AccessRejected, InviteCommand, LinkService, PasswordReset, RedeemCommand, Role};
+use SubsMan\Application\Access\{AccessRejected, InviteCommand, LinkMailer, LinkService, RedeemCommand, Role};
 use SubsMan\Application\Dto\{Account, Mail};
 use SubsMan\Application\Exception\AccountRejected;
 use SubsMan\Application\Port\MailSender;
@@ -181,8 +181,10 @@ final class LinkServiceTest extends TestCase
         self::assertNotNull($account);
         $mail = $this->createStub(MailSender::class);
         $mail->method('send')->willThrowException(new RuntimeException('offline'));
-        try { new PasswordReset($this->service, $this->links, $mail, 'https://example.org')->send($account, self::NOW); self::fail('Fehler verschluckt.'); }
-        catch (AccessRejected $e) { self::assertSame('reset.failed', $e->reason); }
+        try { new LinkMailer($this->service, $this->links, $mail, 'https://example.org')->reset($account, self::NOW); self::fail('Fehler verschluckt.'); }
+        catch (AccessRejected $e) { self::assertSame('mail.failed', $e->reason); }
+        try { new LinkMailer($this->service, $this->links, $mail, 'https://example.org')->invite(new InviteCommand('admin', 'Oma', Role::Viewer, 7, false), 'oma@example.org', 'Anna', self::NOW); self::fail('Fehler verschluckt.'); }
+        catch (AccessRejected $e) { self::assertSame('mail.failed', $e->reason); }
         self::assertSame(0, $this->db->query('SELECT COUNT(*) FROM links')->fetchColumn());
     }
 
@@ -195,14 +197,36 @@ final class LinkServiceTest extends TestCase
             self::assertSame('SubsMan: Neues Passwort setzen', $mail->subject);
             return preg_match('~\n\nhttps://example\.org/app/#reset=([a-f0-9]{64})\n\nHast du~', $mail->body, $match) === 1 && $this->works($match[1]);
         }));
-        new PasswordReset($this->service, $this->links, $mail, 'https://example.org/app/')->send($account, self::NOW);
+        new LinkMailer($this->service, $this->links, $mail, 'https://example.org/app/')->reset($account, self::NOW);
+    }
+
+    #[TestWith([1, 'einen Tag'])]
+    #[TestWith([7, '7 Tage'])]
+    public function testInvitationMailNamesSenderAndDuration(int $days, string $duration): void
+    {
+        $mail = $this->createMock(MailSender::class);
+        $mail->expects(self::once())->method('send')->with('oma@example.org', self::callback(function (Mail $mail) use ($duration): bool {
+            self::assertSame('SubsMan: Einladung', $mail->subject);
+            self::assertSame(1, preg_match('~^Hallo Oma,\n\nAnna lädt dich zu SubsMan ein\. .* Er gilt ' . $duration . ' und nur einmal\.\n\nhttps://example\.org/app/#invite=([a-f0-9]{64})\n\nKennst du Anna nicht, brauchst du nichts zu tun\.\n$~', $mail->body, $match));
+            return $this->works($match[1]);
+        }));
+        new LinkMailer($this->service, $this->links, $mail, 'https://example.org/app/')->invite(new InviteCommand('admin', 'Oma', Role::Viewer, $days, false), ' Oma@example.org', 'Anna', self::NOW);
+    }
+
+    public function testInvitationNeedsAValidAddress(): void
+    {
+        $mail = $this->createMock(MailSender::class);
+        $mail->expects(self::never())->method('send');
+        try { new LinkMailer($this->service, $this->links, $mail, 'https://example.org')->invite(new InviteCommand('admin', 'Oma', Role::Viewer, 7, false), 'oma', 'Anna', self::NOW); self::fail('Adresse angenommen.'); }
+        catch (AccountRejected $e) { self::assertSame('email', $e->field); }
+        self::assertSame([], $this->links->invitations(self::NOW));
     }
 
     public function testMissingAddressIsReportedBeforeALinkIsCreated(): void
     {
         $account = $this->users->get('other');
         self::assertNotNull($account);
-        $this->expectExceptionObject(new AccessRejected('reset.unavailable'));
-        new PasswordReset($this->service, $this->links, null, '')->send($account, self::NOW);
+        $this->expectExceptionObject(new AccessRejected('mail.unavailable'));
+        new LinkMailer($this->service, $this->links, null, '')->reset($account, self::NOW);
     }
 }
