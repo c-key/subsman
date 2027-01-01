@@ -16,7 +16,7 @@ export type Tracking = 'manual' | 'auto';
 
 export interface Labels {
   category: string; profile: string; paymentMethod: string;
-  color: string; notes: string; link: string;
+  color: string; notes: string; link: string; tags: string[];
 }
 export interface ContractFields extends Labels {
   name: string; start: string; ends: string | null;
@@ -39,7 +39,7 @@ export interface Contract extends ContractFields {
   nextPayment: string | null; nextDeadline: string | null; nextRenewal: string | null;
   terms: Terms[]; open: OpenPayment[]; payments: Payment[];
 }
-export interface Card extends Pick<Labels, 'category' | 'profile' | 'paymentMethod' | 'color'> {
+export interface Card extends Pick<Labels, 'category' | 'profile' | 'paymentMethod' | 'color' | 'tags'> {
   id: string; provider: string; revision: number; name: string; state: State; start: string; ends: string | null; cancellation: 'sent' | 'confirmed' | null;
   minor: number | null; currency: string | null; tier: string | null; paymentEvery: Cycle | null;
   nextPayment: string | null; nextDeadline: string | null; nextRenewal: string | null; yearlyMinor: number | null;
@@ -47,13 +47,18 @@ export interface Card extends Pick<Labels, 'category' | 'profile' | 'paymentMeth
 }
 /** Appearance of a profile, `image` is a data URL or empty. */
 export interface Profile {name: string; color: string; image: string}
+/** Logo of a provider as a data URL. */
+export interface Logo {name: string; image: string}
+/** Prepared values for new contracts, without any day. */
+export type Template = Labels & Pick<ContractFields, 'name' | 'paymentEvery' | 'renewalEvery' | 'notice' | 'leadDays' | 'reminders' | 'tracking'>
+  & Pick<TermsFields, 'provider' | 'currency' | 'tier' | 'description'> & {minor: number};
 export interface EntryIcon {kind: 'category' | 'paymentMethod'; name: string; icon: string}
 export interface AgendaEvent {id: string; key: string; name: string; kind: string; date: string}
 /** `state` is null for planned payments, untracked ones and deadlines. */
 export interface MonthEvent extends AgendaEvent {state: 'paid' | 'skipped' | 'open' | null; minor: number | null; currency: string | null}
 export interface AgendaMonth {month: string; events: MonthEvent[]}
 /** Managed entry, `contracts` counts the contracts using it in any period. */
-export interface Entry {kind: 'provider' | 'category' | 'paymentMethod' | 'profile'; name: string; contracts: number}
+export interface Entry {kind: 'provider' | 'category' | 'paymentMethod' | 'profile' | 'tag'; name: string; contracts: number}
 /** Monthly limit, an empty category means all contracts. */
 export interface Budget {category: string; currency: string; minor: number}
 /** Costs of whole months, `from` and `to` included. */
@@ -69,4 +74,4 @@ export interface Costs {
 export interface Rates {day: string; rates: Record<string, string>}
 export type Layout = 'cards' | 'table';
 export type AgendaLayout = 'list' | 'calendar';
-export interface Overview {today: string; layout: Layout; agendaLayout: AgendaLayout; currency: string; /** Name and address for letters. */ sender: string; rates: Rates | null; contracts: Card[]; budgets: Budget[]; labels: Entry[]; profiles: Profile[]; icons: EntryIcon[]; upcoming: AgendaEvent[]}
+export interface Overview {today: string; layout: Layout; agendaLayout: AgendaLayout; currency: string; /** Name and address for letters. */ sender: string; rates: Rates | null; contracts: Card[]; budgets: Budget[]; labels: Entry[]; profiles: Profile[]; icons: EntryIcon[]; logos: Logo[]; /** Always those of the signed-in account. */ templates: Template[]; upcoming: AgendaEvent[]}

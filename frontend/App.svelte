@@ -3,7 +3,7 @@
   import {errorMessage} from './src/lib/api/errors';
   import {editable, owner, readLink} from './src/lib/access';
   import {api} from './src/lib/api/client.js';
-  import type {AccountChange, AgendaLayout, AgendaMonth, Budget, Card, Contract, Costs, Credentials, EntryIcon, Layout, OpenedLink, OpenPayment, Overview, Payment, Profile, SignedIn, Terms} from './src/lib/api/types';
+  import type {AccountChange, AgendaLayout, AgendaMonth, Budget, Card, Contract, Costs, Credentials, EntryIcon, Layout, Logo, OpenedLink, OpenPayment, Overview, Payment, Profile, SignedIn, Terms} from './src/lib/api/types';
   import {dateLabel, fill, locale, selectLanguage, text, usesLabel} from './src/lib/i18n';
   import {amountText, parseAmount} from './src/lib/money';
   import {showDesign} from './src/lib/design';
@@ -25,11 +25,12 @@
   import PaymentHistory from './src/features/contracts/PaymentHistory.svelte';
   import TermsHistory from './src/features/contracts/TermsHistory.svelte';
   import LabelManager from './src/features/labels/LabelManager.svelte';
+  import TemplateList from './src/features/labels/TemplateList.svelte';
   import {choose, type Period} from './src/features/statistics/period';
   import Statistics from './src/features/statistics/Statistics.svelte';
   import {changeDraft, cloneDraft, contractPayload, editDraft, emptyContract, termsDraft, termsPayload,
     type ContractDraft, type PaymentDraft, type TermsDraft} from './src/features/contracts/drafts';
-  import {namesOf, noFilters, replaceFilter, type Grouping, type Sorting} from './src/features/contracts/list';
+  import {namesOf, noFilters, replaceFilter, type FilterKey, type Sorting} from './src/features/contracts/list';
 
   const views = ['contracts', 'agenda', 'statistics'] as const;
   type Failure = {code: string; field: string};
@@ -44,7 +45,7 @@
   let view = $state<typeof views[number] | 'account' | 'labels' | 'shares' | 'users'>('contracts');
   let saved = $state(false);
   /** Lists with input that leaving the page would discard. */
-  let unsaved = $state<Grouping[]>([]);
+  let unsaved = $state<FilterKey[]>([]);
   let contract = $state<Contract | null>(null);
   let form = $state<ContractDraft | null>(null);
   let terms = $state<TermsDraft | null>(null);
@@ -202,11 +203,11 @@
     });
   }
   /** An empty `from` creates the entry. */
-  async function saveLabel(kind: Grouping, from: string, to: string, look: Profile | EntryIcon | null) {
+  async function saveLabel(kind: FilterKey, from: string, to: string, look: Profile | EntryIcon | Logo | null) {
     let done = false;
     await run(async () => {
       // The appearance moves along with the name, so a failed request can simply be repeated.
-      if (look) await api('icon' in look ? 'icons' : 'profiles', 'PUT', look);
+      if (look) await api('icon' in look ? 'icons' : 'color' in look ? 'profiles' : 'logos', 'PUT', look);
       if (!from) await api('labels', 'POST', {kind, name: to});
       else if (to !== from) await api('labels', 'PUT', {kind, from, to});
       // A filter for the old name would hide every contract.
@@ -216,7 +217,7 @@
     });
     return done;
   }
-  function removeLabel(kind: Grouping, name: string) {
+  function removeLabel(kind: FilterKey, name: string) {
     return run(async () => {
       // The number of contracts must be current before anyone confirms.
       await refresh();
@@ -324,6 +325,23 @@
     return run(async () => { await api('contracts/' + id, 'DELETE', {revision}); close(); await refresh(); });
   }
 
+  /** The current terms and everything else but the days become the template. */
+  function saveTemplate() {
+    if (!contract || !overview) return;
+    const {name} = contract;
+    const draft = {...cloneDraft($state.snapshot(contract), overview.today, '', $locale), name};
+    if (overview.templates.some(t => t.name === name) && !window.confirm(fill($text.confirmTemplate, {name}))) return;
+    return run(async () => {
+      await api('templates', 'PUT', {...contractPayload(draft), ...termsPayload(draft.terms)});
+      await refresh();
+      saved = true;
+    });
+  }
+  function removeTemplate(name: string) {
+    if (!window.confirm(fill($text.confirmDelete, {name}))) return;
+    return run(async () => { await api('templates', 'DELETE', {name}); await refresh(); });
+  }
+
   function editTerms(existing: Terms | null) {
     if (!contract || !overview) return;
     payment = null;
@@ -420,7 +438,7 @@
       <button type="button" onclick={() => run(enter)}>{$text.reload}</button>
     {/if}
   {:else if contract}
-    <ContractSummary {contract} profiles={overview.profiles} icons={overview.icons} {busy} onClose={close} onClone={clone} onRemove={remove}
+    <ContractSummary {contract} profiles={overview.profiles} icons={overview.icons} logos={overview.logos} today={overview.today} {busy} {saved} onClose={close} onClone={clone} onTemplate={saveTemplate} onRemove={remove}
       onEdit={() => { if (contract) form = editDraft($state.snapshot(contract)); }}
       onSuspend={() => change('POST', contract?.suspendedOn ? '/resume' : '/suspend')} />
     {#if $editable}{#key contract.revision}
@@ -433,6 +451,7 @@
       onEdit={editPayment} onReopen={reopenPayment} onSave={savePayment} onCancel={() => { payment = null; }} />
   {:else if view === 'labels'}
     <LabelManager {overview} {busy} onSave={saveLabel} onRemove={removeLabel} onUnsaved={(kinds) => { unsaved = kinds; }} onProblem={(code) => { failure = {code, field: ''}; }} />
+    <TemplateList templates={overview.templates} {busy} onRemove={removeTemplate} />
   {:else if view === 'agenda'}
     <Agenda {overview} month={agendaMonth} {busy} onOpen={open} onPaid={quickPaid} onLayout={saveAgendaLayout} onMonth={(month) => run(() => loadMonth(month))}>
       <CalendarAccess active={account.calendar} {calendarKey} {busy} onCreate={createCalendar} onRevoke={revokeCalendar} />
@@ -444,6 +463,6 @@
   {/if}
   </div>
   {#if overview && form}
-    <ContractForm bind:draft={form} labels={overview.labels} editing={!!contract} {busy} {alert} onSave={saveContract} onCancel={() => { form = null; failure = null; }} />
+    <ContractForm bind:draft={form} labels={overview.labels} templates={overview.templates} editing={!!contract} {busy} {alert} onSave={saveContract} onCancel={() => { form = null; failure = null; }} />
   {/if}
 </main>

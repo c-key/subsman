@@ -18,16 +18,16 @@ export function emptyContract(today: string): ContractDraft {
     name: '', start: today, ends: null, payment: today, paymentEvery: {count: 1, unit: 'month'},
     renewal: null, renewalEvery: null, notice: null, cancelBy: null, leadDays: 14, reminders: true,
     tracking: 'manual', trackedFrom: today,
-    category: '', profile: '', paymentMethod: '', color: defaultColor, notes: '', link: '',
+    category: '', profile: '', paymentMethod: '', color: defaultColor, notes: '', link: '', tags: [],
     terms: emptyTerms(today),
   };
 }
 
 export function fieldsOf(c: ContractFields): ContractFields {
   const {name, start, ends, payment, paymentEvery, renewal, renewalEvery, notice, cancelBy, leadDays, reminders, tracking, trackedFrom,
-    category, profile, paymentMethod, color, notes, link} = c;
+    category, profile, paymentMethod, color, notes, link, tags} = c;
   return {name, start, ends, payment, paymentEvery, renewal, renewalEvery, notice, cancelBy, leadDays, reminders, tracking, trackedFrom,
-    category, profile, paymentMethod, color, notes, link};
+    category, profile, paymentMethod, color, notes, link, tags};
 }
 
 export function editDraft(contract: Contract): ContractDraft {

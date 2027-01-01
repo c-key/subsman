@@ -1,38 +1,69 @@
 <script lang="ts">
-  import type {Snippet} from 'svelte';
-  import type {Entry} from '../../lib/api/types';
-  import {text} from '../../lib/i18n';
+  import {untrack, type Snippet} from 'svelte';
+  import type {Cycle, Entry, Template} from '../../lib/api/types';
+  import {locale, text} from '../../lib/i18n';
+  import {compareNames} from '../../lib/sort';
   import {focusHeading} from '../../lib/focus';
   import CaseHint from '../../lib/components/CaseHint.svelte';
   import CycleField from '../../lib/components/CycleField.svelte';
   import LabelField from '../../lib/components/LabelField.svelte';
+  import TagField from '../../lib/components/TagField.svelte';
   import TermsFields from './TermsFields.svelte';
-  import type {ContractDraft} from './drafts';
+  import {emptyContract, type ContractDraft} from './drafts';
   import {namesOf} from './list';
+  import {addCycle, commonTemplates, firstTerm, templateDraft} from './templates';
 
   interface Props {
-    draft: ContractDraft; labels: Entry[]; editing: boolean; busy: boolean; alert: Snippet;
+    draft: ContractDraft; labels: Entry[]; templates: Template[]; editing: boolean; busy: boolean; alert: Snippet;
     onSave: () => void; onCancel: () => void;
   }
-  let {draft = $bindable(), labels, editing, busy, alert, onSave, onCancel}: Props = $props();
+  let {draft = $bindable(), labels, templates, editing, busy, alert, onSave, onCancel}: Props = $props();
 
-  const untouched = JSON.stringify($state.snapshot(draft));
+  const content = () => JSON.stringify($state.snapshot(draft));
+  let untouched = content();
+  const today = untrack(() => draft.start);
+  /** A copy already has its values. */
+  const blank = untrack(() => !editing && !draft.name);
+  const offers = $derived({own: templates.toSorted((a, b) => compareNames(a.name, b.name)), common: commonTemplates($locale).sort((a, b) => compareNames(a.name, b.name))});
+  let chosen = $state('');
+  /** Time from the start to the first renewal, known only with a template. */
+  let term: Cycle | null = null;
 
   function modal(node: HTMLDialogElement) {
     node.showModal();
     return () => node.close();
   }
   function cancel() {
-    if (JSON.stringify($state.snapshot(draft)) === untouched || window.confirm($text.confirmDiscard)) onCancel();
+    if (content() === untouched || window.confirm($text.confirmDiscard)) onCancel();
+  }
+  function choose(select: HTMLSelectElement) {
+    if (content() !== untouched && !window.confirm($text.confirmDiscard)) { select.value = chosen; return; }
+    chosen = select.value;
+    const [kind, index] = chosen.split(':');
+    const template = kind ? $state.snapshot(offers[kind as keyof typeof offers][Number(index)]) : null;
+    term = template && firstTerm(template);
+    draft = template ? templateDraft(template, today, $locale) : emptyContract(today);
+    untouched = content();
   }
   function changeStart(value: string) {
     if (draft.payment === draft.start) draft.payment = value;
+    if (value && term && draft.renewal === addCycle(draft.start, term)) draft.renewal = addCycle(value, term);
     draft.start = value;
   }
 </script>
 <dialog aria-labelledby="contract-form-title" {@attach modal} oncancel={(event) => { event.preventDefault(); if (!busy) cancel(); }}>
 <form class="panel sheet" onsubmit={(event) => { event.preventDefault(); onSave(); }}>
   <h2 id="contract-form-title" {@attach focusHeading}>{editing ? $text.editTitle : $text.create}</h2>
+  {#if blank}
+    <label>{$text.template}
+      <select value={chosen} onchange={(event) => choose(event.currentTarget)}>
+        <option value="">{$text.noTemplate}</option>
+        {#each ['own', 'common'] as const as kind}{#if offers[kind].length}
+          <optgroup label={$text.templateGroups[kind]}>{#each offers[kind] as {name}, index (name)}<option value="{kind}:{index}">{name}</option>{/each}</optgroup>
+        {/if}{/each}
+      </select>
+      {#if chosen.startsWith('common')}<small>{$text.commonHint}</small>{/if}</label>
+  {/if}
   <fieldset>
     <legend>{$text.basics}</legend>
     <div class="name-row">
@@ -91,6 +122,7 @@
       <LabelField label={$text.fields.category} bind:value={draft.category} known={namesOf(labels, 'category')} />
       <LabelField label={$text.fields.profile} bind:value={draft.profile} known={namesOf(labels, 'profile')} />
     </div>
+    <TagField bind:tags={draft.tags} known={namesOf(labels, 'tag')} />
     <label>{$text.fields.link} <input type="url" maxlength="2000" placeholder="https://" pattern="https?://.+" bind:value={draft.link}></label>
     <label>{$text.fields.notes} <textarea rows="3" maxlength="4000" bind:value={draft.notes}></textarea></label>
   </fieldset>

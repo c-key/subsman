@@ -24,6 +24,14 @@ final readonly class Input
         return trim($value);
     }
 
+    /** @return list<string> without duplicates */
+    public function texts(string $key): array
+    {
+        $values = $this->data[$key] ?? [];
+        if (!is_array($values) || !array_all($values, static fn(mixed $value): bool => is_string($value))) { throw new InvalidValue($key); }
+        return array_values(array_unique(array_map(trim(...), $values)));
+    }
+
     public function integer(string $key): ?int
     {
         $value = $this->data[$key] ?? null;

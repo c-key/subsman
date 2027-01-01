@@ -80,7 +80,7 @@ final readonly class Kernel implements RequestHandlerInterface
         $store = $shared ? $this->app->store($wanted) : $own;
         // How contracts are shown is a matter of the account that looks at them.
         $router = ApiRoutes::router(
-            $store->contracts, $store->payments, $store->labels, $own->preferences, $store->budgets, $store->views, $store->costs, $store->month, $this->app->rates, $this->app->today(),
+            $store->contracts, $store->payments, $store->labels, $own->preferences, $own->templates, $store->budgets, $store->views, $store->costs, $store->month, $this->app->rates, $this->app->today(),
         );
         $router->map('GET', '/account', fn(): ResponseInterface => JsonResponse::of([
             'username' => $account->username ?? '', 'email' => $account->email, 'role' => $account->role->value, 'calendar' => $this->app->calendars->isOpen($id),

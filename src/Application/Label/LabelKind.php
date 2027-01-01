@@ -8,4 +8,5 @@ enum LabelKind: string
     case PaymentMethod = 'paymentMethod';
     case Category = 'category';
     case Profile = 'profile';
+    case Tag = 'tag';
 }

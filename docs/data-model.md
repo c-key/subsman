@@ -55,6 +55,7 @@ erDiagram
 erDiagram
     contracts ||--|{ terms : "Konditionen"
     contracts ||--o{ payments : "erfasste Zahlungen"
+    contracts ||--o{ contract_tags : "Tags"
     contracts {
         TEXT id PK
         TEXT name
@@ -73,6 +74,10 @@ erDiagram
         TEXT profile
         TEXT payment_method
         INTEGER revision
+    }
+    contract_tags {
+        TEXT contract_id PK, FK
+        TEXT name PK
     }
     terms {
         TEXT contract_id PK, FK
@@ -103,6 +108,8 @@ Die übrigen Tabellen haben keinen Fremdschlüssel:
 | `labels` | `kind`, `name` | |
 | `icons` | `kind`, `name` | `icon`, der Dateiname |
 | `profiles` | `name` | `color`, `image` als Data-URL |
+| `logos` | `name` des Anbieters | `image` als Data-URL |
+| `templates` | `name` | `fields`, die Werte als JSON |
 | `budgets` | `category` (leer für alle Verträge), `currency` | `minor` pro Monat |
 | `preferences` | `name`: `layout`, `agenda`, `design`, `currency`, `sender` | `value` |
 | `deliveries` | `event_key`, siehe [Erinnerungen](architecture.md#erinnerungen) | `sent_at` |
@@ -110,8 +117,8 @@ Die übrigen Tabellen haben keinen Fremdschlüssel:
 Das Diagramm zeigt die Felder mit eigener Bedeutung. Dazu kommen die Paare `…_count` und `…_unit` für jeden Turnus sowie Farbe, Notiz, Link und Beschreibung.
 
 - Datumswerte sind Texte wie `2026-12-28`, Beträge ganze Zahlen in der kleinsten Einheit.
-- Gelöschte Verträge nehmen Konditionen, Zahlungen und Versandvermerke mit.
-- `labels`, `icons`, `profiles` und `budgets` hängen über den Namen an den Verträgen, nicht über einen Fremdschlüssel. Umbenennen und Löschen ändern deshalb alle Stellen in einer Transaktion.
+- Gelöschte Verträge nehmen Konditionen, Zahlungen, Tags und Versandvermerke mit.
+- `labels`, `icons`, `logos`, `profiles` und `budgets` hängen über den Namen an den Verträgen, nicht über einen Fremdschlüssel. Umbenennen und Löschen ändern deshalb alle Stellen in einer Transaktion.
 - Nicht gespeichert sind das Ende von Zeiträumen, Fälligkeiten, der Status und angenommene Zahlungen. Sie sind [berechnet](domain.md).
 
 ## Migrationen
@@ -145,6 +152,7 @@ flowchart LR
 | `user/005-labels` | Liste der Einträge, Einstellungen |
 | `user/006-budgets` | Budgets |
 | `user/007-cancellation` | Kündigung und Bestätigung am Vertrag |
+| `user/008-tags-logos-templates` | Tags, Logos, eigene Vorlagen |
 
 Regeln:
 

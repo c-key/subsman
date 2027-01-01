@@ -62,7 +62,7 @@ final readonly class ContractViews
         return [
             'id' => $c->id, 'revision' => $c->revision, 'name' => $c->details->name, 'state' => $state,
             'category' => $labels->category, 'profile' => $labels->profile,
-            'paymentMethod' => $labels->paymentMethod, 'color' => $labels->color,
+            'paymentMethod' => $labels->paymentMethod, 'color' => $labels->color, 'tags' => $labels->tags,
             'start' => $c->start->value, 'ends' => $c->details->ends?->value,
             'cancellation' => $c->cancellation ? ($c->cancellation->confirmedOn ? 'confirmed' : 'sent') : null,
             ...self::price($period),

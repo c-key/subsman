@@ -2,7 +2,7 @@
 declare(strict_types=1);
 namespace SubsMan\Application\Port;
 
-use SubsMan\Application\Label\{Label, LabelIcon, LabelKind};
+use SubsMan\Application\Label\{Label, LabelIcon, LabelKind, Logo};
 use SubsMan\Domain\ValueObject\Profile;
 
 interface LabelRepository
@@ -21,4 +21,7 @@ interface LabelRepository
     /** @return list<LabelIcon> */
     public function icons(): array;
     public function saveIcon(LabelIcon $icon): void;
+    /** @return list<Logo> */
+    public function logos(): array;
+    public function saveLogo(Logo $logo): void;
 }

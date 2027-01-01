@@ -120,7 +120,7 @@ Kalenderprogramme können sich nicht anmelden, deshalb steht ein Schlüssel mit 
 - `Input` prüft Typen und wandelt nichts um. Die Fachobjekte prüfen Länge, Format und Grenzen.
 - SQL steht in Dateien und bekommt Werte nur als Parameter.
 - Links müssen mit `http` oder `https` beginnen.
-- Profilbilder sind PNG, JPEG oder WebP, der Server prüft den Inhalt. SVG ist ausgeschlossen, weil es Skripte enthalten kann.
+- Profilbilder und Logos sind PNG, JPEG oder WebP, der Server prüft den Inhalt. SVG ist ausgeschlossen, weil es Skripte enthalten kann.
 - Psalm verfolgt in der CI, ob Eingaben ungeprüft in Abfragen, Ausgaben oder Pfade gelangen.
 - OWASP ZAP greift in der CI die API einer Testinstallation an, siehe [Sicherheitsscan](testing.md#sicherheitsscan-mit-owasp-zap).
 

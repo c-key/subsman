@@ -74,11 +74,14 @@ final readonly class SqliteContractRepository implements ContractRepository
         } else {
             $this->expectOne($this->sql->execute('contracts/update', $values + ['revision' => $contract->revision]));
             $this->sql->execute('contracts/clear-terms', [$contract->id]);
+            $this->sql->execute('contracts/clear-tags', [$contract->id]);
         }
         $insert = $this->sql->prepare('contracts/insert-terms');
         foreach ($contract->conditions() as $terms) {
             $insert->execute(TermsMapper::parameters($contract->id, $terms));
         }
+        $tag = $this->sql->prepare('contracts/insert-tag');
+        foreach ($contract->details->labels->tags as $name) { $tag->execute([$contract->id, $name]); }
         $this->sql->execute('labels/remember', ['id' => $contract->id]);
     }
 

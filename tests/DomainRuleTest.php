@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 use PHPUnit\Framework\Attributes\{DataProvider, Group};
 use PHPUnit\Framework\TestCase;
-use SubsMan\Application\Label\{Label, LabelIcon, LabelKind};
+use SubsMan\Application\Label\{Label, LabelIcon, LabelKind, Logo};
 use SubsMan\Domain\{Contract, ContractDetails, Payment, PaymentStatus};
 use SubsMan\Domain\Exception\InvalidValue;
 use SubsMan\Domain\ValueObject\{Billing, Cycle, CycleUnit, Day, Labels, Money, Profile, Renewal, Terms};
@@ -44,6 +44,8 @@ final class DomainRuleTest extends TestCase
         yield 'category' => ['category', static fn(string $s) => new Labels(category: $s), 80];
         yield 'profile' => ['profile', static fn(string $s) => new Labels(profile: $s), 80];
         yield 'payment method' => ['paymentMethod', static fn(string $s) => new Labels(paymentMethod: $s), 80];
+        yield 'tag' => ['tags', static fn(string $s) => new Labels(tags: [$s]), 80];
+        yield 'provider with logo' => ['provider', static fn(string $s) => new Logo($s, ''), 80];
         yield 'notes' => ['notes', static fn(string $s) => new Labels(notes: $s), 4000];
         yield 'payment note' => ['note', static fn(string $s) => new Payment('a', $day, PaymentStatus::Paid, self::price(), note: $s), 500];
         yield 'entry' => ['category', static fn(string $s) => new Label(LabelKind::Category, $s), 80];
@@ -107,6 +109,16 @@ final class DomainRuleTest extends TestCase
         foreach (['', 'http://example.org', 'HTTPS://example.org/a?b=c', 'https://example.org/' . str_repeat('a', 1980)] as $link) {
             self::assertSame($link, new Labels(link: $link)->link);
         }
+    }
+
+    public function testTagsAreLimitedAndStayOnOneLine(): void
+    {
+        $tags = array_map(strval(...), range(1, 20));
+        self::assertSame($tags, new Labels(tags: $tags)->tags);
+        foreach ([[...$tags, '21'], [''], ["a\nb"], ['ok', "a\n"]] as $invalid) {
+            self::rejects(static fn() => new Labels(tags: $invalid), InvalidValue::class);
+        }
+        self::rejects(static fn() => new Logo('', ''), InvalidValue::class);
     }
 
     /** @return iterable<array{CycleUnit, int}> */

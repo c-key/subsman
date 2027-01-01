@@ -1,10 +1,10 @@
 import {expect, it} from 'vitest';
 import type {Card} from '../../lib/api/types';
-import {activeFilters, filterCards, noFilters, replaceFilter, shares, sortCards, totals, unassigned, withoutFilter} from './list';
+import {activeFilters, filterCards, labelsOf, noFilters, replaceFilter, shares, sortCards, totals, unassigned, withoutFilter} from './list';
 
 const card = (data: Partial<Card>): Card => ({
   id: data.name ?? '', revision: 1, name: '', state: 'active', start: '2026-01-01', ends: null, cancellation: null, provider: '', category: '', profile: '',
-  paymentMethod: '', color: '#445577', minor: 100, currency: 'EUR', tier: '', paymentEvery: null, nextPayment: null, nextDeadline: null,
+  paymentMethod: '', color: '#445577', tags: [], minor: 100, currency: 'EUR', tier: '', paymentEvery: null, nextPayment: null, nextDeadline: null,
   nextRenewal: null, yearlyMinor: 1200, open: [], ...data,
 });
 const cards = [
@@ -40,6 +40,15 @@ it('lists, removes and renames single filters', () => {
   expect(withoutFilter(filters, {key: 'state', value: 'open'}).state).toBe('current');
   expect(replaceFilter(filters, 'category', 'Medien', 'Technik').category).toEqual(['Technik']);
   expect(replaceFilter(filters, 'category', 'Medien', '').category).toEqual(['Technik']);
+});
+
+it('finds contracts by any of their tags', () => {
+  const tagged = [card({name: 'A', tags: ['Arbeit', 'Urlaub']}), card({name: 'B', tags: ['Haus']}), card({name: 'C'})];
+  const found = (filters: Partial<ReturnType<typeof noFilters>>) => names(filterCards(tagged, {...noFilters(), ...filters}));
+  expect(labelsOf(tagged, 'tag')).toEqual(['Arbeit', 'Haus', 'Urlaub']);
+  expect(found({tag: ['Urlaub', 'Haus']})).toEqual(['A', 'B']);
+  expect(found({tag: [unassigned]})).toEqual(['C']);
+  expect(found({search: 'urlaub'})).toEqual(['A']);
 });
 
 it('searches labels and the displayed texts together', () => {

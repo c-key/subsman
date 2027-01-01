@@ -203,7 +203,7 @@ test('entries can be renamed and merged and get icons, profiles get a colour and
   const group = (name: string) => page.getByRole('tabpanel', {name, exact: true});
 
   await group('Kategorien').getByRole('button', {name: 'Bearbeiten: Medein'}).click();
-  await group('Kategorien').getByLabel('Name').fill('Medien');
+  await group('Kategorien').getByLabel('Name', {exact: true}).fill('Medien');
   await group('Kategorien').getByLabel('Icon suchen').fill('zeit');
   await expect(group('Kategorien').getByRole('radio', {name: 'Katze'})).toHaveCount(0);
   await group('Kategorien').getByRole('radio', {name: 'Zeitung', exact: true}).check();
@@ -215,7 +215,7 @@ test('entries can be renamed and merged and get icons, profiles get a colour and
 
   await page.getByRole('tab', {name: /^Anbieter/}).click();
   await group('Anbieter').getByRole('button', {name: 'Bearbeiten: Verlag', exact: true}).click();
-  await group('Anbieter').getByLabel('Name').fill('Verlag GmbH');
+  await group('Anbieter').getByLabel('Name', {exact: true}).fill('Verlag GmbH');
   page.once('dialog', question => question.accept());
   await group('Anbieter').getByRole('button', {name: 'Speichern'}).click();
   await expect(group('Anbieter').getByText('Verlag', {exact: true})).toHaveCount(0);
@@ -225,7 +225,7 @@ test('entries can be renamed and merged and get icons, profiles get a colour and
   await profiles.getByRole('button', {name: 'Bearbeiten: Erna'}).click();
   await profiles.getByLabel('Bild').setInputFiles({name: 'kaputt.png', mimeType: 'image/png', buffer: Buffer.from('kein Bild')});
   await expect(page.getByRole('alert')).toContainText('Bild lässt sich nicht lesen');
-  await profiles.getByLabel('Name').fill('Erna Muster');
+  await profiles.getByLabel('Name', {exact: true}).fill('Erna Muster');
   await profiles.getByLabel('Farbe').fill('#c2185b');
   await profiles.getByLabel('Bild').setInputFiles({name: 'foto.png', mimeType: 'image/png', buffer: await page.screenshot()});
   await expect(profiles.getByRole('img', {name: 'Vorschau'})).toBeVisible();
@@ -299,9 +299,10 @@ test('lists of entries keep their input while switching and ask before it is los
   const tab = (name: string) => page.getByRole('tab', {name: new RegExp('^' + name)});
   await expect(page.getByRole('tabpanel')).toHaveCount(1);
   await page.getByRole('button', {name: 'Hinzufügen: Kategorien'}).click();
-  await page.getByLabel('Name').fill('Halb fertig');
+  await page.getByLabel('Name', {exact: true}).fill('Halb fertig');
+  // The first list wraps around to the last one, which is Tags.
   await tab('Kategorien').focus();
-  await page.keyboard.press('ArrowLeft');
+  for (let step = 0; step < 2; step++) await page.keyboard.press('ArrowLeft');
   await expect(tab('Anbieter')).toBeFocused();
   await expect(page.getByRole('tabpanel', {name: 'Anbieter'})).toBeVisible();
   await expect(tab('Kategorien')).toContainText('nicht gespeichert');
@@ -687,7 +688,7 @@ test('a stale contract is not overwritten', async ({page, context}) => {
 
   await other.getByRole('button', {name: 'Bearbeiten'}).click();
   await other.getByLabel('Name', {exact: true}).fill('Überschrieben');
-  await other.getByRole('button', {name: 'Speichern'}).click();
+  await other.getByRole('button', {name: 'Speichern', exact: true}).click();
   await expect(other.getByRole('alert')).toContainText('inzwischen geändert');
   await expect(other.getByLabel('Name', {exact: true})).toHaveValue('Überschrieben');
   await other.getByRole('button', {name: 'Neu laden'}).click();

@@ -44,7 +44,7 @@ final class AccessTest extends KernelCase
             ['GET', 'contracts', $read], ['GET', $contract, $read], ['GET', 'statistics/2026-01/2026-02', $read], ['GET', 'agenda/2026-01', $read], ['GET', 'calendar', $read],
             ['POST', 'contracts', $own], ['PUT', $contract, $own], ['DELETE', $contract, $own], ['PUT', "$contract/cancellation", $own], ['DELETE', "$contract/cancellation", $own], ['POST', "$contract/suspend", $own], ['POST', "$contract/resume", $own],
             ['POST', "$contract/terms", $own], ['PUT', "$contract/terms", $own], ['DELETE', "$contract/terms", $own], ['PUT', "$contract/payments", $own], ['DELETE', "$contract/payments", $own],
-            ['POST', 'labels', $own], ['PUT', 'labels', $own], ['DELETE', 'labels', $own], ['PUT', 'icons', $own], ['PUT', 'profiles', $own], ['PUT', 'budgets', $own], ['DELETE', 'budgets', $own],
+            ['POST', 'labels', $own], ['PUT', 'labels', $own], ['DELETE', 'labels', $own], ['PUT', 'icons', $own], ['PUT', 'profiles', $own], ['PUT', 'logos', $own], ['PUT', 'templates', $own], ['DELETE', 'templates', $own], ['PUT', 'budgets', $own], ['DELETE', 'budgets', $own],
             ['GET', 'export', $own], ['POST', 'calendar', $own], ['DELETE', 'calendar', $own],
             ['GET', 'shares', $own], ['POST', 'shares', $own], ['DELETE', 'shares/' . self::NONE, $own],
             ['GET', 'users', ['admin']], ['PUT', 'users/' . self::NONE, ['admin']], ['DELETE', 'users/' . self::NONE, ['admin']], ['POST', 'users/' . self::NONE . '/reset', ['admin']],

@@ -70,7 +70,11 @@ form > fieldset { margin-bottom: 1.25rem; }
 .labels { list-style: none; padding: 0; margin: 0; }
 .labels li { list-style: none; margin: 0; padding: .5rem 0; border-top: 1px solid var(--pico-muted-border-color); }
 .look { display: grid; grid-template-columns: 5rem 1fr; gap: 1rem; }
-.entry { display: inline-flex; align-items: center; gap: .4rem; max-width: 100%; }
+.entry, .provider { display: inline-flex; align-items: center; gap: .4rem; max-width: 100%; }
+.logo { height: 1.5rem; width: auto; max-width: 4rem; object-fit: contain; padding: .1rem; border-radius: .25rem; background: #fff; }
+.large .logo { height: 4rem; max-width: 10rem; }
+.tags { display: flex; flex-wrap: wrap; gap: .25rem .4rem; }
+.tag { padding: 0 .5rem; border: 1px solid color-mix(in srgb, currentColor 35%, transparent); border-radius: 1rem; font-size: .8rem; max-width: 100%; overflow-wrap: anywhere; }
 .entries { display: flex; flex-wrap: wrap; gap: .1rem .9rem; }
 .icon { flex: none; width: 1.35rem; height: 1.35rem; }
 /* Dark parts of an icon need a light rim on the dark theme. */

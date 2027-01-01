@@ -3,9 +3,9 @@ declare(strict_types=1);
 namespace SubsMan\Infrastructure;
 
 use PDO;
-use SubsMan\Application\Port\{BudgetRepository, ContractRepository, LabelRepository, PaymentRepository, PreferenceRepository, ReminderSchedule};
+use SubsMan\Application\Port\{BudgetRepository, ContractRepository, LabelRepository, PaymentRepository, PreferenceRepository, ReminderSchedule, TemplateRepository};
 use SubsMan\Application\Query\{ContractViews, CostViews, MonthView};
-use SubsMan\Infrastructure\Persistence\{ConnectionFactory, SqlStatements, SqliteBudgetRepository, SqliteContractRepository, SqliteLabelRepository, SqlitePaymentRepository, SqlitePreferenceRepository, SqliteReminderRepository};
+use SubsMan\Infrastructure\Persistence\{ConnectionFactory, SqlStatements, SqliteBudgetRepository, SqliteContractRepository, SqliteLabelRepository, SqlitePaymentRepository, SqlitePreferenceRepository, SqliteReminderRepository, SqliteTemplateRepository};
 
 /** One account's adapters share a single migrated connection. */
 final readonly class Sqlite
@@ -14,6 +14,7 @@ final readonly class Sqlite
     public ContractRepository $contracts;
     public PaymentRepository $payments;
     public LabelRepository $labels;
+    public TemplateRepository $templates;
     public PreferenceRepository $preferences;
     public BudgetRepository $budgets;
     public ContractViews $views;
@@ -28,7 +29,8 @@ final readonly class Sqlite
         $this->sql = new SqlStatements($this->db);
         $this->contracts = new SqliteContractRepository($this->sql);
         $this->payments = new SqlitePaymentRepository($this->sql);
-        $this->labels = new SqliteLabelRepository($this->sql);
+        $this->templates = new SqliteTemplateRepository($this->sql);
+        $this->labels = new SqliteLabelRepository($this->sql, $this->templates);
         $this->preferences = new SqlitePreferenceRepository($this->sql);
         $this->budgets = new SqliteBudgetRepository($this->sql);
         $this->costs = new CostViews($this->contracts, $this->payments);

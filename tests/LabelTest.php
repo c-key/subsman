@@ -157,6 +157,68 @@ final class LabelTest extends TestCase
         self::assertSame(3, $this->api->call('GET', "contracts/$id")['revision']);
     }
 
+    private function tagged(string $name, array $tags): string
+    {
+        return $this->api->create(['name' => $name, 'start' => '2026-01-01', 'minor' => 1, 'tags' => $tags]);
+    }
+
+    /** @return array{list<string>, int} tags and revision */
+    private function tags(string $id): array
+    {
+        $contract = $this->api->call('GET', "contracts/$id");
+        return [$contract['tags'], $contract['revision']];
+    }
+
+    public function testTagsAreStoredOnceInOrderAndReplacedWithTheContract(): void
+    {
+        $id = $this->tagged('A', ['Urlaub', ' arbeit ', 'Urlaub']);
+        self::assertSame([['arbeit', 'Urlaub'], 1], $this->tags($id));
+        self::assertSame([['tag', 'Urlaub', 1], ['tag', 'arbeit', 1]], array_map(array_values(...), $this->labels()));
+        $this->api->call('PUT', "contracts/$id", ['revision' => 1, 'name' => 'A', 'tags' => ['Neu']]);
+        self::assertSame([['Neu'], 2], $this->tags($id));
+        $this->api->call('PUT', "contracts/$id", ['revision' => 2, 'name' => 'A']);
+        self::assertSame([[], 3], $this->tags($id));
+        foreach (['Urlaub', ['a', 1]] as $tags) {
+            self::assertSame('tags', $this->failure(fn() => $this->api->create(['name' => 'B', 'start' => '2026-01-01', 'minor' => 1, 'tags' => $tags]))->field);
+        }
+    }
+
+    public function testRenamedTagMergesAndDeletedTagLeavesTheOthers(): void
+    {
+        [$both, $one, $none] = [$this->tagged('A', ['Alt', 'Neu']), $this->tagged('B', ['Alt', 'Rest']), $this->tagged('C', ['Rest'])];
+        $this->rename('tag', 'Alt', 'Neu');
+        self::assertSame([[['Neu'], 2], [['Neu', 'Rest'], 2], [['Rest'], 1]], [$this->tags($both), $this->tags($one), $this->tags($none)]);
+        $this->api->call('DELETE', 'labels', ['kind' => 'tag', 'name' => 'Neu']);
+        self::assertSame([[[], 3], [['Rest'], 3], [['Rest'], 1]], [$this->tags($both), $this->tags($one), $this->tags($none)]);
+        self::assertSame(['Rest'], array_column($this->labels(), 'name'));
+    }
+
+    public function testDeletedContractTakesItsTagsAlong(): void
+    {
+        $id = $this->tagged('A', ['Alt']);
+        $this->api->call('DELETE', "contracts/$id", ['revision' => 1]);
+        self::assertSame([['kind' => 'tag', 'name' => 'Alt', 'contracts' => 0]], $this->labels());
+    }
+
+    public function testLogoFollowsTheProviderAndTheTargetWinsWhenMerging(): void
+    {
+        foreach (['Netz', 'Strom'] as $name) { $this->api->create(['name' => $name, 'start' => '2026-01-01', 'minor' => 1, 'provider' => $name]); }
+        $logos = fn(): array => $this->api->call('GET', 'contracts')['logos'];
+        $this->api->call('PUT', 'logos', ['name' => 'Netz', 'image' => self::PNG]);
+        $this->rename('provider', 'Netz', 'Netz AG');
+        self::assertSame([['name' => 'Netz AG', 'image' => self::PNG]], $logos());
+        $this->api->call('PUT', 'logos', ['name' => 'Strom', 'image' => self::PNG]);
+        $this->rename('provider', 'Strom', 'Netz AG');
+        self::assertSame(['Netz AG'], array_column($logos(), 'name'));
+        $this->api->call('PUT', 'logos', ['name' => 'Netz AG', 'image' => '']);
+        self::assertSame([], $logos());
+        $this->api->call('PUT', 'logos', ['name' => 'Netz AG', 'image' => self::PNG]);
+        $this->api->call('DELETE', 'labels', ['kind' => 'provider', 'name' => 'Netz AG']);
+        self::assertSame([], $logos());
+        self::assertSame('image', $this->failure(fn() => $this->api->call('PUT', 'logos', ['name' => 'Netz', 'image' => 'https://example.org/a.png']))->field);
+        self::assertSame('provider', $this->failure(fn() => $this->api->call('PUT', 'logos', ['name' => '', 'image' => self::PNG]))->field);
+    }
+
     public function testListLayoutIsStored(): void
     {
         self::assertSame('cards', $this->api->call('GET', 'contracts')['layout']);

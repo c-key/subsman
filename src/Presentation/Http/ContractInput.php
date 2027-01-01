@@ -21,7 +21,7 @@ final class ContractInput
             PaymentTracking::tryFrom($in->text('tracking', 'manual')) ?? throw new InvalidValue('tracking'),
             new Labels(
                 $in->text('category', ''), $in->text('profile', ''), $in->text('paymentMethod', ''),
-                strtolower($in->text('color', Labels::DEFAULT_COLOR)), $in->text('notes', ''), $in->text('link', ''),
+                strtolower($in->text('color', Labels::DEFAULT_COLOR)), $in->text('notes', ''), $in->text('link', ''), $in->texts('tags'),
             ),
         );
     }

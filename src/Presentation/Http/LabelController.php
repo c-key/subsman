@@ -3,7 +3,7 @@ declare(strict_types=1);
 namespace SubsMan\Presentation\Http;
 
 use Psr\Http\Message\{ResponseInterface, ServerRequestInterface};
-use SubsMan\Application\Label\{Label, LabelIcon, LabelKind, RenameLabelCommand, RenameLabelHandler};
+use SubsMan\Application\Label\{Label, LabelIcon, LabelKind, Logo, RenameLabelCommand, RenameLabelHandler};
 use SubsMan\Application\Exception\{LabelMissing, LabelTaken};
 use SubsMan\Application\Port\LabelRepository;
 use SubsMan\Domain\Exception\InvalidValue;
@@ -36,6 +36,13 @@ final readonly class LabelController
     {
         $in = Input::from($request);
         $this->labels->saveIcon(new LabelIcon(self::kind($in), $in->text('name'), $in->text('icon', '')));
+        return JsonResponse::ok();
+    }
+
+    public function saveLogo(ServerRequestInterface $request): ResponseInterface
+    {
+        $in = Input::from($request);
+        $this->labels->saveLogo(new Logo($in->text('name'), $in->text('image', '')));
         return JsonResponse::ok();
     }
 

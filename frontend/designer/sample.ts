@@ -1,4 +1,4 @@
-import type {AgendaEvent, AgendaMonth, Card, Contract, Costs, Cycle, EntryIcon, MonthEvent, Overview, Payment, Profile, SignedIn, State, Terms} from '../src/lib/api/types';
+import type {AgendaEvent, AgendaMonth, Card, Contract, Costs, Cycle, EntryIcon, Logo, MonthEvent, Overview, Payment, Profile, SignedIn, State, Terms} from '../src/lib/api/types';
 import {addMonths} from '../src/lib/months';
 
 /** Invented contracts that show every state, colour and mark of the interface. All days are at most the 28th. */
@@ -6,12 +6,12 @@ export const today = '2026-06-15';
 type Seed = {
   name: string; provider: string; category: string; profile: string; method: string; color: string; from: string; prices: [from: string, minor: number][];
   every: number | null; currency?: string; state?: State; tier?: string; ends?: string; suspendedOn?: string; renewal?: string; deadline?: string; decision?: string;
-  auto?: boolean; open?: number; skipped?: string; notes?: string;
+  auto?: boolean; open?: number; skipped?: string; notes?: string; tags?: string[];
 };
 const seeds: Seed[] = [
-  {name: 'Musik', provider: 'Klangwelt', category: 'Unterhaltung', profile: 'Anna', method: 'Kreditkarte', color: '#c2185b', from: '2024-02-03', prices: [['2024-02-03', 1299], ['2025-02-03', 1099], ['2025-11-03', 1499], ['2026-09-03', 1699]], every: 1, tier: 'Familie', open: 1, skipped: '2026-04-03', decision: '2026-08-20', notes: 'Sechs Personen teilen sich den Tarif.'},
+  {name: 'Musik', provider: 'Klangwelt', category: 'Unterhaltung', profile: 'Anna', method: 'Kreditkarte', color: '#c2185b', from: '2024-02-03', prices: [['2024-02-03', 1299], ['2025-02-03', 1099], ['2025-11-03', 1499], ['2026-09-03', 1699]], every: 1, tier: 'Familie', open: 1, skipped: '2026-04-03', decision: '2026-08-20', notes: 'Sechs Personen teilen sich den Tarif.', tags: ['Familie', 'Urlaub']},
   {name: 'Filme und Serien', provider: 'Kinobox', category: 'Unterhaltung', profile: 'Familie', method: 'Lastschrift', color: '#7b1fa2', from: '2025-01-18', prices: [['2025-01-18', 1399]], every: 1, auto: true},
-  {name: 'Mobilfunk', provider: 'Funknetz', category: 'Telefon und Internet', profile: 'Bernd', method: 'Lastschrift', color: '#1976d2', from: '2024-07-20', prices: [['2024-07-20', 2499]], every: 1, tier: '20 GB', renewal: '2026-07-20', deadline: '2026-06-20'},
+  {name: 'Mobilfunk', provider: 'Funknetz', category: 'Telefon und Internet', profile: 'Bernd', method: 'Lastschrift', color: '#1976d2', from: '2024-07-20', prices: [['2024-07-20', 2499]], every: 1, tier: '20 GB', renewal: '2026-07-20', deadline: '2026-06-20', tags: ['Arbeit']},
   {name: 'Strom', provider: 'Stadtwerke', category: 'Wohnen', profile: 'Familie', method: 'Lastschrift', color: '#f9a825', from: '2025-03-01', prices: [['2025-03-01', 8900], ['2026-03-01', 9600]], every: 1, auto: true, renewal: '2027-03-01', deadline: '2027-01-18'},
   {name: 'Haftpflicht', provider: 'Schutzbund', category: 'Versicherung', profile: 'Familie', method: 'Überweisung', color: '#2e7d32', from: '2022-06-10', prices: [['2022-06-10', 7440]], every: 12, open: 1, renewal: '2027-06-10', deadline: '2027-03-10'},
   {name: 'Cloud-Speicher', provider: 'Wolke 7', category: 'Telefon und Internet', profile: 'Anna', method: 'Kreditkarte', color: '#0097a7', from: '2025-09-24', prices: [['2025-09-24', 2997]], every: 3, tier: '2 TB', auto: true},
@@ -21,6 +21,7 @@ const seeds: Seed[] = [
   {name: 'Tageszeitung', provider: 'Verlag Nord', category: 'Zeitungen', profile: 'Bernd', method: 'Überweisung', color: '#616161', from: '2023-04-02', prices: [['2023-04-02', 2790]], every: 1, state: 'ended', ends: '2026-02-28'},
 ];
 const picture = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><path fill="#f6c89f" d="M0 0h96v96H0z"/><circle cx="48" cy="38" r="18" fill="#8a4b2a"/><path fill="#8a4b2a" d="M12 96a36 34 0 0 1 72 0z"/></svg>')}`;
+const logos: Logo[] = [{name: 'Stadtwerke', image: `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 48"><path fill="#0b6e4f" d="M0 0h96v48H0z"/><path fill="#ffd54f" d="M52 6 34 27h12l-4 15 20-21H49z"/></svg>')}`}];
 const profiles: Profile[] = [{name: 'Anna', color: '#c2185b', image: picture}, {name: 'Bernd', color: '#1976d2', image: ''}, {name: 'Familie', color: '#2e7d32', image: ''}];
 const icons: EntryIcon[] = [
   ...Object.entries({Unterhaltung: 'clapper-board', 'Telefon und Internet': 'mobile-phone', Wohnen: 'house', Versicherung: 'shield', Zeitungen: 'newspaper', Sport: 'person-lifting-weights'}).map(([name, icon]) => ({kind: 'category' as const, name, icon})),
@@ -63,7 +64,7 @@ function contractOf(seed: Seed): Contract {
     id: idOf(seed), revision: 1, state, suspendedOn: seed.suspendedOn ?? null, cancellation: null, earliestEnd: null, name: seed.name, start: seed.from, ends: seed.ends ?? null, payment: seed.from, paymentEvery: every,
     renewal: seed.renewal ?? null, renewalEvery: seed.renewal ? {count: 1, unit: 'year'} : null, notice: seed.renewal ? {count: 1, unit: 'month'} : null, cancelBy: null,
     leadDays: 14, reminders: true, tracking: seed.auto ? 'auto' : 'manual', trackedFrom: seed.from,
-    category: seed.category, profile: seed.profile, paymentMethod: seed.method, color: seed.color, notes: seed.notes ?? '', link: '',
+    category: seed.category, profile: seed.profile, paymentMethod: seed.method, color: seed.color, notes: seed.notes ?? '', link: '', tags: seed.tags ?? [],
     nextPayment: state === 'suspended' ? null : dues(seed, today, '2027-12-31')[0] ?? null, nextDeadline: seed.deadline ?? null, nextRenewal: seed.renewal ?? null,
     terms, open: payments(seed).slice(0, open), payments: payments(seed).slice(open),
   };
@@ -72,10 +73,10 @@ const contracts = seeds.map(contractOf);
 
 function cardOf(contract: Contract, index: number): Card {
   const seed = seeds[index];
-  const {id, revision, name, state, start, ends, paymentEvery, nextPayment, nextDeadline, nextRenewal, category, profile, paymentMethod, color, open} = contract;
+  const {id, revision, name, state, start, ends, paymentEvery, nextPayment, nextDeadline, nextRenewal, category, profile, paymentMethod, color, tags, open} = contract;
   const minor = priceOn(seed, today);
   return {
-    id, revision, name, state, start, ends, cancellation: null, paymentEvery, nextPayment, nextDeadline, nextRenewal, category, profile, paymentMethod, color, open, minor,
+    id, revision, name, state, start, ends, cancellation: null, paymentEvery, nextPayment, nextDeadline, nextRenewal, category, profile, paymentMethod, color, tags, open, minor,
     provider: seed.provider, currency: seed.currency ?? 'EUR', tier: seed.tier ?? '', yearlyMinor: state === 'active' && seed.every ? Math.round(minor * 12 / seed.every) : null,
   };
 }
@@ -110,10 +111,10 @@ function costs(from: string, to: string): Costs {
 
 const kinds = {provider: 'provider', category: 'category', paymentMethod: 'method', profile: 'profile'} as const;
 const overview: Overview = {
-  today, layout: 'cards', agendaLayout: 'calendar', currency: '', sender: '', rates: {day: '2026-06-12', rates: {CHF: '0.92', GBP: '0.86', USD: '1.15'}}, contracts: contracts.map(cardOf), profiles, icons, upcoming,
+  today, layout: 'cards', agendaLayout: 'calendar', currency: '', sender: '', rates: {day: '2026-06-12', rates: {CHF: '0.92', GBP: '0.86', USD: '1.15'}}, contracts: contracts.map(cardOf), profiles, icons, logos, templates: [], upcoming,
   budgets: [{category: '', currency: 'EUR', minor: 20_000}, {category: 'Unterhaltung', currency: 'EUR', minor: 2500}],
-  labels: (Object.keys(kinds) as (keyof typeof kinds)[]).flatMap(kind => [...new Set(seeds.map(s => s[kinds[kind]]))]
-    .map(name => ({kind, name, contracts: seeds.filter(s => s[kinds[kind]] === name).length}))),
+  labels: [...[...new Set(seeds.flatMap(s => s.tags ?? []))].map(name => ({kind: 'tag' as const, name, contracts: seeds.filter(s => s.tags?.includes(name)).length})), ...(Object.keys(kinds) as (keyof typeof kinds)[]).flatMap(kind => [...new Set(seeds.map(s => s[kinds[kind]]))]
+    .map(name => ({kind, name, contracts: seeds.filter(s => s[kinds[kind]] === name).length})))],
 };
 const account: SignedIn = {username: 'Anna', email: 'anna@example.org', role: 'admin', calendar: true, design: 'standard', shared: []};
 

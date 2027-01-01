@@ -3,21 +3,24 @@ import {compareNames} from '../../lib/sort';
 
 export const groupings = ['category', 'profile', 'paymentMethod', 'provider'] as const;
 export type Grouping = typeof groupings[number];
+/** A contract has one value of each grouping but any number of tags, so tags only filter. */
+export const filterKeys = [...groupings, 'tag'] as const;
+export type FilterKey = typeof filterKeys[number];
 export const iconKinds = ['category', 'paymentMethod'] as const;
 export const sortings = ['name', 'nextPayment', 'nextDeadline', 'price', ...groupings] as const;
 export type Sorting = typeof sortings[number];
 /** Several values of a kind are alternatives, an empty list means no limit. */
-export type Filters = {search: string; state: string} & Record<Grouping, string[]>;
-export type ActiveFilter = {key: Grouping | 'state'; value: string};
+export type Filters = {search: string; state: string} & Record<FilterKey, string[]>;
+export type ActiveFilter = {key: FilterKey | 'state'; value: string};
 /** Filter value for contracts without the label; no real label contains a line break. */
 export const unassigned = '\n';
 
-export const noFilters = (): Filters => ({search: '', state: 'current', category: [], profile: [], paymentMethod: [], provider: []});
+export const noFilters = (): Filters => ({search: '', state: 'current', category: [], profile: [], paymentMethod: [], provider: [], tag: []});
 
 /** Every single limit besides the search. */
 export function activeFilters(filters: Filters): ActiveFilter[] {
   const state = filters.state === noFilters().state ? [] : [{key: 'state' as const, value: filters.state}];
-  return [...state, ...groupings.flatMap(key => filters[key].map(value => ({key, value})))];
+  return [...state, ...filterKeys.flatMap(key => filters[key].map(value => ({key, value})))];
 }
 
 export function withoutFilter(filters: Filters, {key, value}: ActiveFilter): Filters {
@@ -25,20 +28,22 @@ export function withoutFilter(filters: Filters, {key, value}: ActiveFilter): Fil
 }
 
 /** Follows a renamed or deleted entry, otherwise its filter would hide every contract. */
-export function replaceFilter(filters: Filters, kind: Grouping, from: string, to: string): Filters {
+export function replaceFilter(filters: Filters, kind: FilterKey, from: string, to: string): Filters {
   return {...filters, [kind]: [...new Set(filters[kind].map(v => v === from ? to : v))].filter(Boolean)};
 }
 
 /** All managed entries of a kind, also unused ones. */
-export function namesOf(entries: Entry[], kind: Grouping): string[] {
+export function namesOf(entries: Entry[], kind: FilterKey): string[] {
   return entries.filter(e => e.kind === kind).map(e => e.name).sort(compareNames);
 }
 
 export const planOf = (card: Card) => [card.provider, card.tier].filter(Boolean).join(' · ');
 
+const valuesOf = (card: Card, key: FilterKey): string[] => key === 'tag' ? card.tags : [card[key]].filter(Boolean);
+
 /** Labels in use, for filters. */
-export function labelsOf(cards: Card[], key: Grouping): string[] {
-  return [...new Set(cards.map(c => c[key]).filter(Boolean))].sort(compareNames);
+export function labelsOf(cards: Card[], key: FilterKey): string[] {
+  return [...new Set(cards.flatMap(c => valuesOf(c, key)))].sort(compareNames);
 }
 
 function matchesState(card: Card, state: string): boolean {
@@ -52,10 +57,10 @@ function matchesState(card: Card, state: string): boolean {
 export function filterCards(cards: Card[], filters: Filters, displayed: (card: Card) => string[] = () => []): Card[] {
   const words = filters.search.toLocaleLowerCase().split(/\s+/).filter(Boolean);
   return cards.filter(card => {
-    const haystack = [card.name, card.provider, card.category, card.profile, card.paymentMethod, card.tier ?? '', ...displayed(card)].join(' ').toLocaleLowerCase();
+    const haystack = [card.name, card.provider, card.category, card.profile, card.paymentMethod, card.tier ?? '', ...card.tags, ...displayed(card)].join(' ').toLocaleLowerCase();
     return matchesState(card, filters.state)
       && words.every(word => haystack.includes(word))
-      && groupings.every(key => !filters[key].length || filters[key].includes(card[key] || unassigned));
+      && filterKeys.every(key => !filters[key].length || (valuesOf(card, key).length ? valuesOf(card, key) : [unassigned]).some(v => filters[key].includes(v)));
   });
 }
 

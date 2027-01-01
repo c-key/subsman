@@ -3,7 +3,7 @@ declare(strict_types=1);
 namespace SubsMan\Presentation\Http;
 
 use League\Route\Router;
-use SubsMan\Application\Port\{BudgetRepository, ContractRepository, LabelRepository, PaymentRepository, PreferenceRepository, RateRepository};
+use SubsMan\Application\Port\{BudgetRepository, ContractRepository, LabelRepository, PaymentRepository, PreferenceRepository, RateRepository, TemplateRepository};
 use SubsMan\Application\Query\{ContractViews, CostViews, MonthView};
 use SubsMan\Domain\ValueObject\Day;
 
@@ -17,6 +17,7 @@ final class ApiRoutes
         PaymentRepository $payments,
         LabelRepository $labels,
         PreferenceRepository $preferences,
+        TemplateRepository $templates,
         BudgetRepository $budgets,
         ContractViews $views,
         CostViews $costs,
@@ -25,11 +26,12 @@ final class ApiRoutes
         Day $today,
     ): Router
     {
-        $contract = new ContractController($contracts, $payments, $labels, $preferences, $budgets, $views, $rates, $today);
+        $contract = new ContractController($contracts, $payments, $labels, $preferences, $templates, $budgets, $views, $rates, $today);
         $cancellation = new CancellationController($contracts, $today);
         $payment = new PaymentController($contracts, $payments, $today);
         $label = new LabelController($labels);
         $budget = new BudgetController($budgets);
+        $template = new TemplateController($templates);
         $router = new Router();
         $router->map('GET', '/contracts', $contract->index(...));
         $router->map('POST', '/contracts', $contract->create(...));
@@ -49,6 +51,9 @@ final class ApiRoutes
         $router->map('PUT', '/labels', $label->rename(...));
         $router->map('PUT', '/icons', $label->saveIcon(...));
         $router->map('PUT', '/profiles', $label->saveProfile(...));
+        $router->map('PUT', '/logos', $label->saveLogo(...));
+        $router->map('PUT', '/templates', $template->save(...));
+        $router->map('DELETE', '/templates', $template->remove(...));
         $router->map('PUT', '/preferences', (new PreferenceController($preferences))->save(...));
         $router->map('PUT', '/budgets', $budget->save(...));
         $router->map('DELETE', '/budgets', $budget->remove(...));

@@ -69,7 +69,7 @@ Die Oberfläche baut aus `key` die Adresse `index.html#invite=<key>`.
 
 | Aufruf | Zweck |
 | --- | --- |
-| `GET contracts` | alles für die Übersicht: `contracts`, `upcoming`, `labels`, `profiles`, `icons`, `budgets`, `layout`, `agendaLayout`, `currency`, `sender` des angemeldeten Kontos, `today` und `rates` mit den neuesten Kursen, z. B. `{"day": "2026-12-30", "rates": {"USD": "1.0610"}}`, oder `null` |
+| `GET contracts` | alles für die Übersicht: `contracts`, `upcoming`, `labels`, `profiles`, `icons`, `logos`, `templates` und `budgets`, `layout`, `agendaLayout`, `currency`, `sender` des angemeldeten Kontos, `today` und `rates` mit den neuesten Kursen, z. B. `{"day": "2026-12-30", "rates": {"USD": "1.0610"}}`, oder `null` |
 | `POST contracts` | Vertrag mit ersten Konditionen anlegen |
 | `GET contracts/{id}` | Stammdaten, Zeiträume (`terms`), offene (`open`) und erledigte Zahlungen (`payments`) |
 | `PUT contracts/{id}/cancellation` | Kündigung festhalten: `sentOn`, wahlweise `confirmedOn`. Mit `confirmedOn` ist `ends` Pflicht und wird zum Vertragsende |
@@ -86,7 +86,7 @@ Die Oberfläche baut aus `key` die Adresse `index.html#invite=<key>`.
 
 ## Einträge und Budgets
 
-`kind` ist `provider`, `paymentMethod`, `category` oder `profile`.
+`kind` ist `provider`, `paymentMethod`, `category`, `profile` oder `tag`.
 
 | Aufruf | Zweck |
 | --- | --- |
@@ -95,6 +95,9 @@ Die Oberfläche baut aus `key` die Adresse `index.html#invite=<key>`.
 | `DELETE labels` | löschen: `kind`, `name` |
 | `PUT icons` | Icon einer Kategorie oder Zahlungsart: `kind`, `name`, `icon`, leer zum Entfernen |
 | `PUT profiles` | Aussehen eines Profils: `name`, `color`, `image` |
+| `PUT logos` | Logo eines Anbieters: `name`, `image`, leer zum Entfernen |
+| `PUT templates` | Vorlage speichern, Felder wie bei `POST contracts`. Die Tage werden geprüft, aber nicht gespeichert. Derselbe Name ersetzt die Vorlage |
+| `DELETE templates` | Vorlage löschen: `name` |
 | `PUT budgets` | Monatsbudget setzen: `currency`, `minor`, `category`, leer für alle Verträge |
 | `DELETE budgets` | Budget löschen: `currency`, `category` |
 

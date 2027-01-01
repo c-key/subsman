@@ -1,19 +1,21 @@
 <script lang="ts">
-  import type {Card, EntryIcon as Icon, Profile} from '../../lib/api/types';
+  import type {Card, EntryIcon as Icon, Logo, Profile} from '../../lib/api/types';
   import {editable} from '../../lib/access';
   import {cycleLabel, dateLabel, fill, locale, text} from '../../lib/i18n';
   import {formatPrice} from '../../lib/money';
   import EntryIcon from '../../lib/components/EntryIcon.svelte';
   import ProfileBadge from '../../lib/components/ProfileBadge.svelte';
+  import ProviderLogo from '../../lib/components/ProviderLogo.svelte';
+  import TagList from '../../lib/components/TagList.svelte';
   import StateMark from '../../lib/components/StateMark.svelte';
   import Symbol from '../../lib/components/Symbol.svelte';
   import {iconKinds, planOf, type Sorting} from './list';
 
   interface Props {
-    label: string; cards: Card[]; profiles: Profile[]; icons: Icon[]; busy: boolean; sorting: Sorting; descending: boolean;
+    label: string; cards: Card[]; profiles: Profile[]; icons: Icon[]; logos: Logo[]; busy: boolean; sorting: Sorting; descending: boolean;
     onOpen: (id: string) => void; onPaid: (card: Card, due: string) => void;
   }
-  let {label, cards, profiles, icons, busy, sorting = $bindable(), descending = $bindable(), onOpen, onPaid}: Props = $props();
+  let {label, cards, profiles, icons, logos, busy, sorting = $bindable(), descending = $bindable(), onOpen, onPaid}: Props = $props();
   const columns = $derived<[Sorting, string][]>([
     ['name', $text.fields.name], ['category', $text.fields.category], ['paymentMethod', $text.fields.paymentMethod], ['profile', $text.fields.profile],
     ['price', $text.price], ['nextPayment', $text.nextPayment], ['nextDeadline', $text.nextDeadline],
@@ -38,7 +40,7 @@
         <tr class={{resting: card.state === 'suspended'}} style:--tint={card.color}>
           <td data-label={$text.fields.name}>
             <span><button class="text" type="button" disabled={busy} onclick={() => onOpen(card.id)}>{card.name}</button><StateMark state={card.state} cancellation={card.cancellation} /></span>
-            {#if planOf(card)}<small>{planOf(card)}</small>{/if}</td>
+            {#if planOf(card)}<small class="provider"><ProviderLogo name={card.provider} {logos} />{planOf(card)}</small>{/if}<TagList tags={card.tags} /></td>
           {#each iconKinds as kind}
             <td data-label={$text.fields[kind]}>{#if card[kind]}<span class="entry"><EntryIcon {kind} name={card[kind]} {icons} />{card[kind]}</span>{:else}–{/if}</td>
           {/each}

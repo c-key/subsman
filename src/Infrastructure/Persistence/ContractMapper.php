@@ -17,7 +17,8 @@ final class ContractMapper
             $first ? new Billing($first, self::cycle($row, 'payment')) : null,
             new Renewal(self::day($row['renewal']), self::cycle($row, 'renewal'), self::cycle($row, 'notice'), self::day($row['cancel_by'])),
             self::day($row['ends']), $row['lead_days'], (bool)$row['reminders'], PaymentTracking::from($row['tracking']),
-            new Labels($row['category'], $row['profile'], $row['payment_method'], $row['color'], $row['notes'], $row['link']),
+            new Labels($row['category'], $row['profile'], $row['payment_method'], $row['color'], $row['notes'], $row['link'],
+                $row['tags'] === null ? [] : explode("\n", $row['tags'])),
         ), new Day($row['tracked_from']), self::day($row['suspended_on']), $row['revision'], $cancelled ? new Cancellation($cancelled, self::day($row['cancel_confirmed_on'])) : null);
     }
 

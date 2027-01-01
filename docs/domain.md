@@ -14,7 +14,8 @@ Die Regeln stehen im Code unter `src/Domain`. Dort sind sie maßgeblich, `tests/
 | Fälligkeit | `DuePayment` | errechneter Zahlungstag mit Preis und bezahltem Zeitraum |
 | Zahlung | `Payment` | was an einer Fälligkeit geschah: bezahlt oder ausgefallen |
 | Verlängerung | `Renewal` | erster Tag der neuen Laufzeit, Dauer, Kündigungsfrist |
-| Eintrag | `Label` | Anbieter, Kategorie, Zahlungsart oder Profil |
+| Eintrag | `Label` | Anbieter, Kategorie, Zahlungsart, Profil oder Tag |
+| Vorlage | `Template` | Werte für neue Verträge, selbst kein Vertrag |
 | Kündigung | `Cancellation` | Tag, an dem gekündigt wurde, und Tag der Bestätigung |
 | Bestand | | alle Verträge eines Kontos, wird als Ganzes freigegeben |
 | Revision | `revision` | Zähler gegen gleichzeitige Änderungen |
@@ -199,11 +200,17 @@ Jeden Termin verschickt SubsMan einmal, auch wenn eine zurückgezogene Änderung
 
 ## Einträge
 
-Anbieter, Kategorie, Zahlungsart und Profil sind Texte am Vertrag oder an den Konditionen. Beim Speichern merkt sich SubsMan neue Namen als Eintrag.
+Anbieter, Kategorie, Zahlungsart und Profil sind Texte am Vertrag oder an den Konditionen. Tags kann ein Vertrag mehrere haben, sie dienen nur zum Suchen und Filtern. Beim Speichern merkt sich SubsMan neue Namen als Eintrag.
 
-- Umbenennen ändert alle Verträge und Zeiträume. Gibt es den Zielnamen schon, führt SubsMan beide zusammen. Haben beide ein Icon, Aussehen oder Budget, behält das Ziel sein eigenes.
-- Löschen leert das Feld in allen Verträgen und Zeiträumen und entfernt Icon, Aussehen und Budget des Eintrags.
+- Umbenennen ändert alle Verträge, Zeiträume und Vorlagen. Gibt es den Zielnamen schon, führt SubsMan beide zusammen. Haben beide ein Icon, Logo, Aussehen oder Budget, behält das Ziel sein eigenes.
+- Löschen leert das Feld in allen Verträgen, Zeiträumen und Vorlagen und entfernt Icon, Logo, Aussehen und Budget des Eintrags.
 - Beides erhöht die Revision der betroffenen Verträge. Ein noch offenes Formular kann den alten Namen dann nicht zurückschreiben.
+
+## Vorlagen
+
+- Eine eigene Vorlage übernimmt alles vom Vertrag außer den Tagen, mit den heute geltenden Konditionen. Sie zählt nicht in Summen und hat keine Termine.
+- Mitgeliefert sind übliche Verträge wie Mobilfunk, Strom und Versicherung mit Turnus, Laufzeit und Frist, ohne Preise. Die Werte sind in Deutschland üblich und nicht mit einzelnen Anbietern abgeglichen.
+- Die erste Verlängerung liegt eine Laufzeit nach dem Beginn. Sie wandert mit dem Beginn mit, bis man sie selbst ändert.
 
 ## Grenzwerte
 
@@ -211,6 +218,7 @@ Anbieter, Kategorie, Zahlungsart und Profil sind Texte am Vertrag oder an den Ko
 | --- | --- |
 | Vertragsname | 1 bis 180 Zeichen |
 | Anbieter, Kategorie, Profil, Zahlungsart | 80 Zeichen |
+| Tags | 20 je Vertrag, je 80 Zeichen |
 | Tarif | 160 Zeichen |
 | Beschreibung, Notiz am Vertrag | je 4.000 Zeichen |
 | Notiz an einer Zahlung, Absender für Schreiben | je 500 Zeichen |
@@ -218,4 +226,4 @@ Anbieter, Kategorie, Zahlungsart und Profil sind Texte am Vertrag oder an den Ko
 | Betrag | 0 bis 999.999.999.999 in der kleinsten Einheit, bei Budgets mindestens 1 |
 | Währung | drei Großbuchstaben |
 | Datum | 01.01.1970 bis 31.12.2199 |
-| Profilbild | PNG, JPEG oder WebP, 256 × 256 Pixel, 24.000 Zeichen als Data-URL |
+| Profilbild, Logo | PNG, JPEG oder WebP, 256 × 256 Pixel, 24.000 Zeichen als Data-URL |

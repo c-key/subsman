@@ -2,13 +2,13 @@
 declare(strict_types=1);
 namespace SubsMan\Infrastructure\Persistence;
 
-use SubsMan\Application\Label\{Label, LabelIcon, LabelKind};
-use SubsMan\Application\Port\LabelRepository;
+use SubsMan\Application\Label\{Label, LabelIcon, LabelKind, Logo};
+use SubsMan\Application\Port\{LabelRepository, TemplateRepository};
 use SubsMan\Domain\ValueObject\Profile;
 
 final readonly class SqliteLabelRepository implements LabelRepository
 {
-    public function __construct(private SqlStatements $sql) {}
+    public function __construct(private SqlStatements $sql, private TemplateRepository $templates) {}
 
     #[\Override]
     public function all(): array
@@ -50,14 +50,26 @@ final readonly class SqliteLabelRepository implements LabelRepository
     private function replace(LabelKind $kind, string $from, string $to): bool
     {
         if ($this->sql->execute('labels/remove', [$kind->value, $from])->rowCount() === 0) { return false; }
-        if ($kind === LabelKind::Provider) { $this->sql->execute('labels/touch-provider', [$from]); }
-        $this->sql->execute(match ($kind) {
-            LabelKind::Provider => 'labels/rename-provider',
-            LabelKind::PaymentMethod => 'labels/rename-payment-method',
-            LabelKind::Category => 'labels/rename-category',
-            LabelKind::Profile => 'labels/rename-profile',
-        }, ['from' => $from, 'to' => $to]);
+        if ($kind === LabelKind::Tag) { $this->replaceTag($from, $to); }
+        else {
+            if ($kind === LabelKind::Provider) { $this->sql->execute('labels/touch-provider', [$from]); }
+            $this->sql->execute(match ($kind) {
+                LabelKind::Provider => 'labels/rename-provider',
+                LabelKind::PaymentMethod => 'labels/rename-payment-method',
+                LabelKind::Category => 'labels/rename-category',
+                LabelKind::Profile => 'labels/rename-profile',
+            }, ['from' => $from, 'to' => $to]);
+        }
+        foreach ($this->templates->all() as $template) { $this->templates->save($template->withLabel($kind, $from, $to)); }
         return true;
+    }
+
+    /** A contract may already have the new tag. */
+    private function replaceTag(string $from, string $to): void
+    {
+        $this->sql->execute('labels/touch-tag', [$from]);
+        if ($to !== '') { $this->sql->execute('labels/copy-tag', ['from' => $from, 'to' => $to]); }
+        $this->sql->execute('labels/drop-tag', [$from]);
     }
 
     /**
@@ -67,16 +79,38 @@ final readonly class SqliteLabelRepository implements LabelRepository
     private function moveBelongings(LabelKind $kind, array $names): void
     {
         if ($kind === LabelKind::Category) { $this->sql->execute('budgets/move', $names); }
-        if ($kind === LabelKind::Profile) { $this->sql->execute('labels/move-profile', $names); }
-        else { $this->sql->execute('labels/move-icon', ['kind' => $kind->value] + $names); }
+        match ($kind) {
+            LabelKind::Profile => $this->sql->execute('labels/move-profile', $names),
+            LabelKind::Provider => $this->sql->execute('labels/move-logo', $names),
+            default => $this->sql->execute('labels/move-icon', ['kind' => $kind->value] + $names),
+        };
         $this->dropBelongings($kind, $names['from']);
     }
 
     private function dropBelongings(LabelKind $kind, string $name): void
     {
         if ($kind === LabelKind::Category) { $this->sql->execute('budgets/drop-category', [$name]); }
-        if ($kind === LabelKind::Profile) { $this->sql->execute('labels/drop-profile', [$name]); }
-        else { $this->sql->execute('labels/drop-icon', [$kind->value, $name]); }
+        match ($kind) {
+            LabelKind::Profile => $this->sql->execute('labels/drop-profile', [$name]),
+            LabelKind::Provider => $this->sql->execute('labels/drop-logo', [$name]),
+            default => $this->sql->execute('labels/drop-icon', [$kind->value, $name]),
+        };
+    }
+
+    #[\Override]
+    public function logos(): array
+    {
+        return array_map(
+            static fn(array $row): Logo => new Logo($row['name'], $row['image']),
+            array_values($this->sql->execute('labels/logos')->fetchAll()),
+        );
+    }
+
+    #[\Override]
+    public function saveLogo(Logo $logo): void
+    {
+        if ($logo->image === '') { $this->sql->execute('labels/drop-logo', [$logo->name]); }
+        else { $this->sql->execute('labels/put-logo', [$logo->name, $logo->image]); }
     }
 
     #[\Override]

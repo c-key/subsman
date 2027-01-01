@@ -17,7 +17,7 @@
     onOpen: (id: string) => void; onPaid: (card: Card, due: string) => void; onLayout: (layout: Layout) => void; onCurrency: (currency: string) => void;
   }
   let {overview, busy, filters = $bindable(), sorting = $bindable(), descending = $bindable(), onOpen, onPaid, onLayout, onCurrency}: Props = $props();
-  const {contracts: cards, profiles, icons, layout} = $derived(overview);
+  const {contracts: cards, profiles, icons, logos, layout} = $derived(overview);
   const target = $derived(targetOf(overview));
   let filtering = $state(false);
   let filterButton = $state<HTMLButtonElement>();
@@ -61,8 +61,8 @@
     <p aria-live="polite"><small>{visible.length ? usesLabel(visible.length, $locale) : $text.noMatch}</small></p>
     {#each groups as {label, cards, heading} (heading)}
       {#if heading}<h2 class="group">{label}</h2>{/if}
-      {#if layout === 'table'}<ContractTable {label} {cards} {profiles} {icons} {busy} bind:sorting bind:descending {onOpen} {onPaid} />
-      {:else}<ContractCards {cards} {profiles} {icons} {busy} {onOpen} {onPaid} />{/if}
+      {#if layout === 'table'}<ContractTable {label} {cards} {profiles} {icons} {logos} {busy} bind:sorting bind:descending {onOpen} {onPaid} />
+      {:else}<ContractCards {cards} {profiles} {icons} {logos} {busy} {onOpen} {onPaid} />{/if}
     {/each}
   {/if}
 </section>

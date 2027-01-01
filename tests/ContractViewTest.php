@@ -29,11 +29,11 @@ final class ContractViewTest extends TestCase
     {
         $id = $this->api->create([
             'name' => 'Strom', 'start' => '2026-01-01', 'ends' => '2028-12-31', 'payment' => '2026-02-10', 'paymentEvery' => self::MONTH, 'trackedFrom' => '2026-02-01',
-            'minor' => 4550, 'currency' => 'CHF', 'tier' => 'Basis', 'provider' => 'Stadtwerke', 'category' => 'Wohnen', 'profile' => 'Anna', 'paymentMethod' => 'Lastschrift', 'color' => '#aa0000',
+            'minor' => 4550, 'currency' => 'CHF', 'tier' => 'Basis', 'provider' => 'Stadtwerke', 'category' => 'Wohnen', 'profile' => 'Anna', 'paymentMethod' => 'Lastschrift', 'color' => '#aa0000', 'tags' => ['Haus', 'auto'],
             'renewal' => '2027-01-01', 'renewalEvery' => self::YEAR, 'notice' => self::MONTH,
         ]);
         self::assertEquals([
-            'id' => $id, 'revision' => 1, 'name' => 'Strom', 'state' => 'active', 'category' => 'Wohnen', 'profile' => 'Anna', 'paymentMethod' => 'Lastschrift', 'color' => '#aa0000',
+            'id' => $id, 'revision' => 1, 'name' => 'Strom', 'state' => 'active', 'category' => 'Wohnen', 'profile' => 'Anna', 'paymentMethod' => 'Lastschrift', 'color' => '#aa0000', 'tags' => ['auto', 'Haus'],
             'start' => '2026-01-01', 'ends' => '2028-12-31', 'cancellation' => null, 'minor' => 4550, 'currency' => 'CHF', 'tier' => 'Basis', 'provider' => 'Stadtwerke', 'paymentEvery' => self::MONTH,
             'nextPayment' => '2026-04-10', 'nextDeadline' => '2026-11-30', 'nextRenewal' => '2027-01-01', 'yearlyMinor' => 54600,
             'open' => [['due' => '2026-02-10', 'minor' => 4550, 'currency' => 'CHF'], ['due' => '2026-03-10', 'minor' => 4550, 'currency' => 'CHF']],
