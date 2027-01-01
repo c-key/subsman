@@ -80,6 +80,7 @@ Die einzelnen Schritte stehen in der [Installation](hosting.md#aktualisieren), d
 | „In der Konfiguration fehlt die Adresse der Anwendung (url).“ | `url` in `config.local.php` eintragen |
 | Menüpunkt „Konten“ fehlt | das Konto ist kein Admin, `set-role` ausführen |
 | Keine Mails, `notify` meldet nichts | das Konto ist gesperrt, `mail_transport` steht auf `file`, kein Vorlauf ist erreicht oder die Erinnerung wurde schon verschickt. Viewer bekommen Mails nur, wenn sie sie unter „Meine Daten“ eingeschaltet haben |
+| Testnachricht an ntfy oder Webhook kommt nicht an | die Adresse muss mit HTTPS und IPv4 aus dem Internet erreichbar sein und mit einem Status von 200 bis 299 antworten. Server im eigenen Heimnetz gehen nicht. Der Hoster muss ausgehende Verbindungen erlauben (`allow_url_fopen`) |
 | „Meine Daten“ meldet keinen oder einen alten Lauf | der Cronjob fehlt oder bricht ab. `notify` von Hand ausführen und die Ausgabe lesen |
 | `Schemaversion wird … nicht unterstützt` | Programm ist älter als die Datenbank, das neuere Bundle hochladen |
 | „Summen in“ fehlt | es sind keine Kurse geladen, oder alle Verträge haben dieselbe Währung |

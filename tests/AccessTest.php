@@ -40,7 +40,7 @@ final class AccessTest extends KernelCase
         $own = ['editor', 'admin'];
         $contract = 'contracts/' . self::NONE;
         return [
-            ['GET', 'account', $all], ['PUT', 'preferences', $all], ['PUT', 'reminders', $all],
+            ['GET', 'account', $all], ['PUT', 'preferences', $all], ['PUT', 'reminders', $all], ['PUT', 'channel', $all],
             ['GET', 'contracts', $read], ['GET', $contract, $read], ['GET', 'statistics/2026-01/2026-02', $read], ['GET', 'agenda/2026-01', $read], ['GET', 'calendar', $read],
             ['POST', 'contracts', $own], ['PUT', $contract, $own], ['DELETE', $contract, $own], ['PUT', "$contract/cancellation", $own], ['DELETE', "$contract/cancellation", $own], ['POST', "$contract/suspend", $own], ['POST', "$contract/resume", $own],
             ['POST', "$contract/terms", $own], ['PUT', "$contract/terms", $own], ['DELETE', "$contract/terms", $own], ['PUT', "$contract/payments", $own], ['DELETE', "$contract/payments", $own],
@@ -120,6 +120,30 @@ final class AccessTest extends KernelCase
         $this->send('PUT', 'reminders', ['owner' => $this->bernd, 'reminders' => false]);
         self::assertSame(['Anna' => false, 'Bernd' => false], array_column($this->read('account')['shared'], 'reminders', 'name'));
         foreach ([$this->vera, self::NONE] as $owner) { $this->rejected(403, 'access.denied', 'PUT', 'reminders', ['owner' => $owner, 'reminders' => true]); }
+    }
+
+    public function testChannelIsSavedOnlyAfterATestMessage(): void
+    {
+        $this->signIn('Vera');
+        $address = 'https://ntfy.example.org/vera';
+        $mail = ['kind' => '', 'address' => ''];
+        self::assertSame($mail, $this->read('account')['channel']);
+        foreach (['https://127.0.0.1/hook', 'https://localhost:8443'] as $internal) { $this->rejected(502, 'channel.failed', 'PUT', 'channel', ['kind' => 'webhook', 'address' => $internal]); }
+        $this->rejected(422, 'account.invalid', 'PUT', 'channel', ['kind' => 'ntfy', 'address' => 'http://ntfy.example.org/vera']);
+        $this->rejected(422, 'contract.invalid', 'PUT', 'channel', ['kind' => 'pigeon', 'address' => $address]);
+        self::assertSame($mail, $this->read('account')['channel']);
+
+        $this->app = $this->install(['mail_transport' => 'file']);
+        $this->signIn('Vera');
+        $this->send('PUT', 'channel', ['kind' => 'ntfy', 'address' => $address]);
+        self::assertSame(['kind' => 'ntfy', 'address' => $address], $this->read('account')['channel']);
+        self::assertSame("An: ntfy $address\nBetreff: SubsMan: Testnachricht\n\nHier kommen ab jetzt deine Erinnerungen an.\n", (string)file_get_contents((glob($this->folder . '/data/mail-outbox/*') ?: [''])[0]));
+        $this->signIn('Bernd');
+        self::assertSame($mail, $this->read('account')['channel']);
+        $this->signIn('Vera');
+        $this->send('PUT', 'channel', ['kind' => '']);
+        self::assertSame($mail, $this->read('account')['channel']);
+        self::assertCount(1, glob($this->folder . '/data/mail-outbox/*') ?: []);
     }
 
     public function testLastReminderRunIsShownWithNumbersOnlyToAdmins(): void

@@ -3,7 +3,7 @@ deptrac:
   layers:
     - {name: Domain, collectors: [{type: directory, value: src/Domain/.*}]}
     - {name: Application, collectors: [{type: directory, value: src/Application/.*}]}
-    - {name: Infrastructure, collectors: [{type: directory, value: 'src/Infrastructure/(Persistence|Mail|Rates)/.*'}]}
+    - {name: Infrastructure, collectors: [{type: directory, value: 'src/Infrastructure/(Persistence|Mail|Rates|Channel)/.*'}]}
     - {name: Presentation, collectors: [{type: directory, value: 'src/Presentation/Http/(?!Kernel\.php).*'}]}
     # Wires the layers together and may therefore use all of them.
     - {name: Composition, collectors: [{type: directory, value: 'src/Infrastructure/[^/]+\.php'}, {type: directory, value: src/Presentation/Http/Kernel\.php}, {type: directory, value: '(public|bin)/.*'}]}

@@ -43,10 +43,11 @@ Die Antwort ist `201` mit `{"id": "…"}`. Andere Schreibzugriffe antworten mit 
 | `GET design` | Design der Anmeldeseite, ohne Sitzung |
 | `POST login` | `login` (Benutzername oder E-Mail) und `password` |
 | `POST logout` | Sitzung beenden |
-| `GET account` | `username`, `email`, `role`, `design`, ob ein Kalenderabo besteht (`calendar`) in `shared` die Konten (`id`, `name`), deren Verträge es sehen darf, jeweils mit `reminders`, und in `reminderRun` der letzte Lauf der Erinnerungen mit `finished` in UTC oder `null`. Admins erhalten dazu `sent` und `failed` |
+| `GET account` | `username`, `email`, `role`, `design`, ob ein Kalenderabo besteht (`calendar`), in `shared` die Konten (`id`, `name`), deren Verträge es sehen darf, jeweils mit `reminders`, der Weg der Erinnerungen (`channel` mit `kind` und `address`) und in `reminderRun` der letzte Lauf der Erinnerungen mit `finished` in UTC oder `null`. Admins erhalten dazu `sent` und `failed` |
 | `PUT account` | `email`, `username`, `newPassword`, `currentPassword`, immer alle vier als Text. Ein leeres `newPassword` lässt das Passwort unverändert. `currentPassword` prüft der Server nur bei neuer E-Mail oder neuem Passwort |
 | `PUT preferences` | eine Einstellung je Anfrage: `layout` (`cards`, `table`), `agendaLayout` (`list`, `calendar`), `design`, `currency`, die Währung der Summen, leer für Summen je Währung, oder `sender`, Name und Anschrift für Kündigungsschreiben |
-| `PUT reminders` | `owner`, die `id` aus `shared`, und `reminders`: Mails zu dessen Terminen ein- oder ausschalten |
+| `PUT reminders` | `owner`, die `id` aus `shared`, und `reminders`: Erinnerungen an dessen Termine ein- oder ausschalten |
+| `PUT channel` | Weg der Erinnerungen: `kind` (`ntfy`, `webhook`, leer für E-Mail) und `address`. Gespeichert wird erst nach einer angenommenen Testnachricht |
 | `GET export` | SQLite-Datei des Kontos |
 
 ## Rollen, Freigaben und Links
@@ -151,3 +152,4 @@ Die Oberfläche baut aus `key` die Adresse `index.html#invite=<key>`.
 | 429 | `auth.limit` | zu viele Versuche, siehe [Sicherheit](security.md#anmeldung) |
 | 500 | `server.failure` | unerwarteter Fehler, der Typ steht im PHP-Fehlerprotokoll |
 | 502 | `mail.failed` | der Mailserver hat die Mail nicht angenommen |
+| 502 | `channel.failed` | die Testnachricht kam nicht an |

@@ -3,27 +3,30 @@ declare(strict_types=1);
 namespace SubsMan\Infrastructure;
 
 use SubsMan\Application\Dto\{Account, ReminderRun};
-use SubsMan\Application\Port\MailSender;
+use SubsMan\Application\Port\{ChannelSender, MailSender};
+use SubsMan\Application\Preference\Channel;
 use SubsMan\Application\UseCase\SendReminders;
 use SubsMan\Domain\ValueObject\Day;
-use SubsMan\Infrastructure\Mail\CountingMailSender;
+use SubsMan\Infrastructure\Mail\{ChannelMailSender, CountingMailSender};
 
 /** Sends the due reminders of all accounts and records the run. */
 final readonly class ReminderRunner
 {
     /** @param \Closure(string $accountId, \Throwable $cause): void $onError */
-    public function __construct(private Installation $app, private MailSender $sender, private \Closure $onError) {}
+    public function __construct(private Installation $app, private MailSender $mails, private ChannelSender $channels, private \Closure $onError) {}
 
     public function run(Day $today, int $now): ReminderRun
     {
-        $counter = new CountingMailSender($this->sender);
-        $failed = 0;
+        $sent = $failed = 0;
         foreach ($this->app->accounts->all() as $listed) {
             // Read again, because opening the file of an account removed meanwhile would create it anew.
             $account = $this->app->accounts->get($listed->id);
-            if ($account && !$account->blocked && !$this->remind($account, $counter, $today)) { ++$failed; }
+            if (!$account || $account->blocked) { continue; }
+            $sender = new CountingMailSender(new ChannelMailSender(fn(): ?Channel => $this->app->store($account->id)->preferences->channel(), $this->channels, $this->mails));
+            if (!$this->remind($account, $sender, $today)) { ++$failed; }
+            $sent += $sender->sent;
         }
-        $run = new ReminderRun($now, $counter->sent, $failed);
+        $run = new ReminderRun($now, $sent, $failed);
         $this->app->reminderRuns->save($run);
         return $run;
     }

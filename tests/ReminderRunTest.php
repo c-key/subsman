@@ -4,7 +4,8 @@ declare(strict_types=1);
 use PHPUnit\Framework\Attributes\{Group, PreserveGlobalState, RunTestsInSeparateProcesses};
 use SubsMan\Application\Access\Role;
 use SubsMan\Application\Dto\{Account, Mail, ReminderRun};
-use SubsMan\Application\Port\MailSender;
+use SubsMan\Application\Port\{ChannelSender, MailSender};
+use SubsMan\Application\Preference\{Channel, ChannelKind};
 use SubsMan\Domain\ValueObject\Day;
 use SubsMan\Infrastructure\ReminderRunner;
 use SubsMan\Tests\{Api, KernelCase};
@@ -36,7 +37,7 @@ final class ReminderRunTest extends KernelCase
     }
 
     /** @return array{list<string>, ReminderRun} recipients with the lines of their mails */
-    private function remind(string $today, string $unreachable = ''): array
+    private function remind(string $today, string $unreachable = '', ?ChannelSender $channels = null): array
     {
         $sender = new class($unreachable) implements MailSender {
             /** @var list<string> */
@@ -49,7 +50,7 @@ final class ReminderRunTest extends KernelCase
                 $this->mails[] = strstr($recipient, '@', true) . ': ' . str_replace("\n", ', ', trim($mail->body));
             }
         };
-        $run = new ReminderRunner($this->app, $sender, function (string $id, Throwable $cause): void { $this->errors[] = $id . ' ' . $cause->getMessage(); })->run(new Day($today), self::NOW);
+        $run = new ReminderRunner($this->app, $sender, $channels ?? $this->app->channels(), function (string $id, Throwable $cause): void { $this->errors[] = $id . ' ' . $cause->getMessage(); })->run(new Day($today), self::NOW);
         return [$sender->mails, $run];
     }
 
@@ -97,6 +98,36 @@ final class ReminderRunTest extends KernelCase
         $this->app->accounts->setAccess($this->vera, Role::Viewer, true);
         $this->contract($this->anna, 'Telefon');
         self::assertCount(1, $this->remind('2026-04-11')[0]);
+    }
+
+    public function testChannelReplacesTheMailAndFallsBackToIt(): void
+    {
+        $this->contract($this->anna, 'Internet');
+        $this->contract($this->bernd, 'Strom');
+        $channels = new class implements ChannelSender {
+            /** @var list<string> */
+            public array $messages = [];
+            public bool $broken = false;
+            #[\Override]
+            public function send(Channel $channel, Mail $message): void
+            {
+                if ($this->broken) { throw new RuntimeException('Testausfall'); }
+                $this->messages[] = $channel->address . ' ' . $message->body;
+            }
+        };
+        $this->app->store($this->bernd)->preferences->saveChannel(new Channel(ChannelKind::Ntfy, 'https://ntfy.example.org/bernd'));
+        [$mails, $run] = $this->remind('2026-04-10', channels: $channels);
+        self::assertSame(['anna: Internet, Zahlung am 20.04.2026'], $mails);
+        self::assertSame(["https://ntfy.example.org/bernd Strom\nZahlung am 20.04.2026\n"], $channels->messages);
+        self::assertSame([2, 0], [$run->sent, $run->failed]);
+
+        $channels->broken = true;
+        $this->contract($this->bernd, 'Gas');
+        [$mails, $run] = $this->remind('2026-04-10', channels: $channels);
+        self::assertCount(1, $mails);
+        self::assertStringStartsWith('bernd: Gas, Zahlung am 20.04.2026, , Der Versand über ntfy ist fehlgeschlagen', $mails[0]);
+        self::assertSame([1, 0], [$run->sent, $run->failed]);
+        self::assertSame([], $this->remind('2026-04-11', channels: $channels)[0]);
     }
 
     public function testRunIsRecordedWithFailedAccounts(): void

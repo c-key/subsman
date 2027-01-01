@@ -87,4 +87,4 @@ if (!flock($lock, LOCK_EX | LOCK_NB)) { exit; }
 $today = $app->today();
 $sender = MailSenderFactory::create($app->config, $app->data);
 $report = static function (string $accountId, Throwable $cause): void { fwrite(STDERR, 'Erinnerungsfehler für Konto ' . $accountId . ' (' . $cause::class . ").\n"); };
-exit(new ReminderRunner($app, $sender, $report)->run($today, time())->failed > 0 ? 1 : 0);
+exit(new ReminderRunner($app, $sender, $app->channels(), $report)->run($today, time())->failed > 0 ? 1 : 0);

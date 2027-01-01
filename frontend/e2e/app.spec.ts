@@ -794,7 +794,26 @@ test('a reminder is written once', async ({page}) => {
 
   await page.getByRole('button', {name: /^Menü/}).click();
   await page.getByRole('button', {name: 'Meine Daten', exact: true}).click();
-  await expect(page.getByRole('region', {name: 'Erinnerungen'})).toContainText(/Zuletzt geprüft: .+ Konten mit Fehlern: 0\./);
+  const reminders = page.getByRole('region', {name: 'Erinnerungen'});
+  await expect(reminders).toContainText(/Zuletzt geprüft: .+ Konten mit Fehlern: 0\./);
+
+  await page.setViewportSize({width: 360, height: 740});
+  await reminders.getByLabel('Erinnerungen kommen').selectOption('ntfy');
+  await reminders.getByLabel('Adresse für Erinnerungen').fill('https://ntfy.example.org');
+  await reminders.getByRole('button', {name: 'Speichern'}).click();
+  await expect(page.getByRole('alert')).toContainText('Adresse für Erinnerungen');
+  await reminders.getByLabel('Adresse für Erinnerungen').fill('https://ntfy.example.org/erika');
+  await reminders.getByRole('button', {name: 'Speichern'}).click();
+  await expect(reminders.getByRole('status')).toBeVisible();
+  expect(readdirSync(outbox).map(file => readFileSync(resolve(outbox, file), 'utf8')).filter(mail => mail.startsWith('An: ntfy https://ntfy.example.org/erika'))).toHaveLength(1);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+  await page.reload();
+  await page.getByRole('button', {name: /^Menü/}).click();
+  await page.getByRole('button', {name: 'Meine Daten', exact: true}).click();
+  await expect(reminders.getByLabel('Adresse für Erinnerungen')).toHaveValue('https://ntfy.example.org/erika');
+  await reminders.getByLabel('Erinnerungen kommen').selectOption('');
+  await reminders.getByRole('button', {name: 'Speichern'}).click();
+  await expect(reminders.getByRole('status')).toBeVisible();
 });
 
 test('the API does not name its PHP version', async ({request}) => {

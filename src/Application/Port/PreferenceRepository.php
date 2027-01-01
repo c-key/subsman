@@ -2,7 +2,7 @@
 declare(strict_types=1);
 namespace SubsMan\Application\Port;
 
-use SubsMan\Application\Preference\{AgendaLayout, Design, Layout, Sender, TotalCurrency};
+use SubsMan\Application\Preference\{AgendaLayout, Channel, Design, Layout, Sender, TotalCurrency};
 
 interface PreferenceRepository
 {
@@ -17,4 +17,7 @@ interface PreferenceRepository
     public function saveCurrency(TotalCurrency $currency): void;
     public function sender(): Sender;
     public function saveSender(Sender $sender): void;
+    /** Null for reminders by mail. */
+    public function channel(): ?Channel;
+    public function saveChannel(?Channel $channel): void;
 }

@@ -14,7 +14,8 @@ flowchart LR
     cli --> app
     app --> accounts[(accounts.sqlite<br>Konten, Rollen, Freigaben,<br>Kurse)]
     app --> one[(user-….sqlite<br>eine Datei je Konto)]
-    app -->|Erinnerung,<br>neues Passwort| mail[SMTP-Server<br>oder Dateien]
+    app -->|Erinnerung, Einladung,<br>neues Passwort| mail[SMTP-Server<br>oder Dateien]
+    app -->|Erinnerung auf Wunsch| channel[ntfy oder Webhook]
     cli -->|täglich| rates[Rates<br>Kurse der EZB]
 ```
 
@@ -118,7 +119,9 @@ sequenceDiagram
     N-->>C: Code 0, bei einem Fehler 1
 ```
 
-`ReminderRunner` geht die Konten durch. Ein Fehler bei einem Konto hält die anderen nicht auf. Bei freigegebenen Verträgen liest `SendReminders` die Termine aus der Datenbank des Eigentümers, der Vermerk steht in der des Empfängers. Der Vermerk folgt erst nach erfolgreichem Versand. Bricht der Lauf dazwischen ab, kommt die Mail ein zweites Mal.
+`ReminderRunner` geht die Konten durch. Ein Fehler bei einem Konto hält die anderen nicht auf. Bei freigegebenen Verträgen liest `SendReminders` die Termine aus der Datenbank des Eigentümers, der Vermerk steht in der des Empfängers. Der Vermerk folgt erst nach erfolgreichem Versand. Bricht der Lauf dazwischen ab, kommt die Erinnerung ein zweites Mal.
+
+Für `SendReminders` ist jeder Weg ein `MailSender`. `ChannelMailSender` schickt an ntfy oder den Webhook des Kontos und bei einem Fehler an die E-Mail-Adresse. Mit `mail_transport` auf `file` landen auch diese Nachrichten als Dateien im Postausgang.
 
 Der Schlüssel hat die Form `Vertrag:Art:Datum:Zusatz`. Sein Format und die deutschen Bezeichnungen der Art nicht ändern, sonst verschickt SubsMan alte Erinnerungen erneut.
 

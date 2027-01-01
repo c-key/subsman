@@ -3,7 +3,7 @@
   import {errorMessage} from './src/lib/api/errors';
   import {editable, owner, readLink} from './src/lib/access';
   import {api} from './src/lib/api/client.js';
-  import type {AccountChange, AgendaLayout, AgendaMonth, Budget, Card, Contract, Costs, Credentials, EntryIcon, Layout, Logo, OpenedLink, OpenPayment, Overview, Payment, Profile, SignedIn, Stock, Terms} from './src/lib/api/types';
+  import type {AccountChange, AgendaLayout, AgendaMonth, Budget, Card, Channel, Contract, Costs, Credentials, EntryIcon, Layout, Logo, OpenedLink, OpenPayment, Overview, Payment, Profile, SignedIn, Stock, Terms} from './src/lib/api/types';
   import {dateLabel, fill, locale, selectLanguage, text, usesLabel} from './src/lib/i18n';
   import {amountText, parseAmount} from './src/lib/money';
   import {showDesign} from './src/lib/design';
@@ -291,6 +291,15 @@
       try { await api('reminders', 'PUT', {owner: id, reminders}); } finally { account = await api<SignedIn>('account'); }
     });
   }
+  async function saveChannel(channel: Channel) {
+    let done = false;
+    await run(async () => {
+      await api('channel', 'PUT', channel);
+      if (account) account.channel = channel;
+      done = true;
+    });
+    return done;
+  }
   function saveDesign(design: string) {
     return run(async () => {
       await api('preferences', 'PUT', {design});
@@ -435,7 +444,7 @@
     <LoginForm {busy} onLogin={login} />
   {:else if view === 'account'}
     <AccountForm {account} {busy} {saved} onSave={saveAccount} />
-    <ReminderPanel {account} {busy} onToggle={saveReminders} />
+    <ReminderPanel {account} {busy} onToggle={saveReminders} onChannel={saveChannel} />
     <DesignPicker {busy} onSelect={saveDesign} />
   {:else if view === 'shares'}
     <ShareManager {busy} {run} />

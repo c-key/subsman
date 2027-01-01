@@ -41,7 +41,7 @@ Mit einer Freigabe darf ein Konto die Datei des Eigentümers lesen. Der Server p
 | --- | --- | --- | --- |
 | freigegebene Verträge ansehen | ja | ja | ja |
 | eigene Kontodaten und Ansicht ändern | ja | ja | ja |
-| Erinnerungen an freigegebene Verträge einschalten | ja | ja | ja |
+| Erinnerungen an freigegebene Verträge einschalten, ntfy oder Webhook wählen | ja | ja | ja |
 | eigene Verträge verwalten, exportieren, abonnieren | nein | ja | ja |
 | eigene Verträge freigeben | nein | ja | ja |
 | Konten einladen, sperren, löschen, Rolle ändern | nein | nein | ja |
@@ -50,8 +50,8 @@ Mit einer Freigabe darf ein Konto die Datei des Eigentümers lesen. Der Server p
 `RouteAccess` führt auf, was erlaubt ist. Eine neue Route ist deshalb für Viewer und in fremden Verträgen gesperrt, bis sie dort steht. Die Oberfläche blendet nur aus, was der Server ohnehin ablehnt.
 
 - Admins sehen weder Verträge noch Freigaben anderer Konten. Eine Freigabe erteilt nur das Konto, dem die Verträge gehören.
-- Eine Freigabe zeigt alles: Beträge, Notizen, Zahlungen und Budgets. Schaltet der andere Erinnerungen ein, gehen Name und Termine der Verträge auch an seine E-Mail-Adresse.
-- Wann Erinnerungen zuletzt liefen, sieht jedes Konto. Die Anzahl der Mails und Fehler sehen nur Admins, weil sie alle Konten betrifft.
+- Eine Freigabe zeigt alles: Beträge, Notizen, Zahlungen und Budgets. Schaltet der andere Erinnerungen ein, gehen Name und Termine der Verträge auch an seine E-Mail-Adresse oder den Weg, den er gewählt hat.
+- Wann Erinnerungen zuletzt liefen, sieht jedes Konto. Die Anzahl der Erinnerungen und Fehler sehen nur Admins, weil sie alle Konten betrifft.
 - Sperren wirkt beim nächsten Aufruf. Kalenderabo, Erinnerungen, Freigaben und Links zum Zurücksetzen gelten dann nicht mehr.
 - Löschen entfernt das Konto, seine Datenbankdatei, Freigaben in beide Richtungen, offene Links und das Kalenderabo. Lässt sich die Datei nicht löschen, bleibt auch das Konto. In älteren Sicherungen sind die Daten weiter enthalten.
 - Das eigene Konto kann ein Admin im Browser nicht löschen, das muss ein anderer Admin tun.
@@ -131,8 +131,18 @@ Kalenderprogramme können sich nicht anmelden, deshalb steht ein Schlüssel mit 
 
 - Nur `public/` ist öffentlich. Liegt das Datenverzeichnis im Webverzeichnis, startet die Anwendung im Web nicht.
 - Neue Dateien sind nur für den Besitzer lesbar (`umask 0077`), soweit das System das unterstützt.
-- Protokolliert wird bei Fehlern nur der Typ. Nie protokollieren: Vertragsdaten, Inhalte von Anfragen, Passwörter, SMTP-Konfiguration, Abo-Schlüssel, Einladungs- und Passwortlinks.
+- Protokolliert wird bei Fehlern nur der Typ. Nie protokollieren: Vertragsdaten, Inhalte von Anfragen, Passwörter, SMTP-Konfiguration, Abo-Schlüssel, Adressen von ntfy und Webhooks, Einladungs- und Passwortlinks.
 - Mails gehen nur über TLS raus. Ohne TLS bricht der Versand vor dem Verbinden ab.
+
+## ntfy und Webhook
+
+Die Adresse trägt jedes Konto selbst ein. Damit niemand über SubsMan das interne Netz des Servers erreicht, gelten diese Regeln:
+
+- Nur HTTPS mit gültigem Zertifikat, keine Zugangsdaten in der Adresse, keine Weiterleitungen.
+- SubsMan löst den Namen auf und bricht ab, wenn eine der IPv4-Adressen nicht öffentlich ist. Die Verbindung geht an die geprüfte Adresse, eine zweite Auflösung gibt es nicht. IPv6 wird nicht genutzt.
+- Die Antwort liest SubsMan nicht. Die Oberfläche erfährt nur, ob der Empfänger die Nachricht angenommen hat.
+
+Der Empfänger erfährt Namen und Termine der Verträge, bei freigegebenen auch den Eigentümer. Ein ntfy-Thema auf einem öffentlichen Server kann jeder lesen, der seinen Namen kennt. Die Adresse steht in der Datenbank des Kontos und damit auch im Export.
 
 ## Kursdienst
 

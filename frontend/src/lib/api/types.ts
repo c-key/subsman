@@ -7,7 +7,9 @@ export type Person = {id: string; name: string};
 export type Stock = Person & {reminders: boolean};
 /** Only admins get the numbers. */
 export type ReminderRun = {finished: string; sent?: number; failed?: number};
-export type SignedIn = Account & {role: Role; calendar: boolean; design: string; shared: Stock[]; reminderRun: ReminderRun | null};
+/** An empty kind stands for mails. */
+export type Channel = {kind: '' | 'ntfy' | 'webhook'; address: string};
+export type SignedIn = Account & {role: Role; calendar: boolean; design: string; shared: Stock[]; channel: Channel; reminderRun: ReminderRun | null};
 export type User = Account & {id: string; role: Role; blocked: boolean};
 export type Invitation = {id: string; name: string; role: Role; share: boolean; expires: string};
 export type OpenedLink = {purpose: 'invite' | 'reset'; name: string; role: Role};

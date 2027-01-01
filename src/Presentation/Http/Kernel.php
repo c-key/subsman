@@ -83,9 +83,11 @@ final readonly class Kernel implements RequestHandlerInterface
             $store->contracts, $store->payments, $store->labels, $own->preferences, $own->templates, $store->budgets, $store->views, $store->costs, $store->month, $this->app->rates, $this->app->today(),
         );
         $share = new ShareController($account, $this->app->shares, $this->app->accounts);
+        $channel = new ChannelController($own->preferences, $this->app->channels());
+        $router->map('PUT', '/channel', $channel->change(...));
         $router->map('GET', '/account', fn(): ResponseInterface => JsonResponse::of([
             'username' => $account->username ?? '', 'email' => $account->email, 'role' => $account->role->value, 'calendar' => $this->app->calendars->isOpen($id),
-            'design' => $own->preferences->design()->name ?? $this->app->design(), 'shared' => $share->stocks($owners),
+            'design' => $own->preferences->design()->name ?? $this->app->design(), 'shared' => $share->stocks($owners), 'channel' => $channel->current(),
             'reminderRun' => self::reminderRun($this->app->reminderRuns->last(), $account->role),
         ]));
         $router->map('GET', '/calendar', fn(ServerRequestInterface $r): ResponseInterface => $this->calendar($store, $r));

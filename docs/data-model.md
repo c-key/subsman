@@ -118,7 +118,7 @@ Die übrigen Tabellen haben keinen Fremdschlüssel:
 | `logos` | `name` des Anbieters | `image` als Data-URL |
 | `templates` | `name` | `fields`, die Werte als JSON |
 | `budgets` | `category` (leer für alle Verträge), `currency` | `minor` pro Monat |
-| `preferences` | `name`: `layout`, `agenda`, `design`, `currency`, `sender` | `value` |
+| `preferences` | `name`: `layout`, `agenda`, `design`, `currency`, `sender`, `channel` | `value` |
 | `deliveries` | `event_key`, siehe [Erinnerungen](architecture.md#erinnerungen) | `sent_at`, `lead_days`, der kürzeste verschickte Vorlauf |
 
 Das Diagramm zeigt die Felder mit eigener Bedeutung. Dazu kommen die Paare `…_count` und `…_unit` für jeden Turnus sowie Farbe, Notiz, Link und Beschreibung.

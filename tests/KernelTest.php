@@ -17,7 +17,7 @@ final class KernelTest extends KernelCase
         $this->rejected(401, 'auth.required', 'GET', 'contracts');
         $this->signIn();
         $before = session_id();
-        self::assertSame(['username' => 'Anna', 'email' => 'anna@example.org', 'role' => 'admin', 'calendar' => false, 'design' => 'forest', 'shared' => [], 'reminderRun' => null], $this->read('account'));
+        self::assertSame(['username' => 'Anna', 'email' => 'anna@example.org', 'role' => 'admin', 'calendar' => false, 'design' => 'forest', 'shared' => [], 'channel' => ['kind' => '', 'address' => ''], 'reminderRun' => null], $this->read('account'));
         $id = json_decode((string)$this->send('POST', 'contracts', ['name' => 'A', 'start' => '2026-01-01', 'minor' => 1])->getBody(), true)['id'];
         $this->signIn('BERND@example.org');
         self::assertNotSame($before, session_id());

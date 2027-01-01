@@ -49,7 +49,7 @@ final class HttpError extends \RuntimeException
             'user.missing' => 404,
             'share.unknown' => 422,
             'user.last_admin', 'mail.unavailable' => 409,
-            'mail.failed' => 502,
+            'mail.failed', 'channel.failed' => 502,
         };
     }
 

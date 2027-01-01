@@ -4,8 +4,9 @@ namespace SubsMan\Infrastructure;
 
 use SubsMan\Application\Access\{LinkMailer, LinkService};
 use SubsMan\Application\Calendar\CalendarAccess;
-use SubsMan\Application\Port\{LinkRepository, MailSender, RateRepository, ReminderRunLog, ShareRepository, UserRepository};
+use SubsMan\Application\Port\{ChannelSender, LinkRepository, MailSender, RateRepository, ReminderRunLog, ShareRepository, UserRepository};
 use SubsMan\Domain\ValueObject\Day;
+use SubsMan\Infrastructure\Channel\{FileChannelSender, HttpChannelSender};
 use SubsMan\Infrastructure\Mail\MailSenderFactory;
 use SubsMan\Infrastructure\Persistence\{ConnectionFactory, SqlStatements, SqliteCalendarKeyRepository, SqliteLinkRepository, SqliteRateRepository, SqliteReminderRunLog, SqliteShareRepository, SqliteUserRepository};
 
@@ -66,6 +67,11 @@ final class Installation
     /** For the sign-in page and accounts without a choice of their own. */
     public function design(): string { return (string)($this->config['design'] ?? 'standard'); }
     public function mail(): MailSender { return MailSenderFactory::create($this->config, $this->data); }
+    public function channels(): ChannelSender
+    {
+        // Development installations keep all messages on the machine.
+        return ($this->config['mail_transport'] ?? '') === 'file' ? new FileChannelSender($this->mail()) : new HttpChannelSender();
+    }
     public function linkMailer(): LinkMailer
     {
         $address = (string)($this->config['url'] ?? '');

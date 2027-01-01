@@ -218,11 +218,12 @@ SubsMan erinnert an diese Termine, sobald ein Vorlauf des Vertrags erreicht ist:
 
 Ein Vertrag hat ein bis fünf Vorläufe von 0 bis 365 Tagen, voreingestellt ist einer mit 14 Tagen. Je Vertrag lassen sich Erinnerungen abschalten.
 
-- Zu jedem Termin kommt je Vorlauf höchstens eine Mail, auch wenn eine zurückgezogene Änderung mit gleichem Termin wieder angelegt wird.
-- Sind beim Lauf mehrere Vorläufe erreicht, kommt nur die Mail für den kürzesten. Nach einer Mail folgen nur noch kürzere Vorläufe. Wer nach der Mail von 14 auf 30 Tage ändert, bekommt also keine zweite.
+- Erinnerungen kommen per E-Mail. Wer möchte, wählt unter „Meine Daten“ stattdessen [ntfy](https://ntfy.sh) oder einen Webhook. SubsMan speichert die Adresse erst, wenn sie eine Testnachricht angenommen hat. Scheitert später der Versand, kommt die Erinnerung per E-Mail mit einem Hinweis darauf.
+- Zu jedem Termin kommt je Vorlauf höchstens eine Erinnerung, auch wenn eine zurückgezogene Änderung mit gleichem Termin wieder angelegt wird.
+- Sind beim Lauf mehrere Vorläufe erreicht, kommt nur die Erinnerung für den kürzesten. Danach folgen nur noch kürzere Vorläufe. Wer nach der Erinnerung von 14 auf 30 Tage ändert, bekommt also keine zweite.
 - Verstrichene Termine holt SubsMan nicht nach.
-- Wer freigegebene Verträge sieht, kann unter „Meine Daten“ Mails zu deren Terminen einschalten, je Eigentümer und unabhängig von der Rolle. Es gelten die Vorläufe und der Schalter am Vertrag. Die Mail nennt den Eigentümer.
-- „Meine Daten“ zeigt, wann SubsMan zuletzt geprüft hat, und warnt nach zwei Tagen ohne Lauf. Admins sehen dazu, wie viele Mails der Lauf verschickt hat und bei wie vielen Konten er scheiterte.
+- Wer freigegebene Verträge sieht, kann unter „Meine Daten“ Erinnerungen an deren Termine einschalten, je Eigentümer und unabhängig von der Rolle. Es gelten die Vorläufe und der Schalter am Vertrag. Die Nachricht nennt den Eigentümer.
+- „Meine Daten“ zeigt, wann SubsMan zuletzt geprüft hat, und warnt nach zwei Tagen ohne Lauf. Admins sehen dazu, wie viele Erinnerungen der Lauf verschickt hat und bei wie vielen Konten er scheiterte.
 
 ## Einträge
 

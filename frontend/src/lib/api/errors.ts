@@ -11,6 +11,7 @@ const messages: Record<string, Record<Locale, string>> = {
   'link.invalid': {de:'Dieser Link ist abgelaufen, zurückgezogen oder schon benutzt.', en:'This link has expired, was withdrawn or has already been used.'},
   'mail.unavailable': {de:'Der Mailversand ist dafür nicht eingerichtet. In der Konfiguration fehlt die Adresse der Anwendung (url).', en:'Email is not set up for this. The configuration lacks the address of the application (url).'},
   'mail.failed': {de:'Die E-Mail konnte nicht verschickt werden.', en:'The email could not be sent.'},
+  'channel.failed': {de:'Die Testnachricht kam nicht an, deshalb bleibt es beim bisherigen Weg. Bitte die Adresse prüfen. Sie muss aus dem Internet erreichbar sein.', en:'The test message was not accepted, so nothing was changed. Please check the address. It must be reachable from the internet.'},
   'auth.required': {de:'Bitte erneut anmelden.', en:'Please sign in again.'},
   'auth.limit': {de:'Zu viele Versuche. Bitte später erneut versuchen.', en:'Too many attempts. Try again later.'},
   'account.invalid': {de:'Diese Angabe ist ungültig:', en:'This value is not valid:'},

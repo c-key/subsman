@@ -20,7 +20,7 @@ Alle Bilder zeigen erfundene Verträge.
 - **Zahlungen** bestätigen oder automatisch als bezahlt annehmen
 - **Auswertung** und Monatsbudgets, je Währung getrennt oder umgerechnet mit den Referenzkursen der EZB
 - **Termine** als Liste, Monatskalender und iCal-Abo ohne Beträge
-- **Erinnerungen** per E-Mail
+- **Erinnerungen** per E-Mail, ntfy oder Webhook
 - **Mehrere Konten** mit Rollen: Einladung per Link, eigene Verträge anderen Konten nur zum Ansehen freigeben
 - Deutsch und Englisch, hell und dunkel, eigene Designs mit Farben und Icons
 

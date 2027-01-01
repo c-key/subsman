@@ -3,7 +3,7 @@ declare(strict_types=1);
 namespace SubsMan\Infrastructure\Persistence;
 
 use SubsMan\Application\Port\PreferenceRepository;
-use SubsMan\Application\Preference\{AgendaLayout, Design, Layout, Sender, TotalCurrency};
+use SubsMan\Application\Preference\{AgendaLayout, Channel, ChannelKind, Design, Layout, Sender, TotalCurrency};
 
 final readonly class SqlitePreferenceRepository implements PreferenceRepository
 {
@@ -68,5 +68,20 @@ final readonly class SqlitePreferenceRepository implements PreferenceRepository
     public function saveSender(Sender $sender): void
     {
         $this->sql->execute('preferences/put', ['sender', $sender->lines]);
+    }
+
+    #[\Override]
+    public function channel(): ?Channel
+    {
+        $stored = (string)$this->sql->execute('preferences/get', ['channel'])->fetchColumn();
+        if ($stored === '') { return null; }
+        [$kind, $address] = explode(' ', $stored, 2);
+        return new Channel(ChannelKind::from($kind), $address);
+    }
+
+    #[\Override]
+    public function saveChannel(?Channel $channel): void
+    {
+        $this->sql->execute('preferences/put', ['channel', $channel ? $channel->kind->value . ' ' . $channel->address : '']);
     }
 }
