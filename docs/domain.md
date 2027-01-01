@@ -138,6 +138,26 @@ stateDiagram-v2
 - Das vorgeschlagene Vertragsende ist der Tag vor der ersten Verlängerung, deren Frist am Tag der Kündigung noch nicht verstrichen war. Ohne Kündigungsfrist gibt es keinen Vorschlag.
 - Das Kündigungsschreiben nennt dieses Datum und hilfsweise den nächstmöglichen Zeitpunkt. Alle Texte lassen sich vor dem Drucken ändern. SubsMan speichert davon nur den Absender.
 
+### Kündigungsschreiben je Vertragsart
+
+SubsMan erkennt die Vertragsart an Wörtern im Namen, sonst in der Kategorie. Sie lässt sich im Formular ändern und wird nicht gespeichert. Ohne Treffer gilt „Allgemein“.
+
+| Vertragsart | Nummern im Schreiben | Steht schon im Text | Sätze zum Ergänzen |
+|---|---|---|---|
+| Allgemein | Kunden- oder Vertragsnummer | | Preiserhöhung |
+| Mobilfunk | dazu Rufnummer | | Rufnummer mitnehmen, stillschweigend verlängert, Preiserhöhung, Umzug ohne Versorgung |
+| Internet und Festnetz | dazu Rufnummer | | wie Mobilfunk, dazu Leihgeräte |
+| Strom, Gas | dazu Zählernummer | Schlussrechnung | Zählerstand, Preiserhöhung, Umzug |
+| Kfz-Versicherung | Versicherungsnummer, Kennzeichen | | Schadenfreiheitsklasse, Beitragserhöhung, Schadensfall |
+| Andere Versicherung | Versicherungsnummer | | Beitragserhöhung, Schadensfall |
+| Fitnessstudio und Verein | Mitgliedsnummer | | Krankheit, Beitragserhöhung |
+| Zeitung und Zeitschrift | Kunden- oder Abonummer | | Preiserhöhung |
+| Streaming und Pay-TV | Kunden- oder Vertragsnummer | | Leihgeräte, Preiserhöhung |
+
+- Bei jeder Art gibt es zusätzlich: Lastschrift widerrufen, keine Werbung, Daten löschen, Todesfall.
+- Wer die Art wechselt, behält selbst geschriebenen Text. Ausgetauscht werden nur der erste Satz und Sätze, die es bei der neuen Art nicht gibt.
+- Sätze zur Sonderkündigung nennen den Termin der ordentlichen Kündigung als Ersatz. SubsMan prüft nicht, ob ein Recht auf Sonderkündigung besteht.
+
 ## Zahlungen
 
 ```mermaid
