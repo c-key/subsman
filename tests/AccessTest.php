@@ -244,7 +244,7 @@ final class AccessTest extends KernelCase
         $this->signIn();
         $key = json_decode((string)$this->send('POST', 'invitations', ['name' => 'Oma', 'role' => 'viewer', 'days' => 7, 'share' => true])->getBody(), true)['key'];
         $open = $this->read('users')['invitations'];
-        self::assertSame([['Oma', 'viewer', true]], array_map(static fn(array $i): array => [$i['name'], $i['role'], $i['share']], $open));
+        self::assertSame([['Oma', 'viewer', true, 'Anna']], array_map(static fn(array $i): array => [$i['name'], $i['role'], $i['share'], $i['by']], $open));
         self::assertStringNotContainsString($key, json_encode($open, JSON_THROW_ON_ERROR));
         $this->send('POST', 'logout');
 
@@ -259,6 +259,27 @@ final class AccessTest extends KernelCase
         $this->rejected(410, 'link.invalid', 'POST', 'redeem', ['email' => 'two@example.org', 'username' => ''] + $data);
         $this->rejected(410, 'link.invalid', 'POST', 'link', ['key' => $key]);
         $this->rejected(410, 'link.invalid', 'POST', 'link', ['key' => [$key]]);
+    }
+
+    public function testAccountsNameTheAdminWhoInvitedThem(): void
+    {
+        $this->app->accounts->setAccess($this->bernd, Role::Admin, false);
+        $this->signIn('Bernd');
+        $key = json_decode((string)$this->send('POST', 'invitations', ['name' => 'Oma', 'role' => 'viewer', 'days' => 7])->getBody(), true)['key'];
+        $this->send('POST', 'logout');
+        $before = time();
+        $this->send('POST', 'redeem', ['key' => $key, 'email' => 'oma@example.org', 'username' => 'Oma', 'password' => 'a-long-password']);
+        $this->signIn();
+        $invited = fn(): array => array_column($this->read('users')['users'], 'invited', 'username');
+        ['Oma' => $oma, 'Anna' => $anna] = $invited();
+        self::assertSame('Bernd', $oma['by']);
+        self::assertEqualsWithDelta($before, strtotime($oma['on']), 10);
+        self::assertNull($anna);
+
+        $this->app->accounts->update(new Account($this->bernd, 'bernd@example.org', 'Bernhard'));
+        self::assertSame('Bernhard', $invited()['Oma']['by']);
+        $this->send('DELETE', "users/$this->bernd");
+        self::assertSame(['by' => 'Bernd', 'on' => $oma['on']], $invited()['Oma']);
     }
 
     public function testWithdrawnInvitationIsInvalid(): void

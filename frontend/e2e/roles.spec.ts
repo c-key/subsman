@@ -91,6 +91,8 @@ test('an invited viewer sees shared contracts and cannot change them', async ({p
     page.once('dialog', question => question.accept());
     await page.getByRole('button', {name: 'Freigabe beenden: Carla'}).click();
     await expect(page.getByText('für niemanden freigegeben')).toBeVisible();
+    await menu(page, 'Konten');
+    await expect(page.getByRole('listitem').filter({hasText: carla.email})).toContainText(/eingeladen von Erika, dabei seit \d/);
     await guest.keyboard.press('Escape');
     await guest.getByRole('button', {name: 'Termine', exact: true}).click();
     await guest.getByRole('button', {name: 'Auswertung', exact: true}).click();
@@ -179,6 +181,7 @@ test('an invitation with an address goes out by mail', async ({page, browser}) =
   await form.getByLabel('E-Mail (optional)').fill('dora@example.org');
   await form.getByRole('button', {name: 'Einladen'}).click();
   await expect(page.getByRole('status')).toContainText('dora@example.org');
+  await expect(page.getByRole('listitem').filter({hasText: 'Dora'})).toContainText('eingeladen von Erika');
   await expect(page.getByLabel('Einladungslink für Dora')).toHaveCount(0);
   expect(await page.content()).not.toContain('invite=');
   expect(await fits(page)).toBe(true);

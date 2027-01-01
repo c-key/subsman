@@ -4,7 +4,7 @@ namespace SubsMan\Infrastructure\Persistence;
 
 use PDO;
 use SubsMan\Application\Access\Role;
-use SubsMan\Application\Dto\{Account, LoginRecord};
+use SubsMan\Application\Dto\{Account, LoginRecord, Origin};
 use SubsMan\Application\Exception\AccountRejected;
 use SubsMan\Application\Port\UserRepository;
 
@@ -18,6 +18,18 @@ final readonly class SqliteUserRepository implements UserRepository
     public function add(Account $account, string $hash): void
     {
         $this->store('insert', [$account->id, strtolower(trim($account->email)), $hash, $account->username, $account->role->value]);
+    }
+
+    #[\Override]
+    public function setOrigin(string $id, string $adminId, int $now): void
+    {
+        $this->sql->execute('accounts/set-origin', ['id' => $id, 'admin' => $adminId, 'now' => $now]);
+    }
+
+    #[\Override]
+    public function origins(): array
+    {
+        return array_map(static fn(array $row): Origin => new Origin($row['name'], $row['invited_at']), array_column($this->execute('origins')->fetchAll(), null, 'id'));
     }
 
     #[\Override]

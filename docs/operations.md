@@ -36,7 +36,7 @@ Bei Fehlern enden die Befehle mit Code 1. Läuft `notify` schon, endet der zweit
 
 ## Konten verwalten
 
-Admins finden im Menü „Konten“ alle Konten und offenen Einladungen. Was die Rollen dürfen, steht unter [Sicherheit](security.md#rollen).
+Admins finden im Menü „Konten“ alle Konten und offenen Einladungen, jeweils mit dem Admin, der eingeladen hat. Was die Rollen dürfen, steht unter [Sicherheit](security.md#rollen).
 
 - **Einladen:** Name, Rolle und Gültigkeit wählen, Link kopieren und selbst verschicken. Mit einer E-Mail-Adresse verschickt SubsMan den Link, dafür müssen `url` und der Mailversand eingerichtet sein. Mit „Darf meine Verträge sehen“ ist die Freigabe gleich dabei.
 - **Passwort vergessen:** „Passwort zurücksetzen“ schickt der Person einen Link. Dafür müssen `url` und der Mailversand eingerichtet sein. Hat der einzige Admin sein Passwort vergessen, hilft `reset-link`.

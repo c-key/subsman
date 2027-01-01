@@ -56,9 +56,11 @@ final readonly class LinkService
             return $id;
         }
         $account = new Account(bin2hex(random_bytes(16)), AccountRules::email($command->email), AccountRules::username($command->username), $link->role);
-        $this->links->consume($link->hash, function () use ($link, $account, $hash): void {
+        $this->links->consume($link->hash, function () use ($link, $account, $hash, $now): void {
             $this->users->add($account, $hash);
-            if ($link->share && $link->createdBy !== null) { $this->shares->add($link->createdBy, $account->id); }
+            if ($link->createdBy === null) { return; }
+            $this->users->setOrigin($account->id, $link->createdBy, $now);
+            if ($link->share) { $this->shares->add($link->createdBy, $account->id); }
         });
         return $account->id;
     }

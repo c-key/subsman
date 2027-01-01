@@ -29,12 +29,15 @@ final readonly class UserController
     {
         $accounts = $this->users->all();
         usort($accounts, static fn(Account $a, Account $b): int => strcasecmp($a->name(), $b->name()));
+        $names = array_combine(array_column($accounts, 'id'), array_map(static fn(Account $a): string => $a->name(), $accounts));
+        $origins = $this->users->origins();
         return JsonResponse::of([
             'users' => array_map(static fn(Account $a): array => [
                 'id' => $a->id, 'username' => $a->username ?? '', 'email' => $a->email, 'role' => $a->role->value, 'blocked' => $a->blocked,
+                'invited' => isset($origins[$a->id]) ? ['by' => $origins[$a->id]->admin, 'on' => self::moment($origins[$a->id]->accepted)] : null,
             ], $accounts),
             'invitations' => array_map(static fn(Link $l): array => [
-                'id' => $l->hash, 'name' => $l->name, 'role' => $l->role->value, 'share' => $l->share, 'expires' => gmdate('Y-m-d\TH:i:s\Z', $l->expires),
+                'id' => $l->hash, 'name' => $l->name, 'role' => $l->role->value, 'share' => $l->share, 'by' => $names[$l->createdBy ?? ''] ?? '', 'expires' => self::moment($l->expires),
             ], $this->links->invitations($this->now)),
         ]);
     }
@@ -92,6 +95,8 @@ final readonly class UserController
 
     /** @param array<string, string> $args */
     private function account(array $args): Account { return $this->users->get($args['id']) ?? throw new AccessRejected('user.missing'); }
+
+    private static function moment(int $time): string { return gmdate('Y-m-d\TH:i:s\Z', $time); }
 
     private static function role(Input $in): Role { return Role::tryFrom($in->text('role')) ?? throw new InvalidValue('role'); }
 }

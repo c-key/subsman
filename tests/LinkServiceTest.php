@@ -4,7 +4,7 @@ declare(strict_types=1);
 use PHPUnit\Framework\Attributes\{DataProvider, Group, TestWith};
 use PHPUnit\Framework\TestCase;
 use SubsMan\Application\Access\{AccessRejected, InviteCommand, LinkMailer, LinkService, RedeemCommand, Role};
-use SubsMan\Application\Dto\{Account, Mail};
+use SubsMan\Application\Dto\{Account, Mail, Origin};
 use SubsMan\Application\Exception\AccountRejected;
 use SubsMan\Application\Port\MailSender;
 use SubsMan\Domain\Exception\InvalidValue;
@@ -64,6 +64,12 @@ final class LinkServiceTest extends TestCase
     public function testNewAccountsGetAnIdThatNamesTheirFile(): void
     {
         self::assertMatchesRegularExpression('/\A[a-f0-9]{32}\z/', $this->redeem($this->invite()));
+    }
+
+    public function testOnlyInvitedAccountsNameAnAdmin(): void
+    {
+        $id = $this->redeem($this->invite());
+        self::assertEquals([$id => new Origin('Anna', self::NOW)], $this->users->origins());
     }
 
     public function testPasswordLinkGreetsWithTheUsernameOrElseTheAddress(): void

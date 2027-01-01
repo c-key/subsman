@@ -3,12 +3,16 @@ declare(strict_types=1);
 namespace SubsMan\Application\Port;
 
 use SubsMan\Application\Access\Role;
-use SubsMan\Application\Dto\{Account, LoginRecord};
+use SubsMan\Application\Dto\{Account, LoginRecord, Origin};
 
 interface UserRepository
 {
     /** The first account always becomes an admin. */
     public function add(Account $account, string $hash): void;
+    /** Remembers which admin invited the account, also after the admin has been removed. */
+    public function setOrigin(string $id, string $adminId, int $now): void;
+    /** @return array<string, Origin> by account, without those created on the command line */
+    public function origins(): array;
     /** @return list<Account> */
     public function all(): array;
     public function get(string $id): ?Account;

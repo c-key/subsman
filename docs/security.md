@@ -67,6 +67,7 @@ Der Link enthält einen Schlüssel mit 256 Bit. Er steht hinter `#`, deshalb sen
 - Rolle und Freigabe stehen in der Einladung und nicht im Link. Wer ihn einlöst, kann sie nicht ändern.
 - Wer den Link kennt, kann ihn einlösen. Ihn deshalb nur an die eingeladene Person schicken.
 - Gibt der Admin eine E-Mail-Adresse an, schickt SubsMan den Link dorthin und zeigt ihn nicht an. Die Adresse wird nicht gespeichert. Nimmt der Mailserver die Mail nicht an, zieht SubsMan die Einladung zurück.
+- Am neuen Konto steht, welcher Admin es wann eingeladen hat. Das sehen nur Admins. Wird der einladende Admin gelöscht, bleibt sein Name vom Zeitpunkt des Einlösens stehen. Konten von der Kommandozeile haben keine Angabe.
 
 ## Vergessenes Passwort
 

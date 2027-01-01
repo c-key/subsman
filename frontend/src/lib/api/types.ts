@@ -10,8 +10,8 @@ export type ReminderRun = {finished: string; sent?: number; failed?: number};
 /** An empty kind stands for mails. */
 export type Channel = {kind: '' | 'ntfy' | 'webhook'; address: string};
 export type SignedIn = Account & {role: Role; calendar: boolean; design: string; shared: Stock[]; channel: Channel; reminderRun: ReminderRun | null};
-export type User = Account & {id: string; role: Role; blocked: boolean};
-export type Invitation = {id: string; name: string; role: Role; share: boolean; expires: string};
+export type User = Account & {id: string; role: Role; blocked: boolean; invited: {by: string; on: string} | null};
+export type Invitation = {id: string; name: string; role: Role; share: boolean; by: string; expires: string};
 export type OpenedLink = {purpose: 'invite' | 'reset'; name: string; role: Role};
 export type AccountChange = Account & {newPassword: string; currentPassword: string};
 export type Unit = 'day' | 'week' | 'month' | 'year';

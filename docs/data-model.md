@@ -23,6 +23,9 @@ erDiagram
         TEXT calendar_hash UK "SHA-256 des Abo-Schlüssels"
         TEXT role "viewer, editor oder admin"
         INTEGER blocked "0 oder 1"
+        TEXT invited_by "ID des einladenden Admins, ohne Fremdschlüssel"
+        TEXT invited_by_name "sein Name beim Einlösen"
+        INTEGER invited_at "Unix-Zeit des Einlösens"
     }
     shares {
         TEXT owner_id PK, FK "wem die Verträge gehören"
@@ -153,6 +156,7 @@ flowchart LR
 | `accounts/005-roles` | Rollen, Sperre, Freigaben, Links. Ein einziges vorhandenes Konto wird Admin, bei mehreren bleiben alle Editor |
 | `accounts/006-rates` | Kurse je Tag |
 | `accounts/007-reminders` | Erinnerungen an Freigaben, zunächst aus. Letzter Lauf |
+| `accounts/008-invited-by` | Einladender Admin und Zeitpunkt am Konto. Vorhandene Konten bleiben ohne Angabe |
 | `user/001-contracts` | Verträge, Konditionen, Versandvermerke |
 | `user/002-v1-planning` | Turnus, Verlängerung, Zahlungen, Einordnung. Der frühere Monatsturnus wird übernommen, die Erfassung vorhandener Verträge beginnt am Tag der Migration |
 | `user/003-profiles` | Aussehen der Profile |

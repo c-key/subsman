@@ -77,7 +77,8 @@
   <ul class="people">
     {#each data?.users ?? [] as user (user.id)}
       <li>
-        <span class="who"><strong>{nameOf(user)}</strong>{#if user.blocked} <mark>{$text.blocked}</mark>{/if}{#if user.username}<small>{user.email}</small>{/if}</span>
+        <span class="who"><strong>{nameOf(user)}</strong>{#if user.blocked} <mark>{$text.blocked}</mark>{/if}{#if user.username}<small>{user.email}</small>{/if}
+          {#if user.invited}<small>{fill($text.invitedBy, {name: user.invited.by})}, {fill($text.joinedOn, {date: dateLabel(localDay(user.invited.on), $locale)})}</small>{/if}</span>
         {#if user.email === account.email}<span>{$text.roles[user.role]} <small>({$text.you})</small></span>
         {:else}
           <select aria-label="{$text.role}: {nameOf(user)}" disabled={busy} value={user.role} onchange={(e) => changeRole(user, e.currentTarget)}>
@@ -99,7 +100,7 @@
   {#if data?.invitations.length}<ul class="people">
     {#each data.invitations as invitation (invitation.id)}
       <li>
-        <span class="who"><strong>{invitation.name}</strong><small>{$text.roles[invitation.role]}, {fill($text.validUntil, {date: dateLabel(localDay(invitation.expires), $locale)})}{#if invitation.share}, {$text.seesYours}{/if}</small></span>
+        <span class="who"><strong>{invitation.name}</strong><small>{$text.roles[invitation.role]}, {fill($text.validUntil, {date: dateLabel(localDay(invitation.expires), $locale)})}, {fill($text.invitedBy, {name: invitation.by})}{#if invitation.share}, {$text.seesYours}{/if}</small></span>
         <button class="text danger" type="button" disabled={busy} aria-label="{$text.withdraw}: {invitation.name}" onclick={() => withdraw(invitation)}>{$text.withdraw}</button>
       </li>
     {/each}
