@@ -31,6 +31,8 @@ test('tags are collected, filtered and renamed, and the provider gets a logo', a
   await expect(page.locator('.facts .tag')).toHaveText(['Steuer', 'Urlaub']);
 
   await page.getByRole('button', {name: 'Zurück zur Übersicht'}).click();
+  // Other tests leave the account with the table.
+  await page.getByRole('button', {name: 'Kacheln'}).click();
   await page.getByRole('button', {name: 'Filter'}).click();
   await page.getByRole('group', {name: 'Tags'}).getByLabel('Urlaub').check();
   await expect(page.getByRole('list', {name: 'Aktive Filter'})).toContainText('Tags: Urlaub');
