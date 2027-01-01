@@ -23,10 +23,11 @@
   let filterButton = $state<HTMLButtonElement>();
   const active = $derived(activeFilters(filters).length);
   /** Everything cards and table show besides the labels, so the search finds it. Amounts also without grouping. */
-  function displayed({minor, currency, paymentEvery, state, nextPayment, nextDeadline, open}: Card): string[] {
+  function displayed({minor, currency, paymentEvery, state, cancellation, nextPayment, nextDeadline, open}: Card): string[] {
     return [
       ...(minor !== null && currency ? [formatPrice(minor, currency, $locale), amountText(minor, currency, $locale), currency, cycleLabel(paymentEvery, $locale)] : []),
       ...(state === 'active' ? [] : [$text.states[state]]),
+      ...(cancellation && state !== 'ended' ? [$text.cancellations[cancellation]] : []),
       ...[nextPayment, nextDeadline].filter(date => date !== null).map(date => dateLabel(date, $locale)),
       ...(open.length ? [fill($text.openCount, {count: open.length}), dateLabel(open[0].due, $locale)] : []),
     ];

@@ -3,7 +3,7 @@ declare(strict_types=1);
 namespace SubsMan\Domain;
 
 use SubsMan\Domain\Exception\InvalidValue;
-use SubsMan\Domain\ValueObject\{Day, DuePayment, Terms, TermsPeriod};
+use SubsMan\Domain\ValueObject\{Cancellation, Day, DuePayment, Terms, TermsPeriod};
 
 final class Contract
 {
@@ -18,6 +18,7 @@ final class Contract
         public private(set) Day $trackedFrom,
         public private(set) ?Day $suspendedOn = null,
         public readonly int $revision = 0,
+        public private(set) ?Cancellation $cancellation = null,
     ) {
         if (!preg_match('/\A[a-f0-9]{32}\z/', $id)) { throw new \InvalidArgumentException('Ungültige Vertrags-ID.'); }
         $details->assertFitsStart($start);
@@ -72,6 +73,26 @@ final class Contract
         return $since->isBefore($today) ? iterator_to_array($this->payments($since, $today->minus(1)), false) : [];
     }
 
+    /**
+     * Records the cancellation or its confirmation. With a confirmation the contract ends on the confirmed day.
+     */
+    public function cancel(Cancellation $cancellation, ?Day $ends, Day $today): void
+    {
+        if ($today->isBefore($cancellation->sentOn)) { throw new InvalidValue('sentOn', 'Kündigung in der Zukunft.'); }
+        if ($cancellation->confirmedOn) {
+            if ($today->isBefore($cancellation->confirmedOn)) { throw new InvalidValue('confirmedOn', 'Bestätigung in der Zukunft.'); }
+            $this->changeDetails($this->details->endingOn($ends ?? throw new InvalidValue('ends', 'Bestätigtes Vertragsende fehlt.')));
+        }
+        $this->cancellation = $cancellation;
+    }
+
+    /** The end of the contract stays, it may have been agreed independently. */
+    public function withdrawCancellation(): void
+    {
+        if (!$this->cancellation) { throw new \DomainException('Es ist keine Kündigung eingetragen.'); }
+        $this->cancellation = null;
+    }
+
     public function hasEnded(Day $today): bool { return (bool)$this->details->ends?->isBefore($today); }
 
     /** @return list<Terms> */
@@ -119,7 +140,18 @@ final class Contract
 
     public function nextRenewal(Day $today): ?Day { return $this->beforeEnd($this->details->renewal->next($today)); }
 
-    public function nextDeadline(Day $today): ?Day { return $this->beforeEnd($this->details->renewal->nextDeadline($today)); }
+    /** There is nothing left to do once the cancellation has been sent. */
+    public function nextDeadline(Day $today): ?Day
+    {
+        $deadline = $this->beforeEnd($this->details->renewal->nextDeadline($today));
+        return $deadline && $this->cancellation && !$deadline->isBefore($this->cancellation->sentOn) ? null : $deadline;
+    }
+
+    /** Last day of the contract if it is cancelled today or on the recorded day. Null if no notice period is known. */
+    public function earliestEnd(Day $today): ?Day
+    {
+        return $this->beforeEnd($this->details->renewal->earliestEnd($this->cancellation->sentOn ?? $today));
+    }
 
     private function beforeEnd(?Day $day): ?Day
     {

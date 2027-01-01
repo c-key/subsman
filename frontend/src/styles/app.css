@@ -331,3 +331,14 @@ button:focus:not(:focus-visible) { box-shadow: none; }
 .people li > * { margin: 0; width: auto; }
 .people li > :first-child { flex: 1 1 12rem; min-width: 0; }
 .people .who > small { display: block; }
+.letter { display: none; }
+@media print {
+  /* Ancestors of the letter stay, everything beside them disappears. */
+  body:has(.letter) :not(:has(.letter), .letter, .letter *) { display: none; }
+  html:has(.letter), body:has(.letter) { background: #fff; }
+  body:has(.letter) :has(.letter) { margin: 0; padding: 0; border: 0; background: none; box-shadow: none; max-width: none; }
+  .letter { display: block; padding: 1cm; background: #fff; color: #000; font-size: 11pt; white-space: pre-line; }
+  .letter p { margin-bottom: 1.2cm; color: inherit; }
+  .letter .date { text-align: end; }
+  .letter .signature { padding-top: 1.2cm; }
+}

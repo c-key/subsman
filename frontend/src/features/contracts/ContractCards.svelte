@@ -25,7 +25,7 @@
       {/if}
       {#if card.profile}<div><ProfileBadge name={card.profile} {profiles} /></div>{/if}
       <small>
-        <StateMark state={card.state} />
+        <StateMark state={card.state} cancellation={card.cancellation} />
         {#if card.nextPayment}{$text.nextPayment}: {dateLabel(card.nextPayment, $locale)}{/if}
         {#if card.nextDeadline}<br>{$text.nextDeadline}: {dateLabel(card.nextDeadline, $locale)}{/if}
       </small>

@@ -42,7 +42,7 @@ final class AccessTest extends KernelCase
         return [
             ['GET', 'account', $all], ['PUT', 'preferences', $all],
             ['GET', 'contracts', $read], ['GET', $contract, $read], ['GET', 'statistics/2026-01/2026-02', $read], ['GET', 'agenda/2026-01', $read], ['GET', 'calendar', $read],
-            ['POST', 'contracts', $own], ['PUT', $contract, $own], ['DELETE', $contract, $own], ['POST', "$contract/suspend", $own], ['POST', "$contract/resume", $own],
+            ['POST', 'contracts', $own], ['PUT', $contract, $own], ['DELETE', $contract, $own], ['PUT', "$contract/cancellation", $own], ['DELETE', "$contract/cancellation", $own], ['POST', "$contract/suspend", $own], ['POST', "$contract/resume", $own],
             ['POST', "$contract/terms", $own], ['PUT', "$contract/terms", $own], ['DELETE', "$contract/terms", $own], ['PUT', "$contract/payments", $own], ['DELETE', "$contract/payments", $own],
             ['POST', 'labels', $own], ['PUT', 'labels', $own], ['DELETE', 'labels', $own], ['PUT', 'icons', $own], ['PUT', 'profiles', $own], ['PUT', 'budgets', $own], ['DELETE', 'budgets', $own],
             ['GET', 'export', $own], ['POST', 'calendar', $own], ['DELETE', 'calendar', $own],

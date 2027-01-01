@@ -55,6 +55,8 @@ export function cloneDraft(contract: Contract, today: string, suffix: string, la
   const billed = contract.terms.findLast(t => t.from <= current.from && t.billingFrom);
   return structuredClone({
     ...fieldsOf(contract), name: `${contract.name} ${suffix}`, trackedFrom: today,
+    // The confirmed end belongs to the cancelled contract only.
+    ends: contract.cancellation?.confirmedOn ? null : contract.ends,
     payment: billed?.billingFrom ?? contract.payment, paymentEvery: current.every,
     terms: {...termsDraft(current, lang), from: contract.start, decision: null, billingFrom: null, billingEvery: null, correction: false},
   });

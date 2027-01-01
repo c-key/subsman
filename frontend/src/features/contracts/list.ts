@@ -44,6 +44,7 @@ export function labelsOf(cards: Card[], key: Grouping): string[] {
 function matchesState(card: Card, state: string): boolean {
   if (state === 'all') return true;
   if (state === 'open') return card.open.length > 0;
+  if (state === 'cancelled') return card.cancellation !== null && card.state !== 'ended';
   return state === 'current' ? card.state !== 'ended' : card.state === state;
 }
 

@@ -3,7 +3,7 @@ import type {Card} from '../../lib/api/types';
 import {activeFilters, filterCards, noFilters, replaceFilter, shares, sortCards, totals, unassigned, withoutFilter} from './list';
 
 const card = (data: Partial<Card>): Card => ({
-  id: data.name ?? '', revision: 1, name: '', state: 'active', start: '2026-01-01', ends: null, provider: '', category: '', profile: '',
+  id: data.name ?? '', revision: 1, name: '', state: 'active', start: '2026-01-01', ends: null, cancellation: null, provider: '', category: '', profile: '',
   paymentMethod: '', color: '#445577', minor: 100, currency: 'EUR', tier: '', paymentEvery: null, nextPayment: null, nextDeadline: null,
   nextRenewal: null, yearlyMinor: 1200, open: [], ...data,
 });
@@ -20,6 +20,7 @@ it('hides ended contracts by default and filters by words and labels', () => {
   expect(names(filterCards(cards, noFilters()))).toEqual(['Musik', 'Hosting', 'Video', 'Zeitung']);
   expect(names(filterCards(cards, {...noFilters(), search: 'KLANG mus'}))).toEqual(['Musik']);
   expect(names(filterCards(cards, {...noFilters(), state: 'open'}))).toEqual(['Video']);
+  expect(names(filterCards([...cards, card({name: 'Weg', cancellation: 'sent'}), card({name: 'Vorbei', cancellation: 'confirmed', state: 'ended'})], {...noFilters(), state: 'cancelled'}))).toEqual(['Weg']);
   expect(names(filterCards(cards, {...noFilters(), category: ['Medien']}))).toEqual(['Musik', 'Video']);
   expect(names(filterCards(cards, {...noFilters(), state: 'all', category: [unassigned]}))).toEqual(['Alt', 'Zeitung']);
 });

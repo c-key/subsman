@@ -60,7 +60,7 @@ function contractOf(seed: Seed): Contract {
     decision: from > today ? seed.decision ?? null : null, billingFrom: null, billingEvery: null,
   }));
   return {
-    id: idOf(seed), revision: 1, state, suspendedOn: seed.suspendedOn ?? null, name: seed.name, start: seed.from, ends: seed.ends ?? null, payment: seed.from, paymentEvery: every,
+    id: idOf(seed), revision: 1, state, suspendedOn: seed.suspendedOn ?? null, cancellation: null, earliestEnd: null, name: seed.name, start: seed.from, ends: seed.ends ?? null, payment: seed.from, paymentEvery: every,
     renewal: seed.renewal ?? null, renewalEvery: seed.renewal ? {count: 1, unit: 'year'} : null, notice: seed.renewal ? {count: 1, unit: 'month'} : null, cancelBy: null,
     leadDays: 14, reminders: true, tracking: seed.auto ? 'auto' : 'manual', trackedFrom: seed.from,
     category: seed.category, profile: seed.profile, paymentMethod: seed.method, color: seed.color, notes: seed.notes ?? '', link: '',
@@ -75,7 +75,7 @@ function cardOf(contract: Contract, index: number): Card {
   const {id, revision, name, state, start, ends, paymentEvery, nextPayment, nextDeadline, nextRenewal, category, profile, paymentMethod, color, open} = contract;
   const minor = priceOn(seed, today);
   return {
-    id, revision, name, state, start, ends, paymentEvery, nextPayment, nextDeadline, nextRenewal, category, profile, paymentMethod, color, open, minor,
+    id, revision, name, state, start, ends, cancellation: null, paymentEvery, nextPayment, nextDeadline, nextRenewal, category, profile, paymentMethod, color, open, minor,
     provider: seed.provider, currency: seed.currency ?? 'EUR', tier: seed.tier ?? '', yearlyMinor: state === 'active' && seed.every ? Math.round(minor * 12 / seed.every) : null,
   };
 }
@@ -110,7 +110,7 @@ function costs(from: string, to: string): Costs {
 
 const kinds = {provider: 'provider', category: 'category', paymentMethod: 'method', profile: 'profile'} as const;
 const overview: Overview = {
-  today, layout: 'cards', agendaLayout: 'calendar', currency: '', rates: {day: '2026-06-12', rates: {CHF: '0.92', GBP: '0.86', USD: '1.15'}}, contracts: contracts.map(cardOf), profiles, icons, upcoming,
+  today, layout: 'cards', agendaLayout: 'calendar', currency: '', sender: '', rates: {day: '2026-06-12', rates: {CHF: '0.92', GBP: '0.86', USD: '1.15'}}, contracts: contracts.map(cardOf), profiles, icons, upcoming,
   budgets: [{category: '', currency: 'EUR', minor: 20_000}, {category: 'Unterhaltung', currency: 'EUR', minor: 2500}],
   labels: (Object.keys(kinds) as (keyof typeof kinds)[]).flatMap(kind => [...new Set(seeds.map(s => s[kinds[kind]]))]
     .map(name => ({kind, name, contracts: seeds.filter(s => s[kinds[kind]] === name).length}))),

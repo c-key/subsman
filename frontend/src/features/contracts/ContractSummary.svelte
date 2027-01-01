@@ -21,6 +21,8 @@
     [$text.fields.notice, contract.notice && spanLabel(contract.notice, $locale)],
     [$text.fields.start, dateLabel(contract.start, $locale)],
     [$text.fields.ends, contract.ends && dateLabel(contract.ends, $locale)],
+    [$text.fields.sentOn, contract.cancellation && dateLabel(contract.cancellation.sentOn, $locale)],
+    [$text.fields.confirmedOn, contract.cancellation && (contract.cancellation.confirmedOn ? dateLabel(contract.cancellation.confirmedOn, $locale) : $text.notConfirmed)],
     [$text.fields.paymentEvery, contract.payment && cycleLabel(contract.terms.at(-1)?.every ?? null, $locale)],
     [$text.fields.tracking, $text.tracking[contract.tracking]],
     [$text.reminder, contract.reminders ? `${contract.leadDays} ${$text.fields.leadDays}` : '–'],

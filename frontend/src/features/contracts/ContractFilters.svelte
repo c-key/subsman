@@ -4,7 +4,7 @@
   import {groupings, labelsOf, unassigned, withoutFilter, type Filters, type Grouping} from './list';
 
   let {id, cards, filters = $bindable()}: {id: string; cards: Card[]; filters: Filters} = $props();
-  const states = ['current', 'open', 'suspended', 'upcoming', 'ended', 'all'] as const;
+  const states = ['current', 'open', 'cancelled', 'suspended', 'upcoming', 'ended', 'all'] as const;
 
   // Not bind:group, which would share one group between all fields of the loop.
   function choose(key: Grouping, value: string, checked: boolean) {

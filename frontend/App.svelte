@@ -18,6 +18,7 @@
   import Agenda from './src/features/agenda/Agenda.svelte';
   import CalendarAccess from './src/features/agenda/CalendarAccess.svelte';
   import LoginForm from './src/features/auth/LoginForm.svelte';
+  import CancellationPanel from './src/features/contracts/CancellationPanel.svelte';
   import ContractForm from './src/features/contracts/ContractForm.svelte';
   import ContractList from './src/features/contracts/ContractList.svelte';
   import ContractSummary from './src/features/contracts/ContractSummary.svelte';
@@ -273,6 +274,13 @@
       if (overview) overview.currency = currency;
     });
   }
+  function saveSender(sender: string) {
+    if (sender === overview?.sender) return;
+    return run(async () => {
+      await api('preferences', 'PUT', {sender});
+      if (overview) overview.sender = sender;
+    });
+  }
   function saveDesign(design: string) {
     return run(async () => {
       await api('preferences', 'PUT', {design});
@@ -415,6 +423,10 @@
     <ContractSummary {contract} profiles={overview.profiles} icons={overview.icons} {busy} onClose={close} onClone={clone} onRemove={remove}
       onEdit={() => { if (contract) form = editDraft($state.snapshot(contract)); }}
       onSuspend={() => change('POST', contract?.suspendedOn ? '/resume' : '/suspend')} />
+    {#if $editable}{#key contract.revision}
+      <CancellationPanel {contract} today={overview.today} sender={overview.sender} {busy} onSender={saveSender}
+        onSave={(fields) => change('PUT', '/cancellation', fields)} onWithdraw={() => change('DELETE', '/cancellation')} />
+    {/key}{/if}
     <TermsHistory {contract} today={overview.today} {busy} providers={namesOf(overview.labels, 'provider')} bind:draft={terms}
       onEdit={editTerms} onWithdraw={withdrawTerms} onSave={saveTerms} onCancel={() => { terms = null; }} />
     <PaymentHistory {contract} {busy} bind:draft={payment}

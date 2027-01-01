@@ -44,7 +44,7 @@ Die Antwort ist `201` mit `{"id": "…"}`. Andere Schreibzugriffe antworten mit 
 | `POST logout` | Sitzung beenden |
 | `GET account` | `username`, `email`, `role`, `design`, ob ein Kalenderabo besteht (`calendar`) und in `shared` die Konten (`id`, `name`), deren Verträge es sehen darf |
 | `PUT account` | `email`, `username`, `newPassword`, `currentPassword`, immer alle vier als Text. Ein leeres `newPassword` lässt das Passwort unverändert. `currentPassword` prüft der Server nur bei neuer E-Mail oder neuem Passwort |
-| `PUT preferences` | eine Einstellung je Anfrage: `layout` (`cards`, `table`), `agendaLayout` (`list`, `calendar`), `design` oder `currency`, die Währung der Summen, leer für Summen je Währung |
+| `PUT preferences` | eine Einstellung je Anfrage: `layout` (`cards`, `table`), `agendaLayout` (`list`, `calendar`), `design`, `currency`, die Währung der Summen, leer für Summen je Währung, oder `sender`, Name und Anschrift für Kündigungsschreiben |
 | `GET export` | SQLite-Datei des Kontos |
 
 ## Rollen, Freigaben und Links
@@ -69,9 +69,11 @@ Die Oberfläche baut aus `key` die Adresse `index.html#invite=<key>`.
 
 | Aufruf | Zweck |
 | --- | --- |
-| `GET contracts` | alles für die Übersicht: `contracts`, `upcoming`, `labels`, `profiles`, `icons`, `budgets`, `layout`, `agendaLayout`, `currency`, `today` und `rates` mit den neuesten Kursen, z. B. `{"day": "2026-12-30", "rates": {"USD": "1.0610"}}`, oder `null` |
+| `GET contracts` | alles für die Übersicht: `contracts`, `upcoming`, `labels`, `profiles`, `icons`, `budgets`, `layout`, `agendaLayout`, `currency`, `sender` des angemeldeten Kontos, `today` und `rates` mit den neuesten Kursen, z. B. `{"day": "2026-12-30", "rates": {"USD": "1.0610"}}`, oder `null` |
 | `POST contracts` | Vertrag mit ersten Konditionen anlegen |
 | `GET contracts/{id}` | Stammdaten, Zeiträume (`terms`), offene (`open`) und erledigte Zahlungen (`payments`) |
+| `PUT contracts/{id}/cancellation` | Kündigung festhalten: `sentOn`, wahlweise `confirmedOn`. Mit `confirmedOn` ist `ends` Pflicht und wird zum Vertragsende |
+| `DELETE contracts/{id}/cancellation` | Eintrag zur Kündigung entfernen, das Vertragsende bleibt |
 | `PUT contracts/{id}` | Stammdaten ersetzen. Fehlende Felder gelten als leer oder bekommen den Standardwert |
 | `DELETE contracts/{id}` | Vertrag mit Verlauf löschen |
 | `POST contracts/{id}/suspend` | ab heute pausieren |

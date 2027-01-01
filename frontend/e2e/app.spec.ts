@@ -252,7 +252,7 @@ test('entries can be added and deleted after showing where they are used', async
   const row = categories.getByRole('listitem').filter({hasText: 'Verein'});
   const add = async () => {
     await categories.getByRole('button', {name: 'Hinzufügen: Kategorien'}).click();
-    await categories.getByLabel('Name').fill('Verein');
+    await categories.getByLabel('Name', {exact: true}).fill('Verein');
     await categories.getByRole('radio', {name: 'Sport', exact: true}).check();
     await categories.getByRole('button', {name: 'Speichern'}).click();
   };

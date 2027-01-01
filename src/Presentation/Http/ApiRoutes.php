@@ -26,6 +26,7 @@ final class ApiRoutes
     ): Router
     {
         $contract = new ContractController($contracts, $payments, $labels, $preferences, $budgets, $views, $rates, $today);
+        $cancellation = new CancellationController($contracts, $today);
         $payment = new PaymentController($contracts, $payments, $today);
         $label = new LabelController($labels);
         $budget = new BudgetController($budgets);
@@ -35,6 +36,8 @@ final class ApiRoutes
         $router->map('GET', self::CONTRACT, $contract->show(...));
         $router->map('PUT', self::CONTRACT, $contract->update(...));
         $router->map('DELETE', self::CONTRACT, $contract->delete(...));
+        $router->map('PUT', self::CONTRACT . '/cancellation', $cancellation->record(...));
+        $router->map('DELETE', self::CONTRACT . '/cancellation', $cancellation->withdraw(...));
         $router->map('POST', self::CONTRACT . '/suspend', $contract->suspend(...));
         $router->map('POST', self::CONTRACT . '/resume', $contract->resume(...));
         $router->map(['POST', 'PUT'], self::CONTRACT . '/terms', $contract->changeTerms(...));

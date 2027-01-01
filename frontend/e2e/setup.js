@@ -1,11 +1,15 @@
 import {resolve} from 'node:path';
 
 export const root = resolve(import.meta.dirname, '../..');
-export const data = resolve(root, 'build/e2e/data');
+/** Runs with different slots do not share ports or data, so parts of the suite can run side by side. */
+const slot = Number(process.env.E2E_SLOT ?? 0);
+export const workspace = resolve(root, slot ? `build/e2e-${slot}` : 'build/e2e');
+export const ports = {web: 8099 + 100 * slot, designer: 8098 + 100 * slot};
+export const data = resolve(workspace, 'data');
 export const php = process.env.PHP_BINARY ?? 'php';
 /** Answers with made-up rates while the installation is set up. */
-export const ratesPort = 8097;
-export const env = {...process.env, SUBSMAN_CONFIG: resolve(root, 'build/e2e/config.php')};
+export const ratesPort = 8097 + 100 * slot;
+export const env = {...process.env, SUBSMAN_CONFIG: resolve(workspace, 'config.php')};
 /** Accounts of the throwaway installation, created anew for every run. */
 export const accounts = {
   first: {email: 'first@example.org', username: 'Erika', password: 'only-for-e2e-tests-1'},

@@ -27,15 +27,25 @@ final readonly class Renewal
         return null;
     }
 
-    public function nextDeadline(Day $today): ?Day
+    public function nextDeadline(Day $today): ?Day { return $this->reachable($today)[0] ?? null; }
+
+    /** Last day before the first renewal that can still be prevented on the given day. */
+    public function earliestEnd(Day $today): ?Day
     {
-        if ($this->cancelBy && !$this->cancelBy->isBefore($today)) { return $this->cancelBy; }
+        $renewal = $this->reachable($today)[1] ?? null;
+        return $renewal?->minus(1);
+    }
+
+    /** @return array{Day, ?Day}|null deadline and the renewal it belongs to */
+    private function reachable(Day $today): ?array
+    {
+        if ($this->cancelBy && !$this->cancelBy->isBefore($today)) { return [$this->cancelBy, $this->date]; }
         if (!$this->notice) { return null; }
         foreach ($this->from($today) as $date) {
             // An entered deadline replaces the derived one for the first term.
             if ($this->cancelBy && $date->value === $this->date?->value) { continue; }
             $deadline = $this->notice->shift($date, -1)->minus(1);
-            if (!$deadline->isBefore($today)) { return $deadline; }
+            if (!$deadline->isBefore($today)) { return [$deadline, $date]; }
         }
         return null;
     }

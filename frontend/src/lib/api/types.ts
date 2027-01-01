@@ -31,13 +31,16 @@ export interface TermsFields {
 export interface Terms extends TermsFields {from: string; until: string | null; minor: number; every: Cycle | null}
 export interface OpenPayment {due: string; coveredUntil: string | null; minor: number; currency: string; tier: string}
 export interface Payment extends OpenPayment {status: 'paid' | 'skipped'; paidOn: string | null; note: string; automatic: boolean}
+/** `confirmedOn` is null until the provider has answered. */
+export interface Cancellation {sentOn: string; confirmedOn: string | null}
+/** `earliestEnd` is the last day if the contract is cancelled today or was on the recorded day, null without a known notice period. */
 export interface Contract extends ContractFields {
-  id: string; revision: number; state: State; suspendedOn: string | null;
+  id: string; revision: number; state: State; suspendedOn: string | null; cancellation: Cancellation | null; earliestEnd: string | null;
   nextPayment: string | null; nextDeadline: string | null; nextRenewal: string | null;
   terms: Terms[]; open: OpenPayment[]; payments: Payment[];
 }
 export interface Card extends Pick<Labels, 'category' | 'profile' | 'paymentMethod' | 'color'> {
-  id: string; provider: string; revision: number; name: string; state: State; start: string; ends: string | null;
+  id: string; provider: string; revision: number; name: string; state: State; start: string; ends: string | null; cancellation: 'sent' | 'confirmed' | null;
   minor: number | null; currency: string | null; tier: string | null; paymentEvery: Cycle | null;
   nextPayment: string | null; nextDeadline: string | null; nextRenewal: string | null; yearlyMinor: number | null;
   open: Array<Pick<OpenPayment, 'due' | 'minor' | 'currency'>>;
@@ -66,4 +69,4 @@ export interface Costs {
 export interface Rates {day: string; rates: Record<string, string>}
 export type Layout = 'cards' | 'table';
 export type AgendaLayout = 'list' | 'calendar';
-export interface Overview {today: string; layout: Layout; agendaLayout: AgendaLayout; currency: string; rates: Rates | null; contracts: Card[]; budgets: Budget[]; labels: Entry[]; profiles: Profile[]; icons: EntryIcon[]; upcoming: AgendaEvent[]}
+export interface Overview {today: string; layout: Layout; agendaLayout: AgendaLayout; currency: string; /** Name and address for letters. */ sender: string; rates: Rates | null; contracts: Card[]; budgets: Budget[]; labels: Entry[]; profiles: Profile[]; icons: EntryIcon[]; upcoming: AgendaEvent[]}

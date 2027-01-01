@@ -4,7 +4,7 @@ namespace SubsMan\Presentation\Http;
 
 use Psr\Http\Message\{ResponseInterface, ServerRequestInterface};
 use SubsMan\Application\Port\PreferenceRepository;
-use SubsMan\Application\Preference\{AgendaLayout, Design, Layout, TotalCurrency};
+use SubsMan\Application\Preference\{AgendaLayout, Design, Layout, Sender, TotalCurrency};
 use SubsMan\Domain\Exception\InvalidValue;
 
 final readonly class PreferenceController
@@ -21,6 +21,7 @@ final readonly class PreferenceController
         elseif ($agenda !== '') { $this->preferences->saveAgendaLayout(AgendaLayout::tryFrom($agenda) ?? throw new InvalidValue('agendaLayout')); }
         // Empty is a choice as well, so the field alone decides.
         elseif ($input->has('currency')) { $this->preferences->saveCurrency(new TotalCurrency($input->text('currency'))); }
+        elseif ($input->has('sender')) { $this->preferences->saveSender(new Sender($input->text('sender'))); }
         else { $this->preferences->saveLayout(Layout::tryFrom($input->text('layout')) ?? throw new InvalidValue('layout')); }
         return JsonResponse::ok();
     }

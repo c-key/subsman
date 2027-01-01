@@ -64,6 +64,7 @@ final readonly class ContractViews
             'category' => $labels->category, 'profile' => $labels->profile,
             'paymentMethod' => $labels->paymentMethod, 'color' => $labels->color,
             'start' => $c->start->value, 'ends' => $c->details->ends?->value,
+            'cancellation' => $c->cancellation ? ($c->cancellation->confirmedOn ? 'confirmed' : 'sent') : null,
             ...self::price($period),
             'nextPayment' => $c->nextPayment($today)?->value,
             'nextDeadline' => $c->nextDeadline($today)?->value,

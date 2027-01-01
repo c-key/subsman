@@ -37,7 +37,7 @@
       {#each cards as card (card.id)}
         <tr class={{resting: card.state === 'suspended'}} style:--tint={card.color}>
           <td data-label={$text.fields.name}>
-            <span><button class="text" type="button" disabled={busy} onclick={() => onOpen(card.id)}>{card.name}</button><StateMark state={card.state} /></span>
+            <span><button class="text" type="button" disabled={busy} onclick={() => onOpen(card.id)}>{card.name}</button><StateMark state={card.state} cancellation={card.cancellation} /></span>
             {#if planOf(card)}<small>{planOf(card)}</small>{/if}</td>
           {#each iconKinds as kind}
             <td data-label={$text.fields[kind]}>{#if card[kind]}<span class="entry"><EntryIcon {kind} name={card[kind]} {icons} />{card[kind]}</span>{:else}–{/if}</td>

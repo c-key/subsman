@@ -37,6 +37,7 @@ final readonly class ContractController
             'layout' => $this->preferences->layout(),
             'agendaLayout' => $this->preferences->agendaLayout(),
             'currency' => $this->preferences->currency()->code,
+            'sender' => $this->preferences->sender()->lines,
             'rates' => $latest ? ['day' => $latest->day->value, 'rates' => $latest->rates] : null,
             'budgets' => BudgetController::output($this->budgets),
             'labels' => $this->labels->all(),

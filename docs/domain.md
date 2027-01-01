@@ -15,6 +15,7 @@ Die Regeln stehen im Code unter `src/Domain`. Dort sind sie maßgeblich, `tests/
 | Zahlung | `Payment` | was an einer Fälligkeit geschah: bezahlt oder ausgefallen |
 | Verlängerung | `Renewal` | erster Tag der neuen Laufzeit, Dauer, Kündigungsfrist |
 | Eintrag | `Label` | Anbieter, Kategorie, Zahlungsart oder Profil |
+| Kündigung | `Cancellation` | Tag, an dem gekündigt wurde, und Tag der Bestätigung |
 | Bestand | | alle Verträge eines Kontos, wird als Ganzes freigegeben |
 | Revision | `revision` | Zähler gegen gleichzeitige Änderungen |
 
@@ -22,6 +23,7 @@ Die Regeln stehen im Code unter `src/Domain`. Dort sind sie maßgeblich, `tests/
 classDiagram
     Contract "1" *-- "1..*" Terms : Konditionen
     Contract *-- ContractDetails
+    Contract *-- "0..1" Cancellation : Kündigung
     ContractDetails *-- "0..1" Billing : Zahlungsplan
     ContractDetails *-- Renewal
     ContractDetails *-- Labels
@@ -111,6 +113,30 @@ flowchart TD
 - Ein Kündigungstag oder eine Verlängerung nach dem Vertragsende entfällt, auch ein eingetragener. Der letzte Vertragstag selbst zählt noch.
 - Ohne Verlängerungsdauer gibt es nur die eine eingetragene Verlängerung.
 
+## Kündigung
+
+SubsMan hält fest, wann du gekündigt hast und wann der Anbieter bestätigt hat. Es verschickt selbst nichts.
+
+```mermaid
+stateDiagram-v2
+    state "nicht gekündigt" as none
+    state "gekündigt" as sent
+    state "Kündigung bestätigt" as confirmed
+    [*] --> none
+    none --> sent : Tag der Kündigung eintragen
+    sent --> confirmed : Bestätigung und Vertragsende eintragen
+    none --> confirmed : beides zusammen eintragen
+    sent --> none : Eintrag entfernen
+    confirmed --> none : Eintrag entfernen, Vertragsende bleibt
+```
+
+- Ab dem Tag der Kündigung gibt es keinen Kündigungstag mehr. Zahlungen und Verlängerungen laufen weiter, bis der Anbieter bestätigt.
+- Mit der Bestätigung endet der Vertrag am bestätigten Tag. Zahlungen und Verlängerungen danach entfallen.
+- Geplante Konditionen nach dem bestätigten Ende muss man vorher zurückziehen.
+- Die Bestätigung kann nicht vor der Kündigung liegen. Beide Tage liegen nicht in der Zukunft.
+- Das vorgeschlagene Vertragsende ist der Tag vor der ersten Verlängerung, deren Frist am Tag der Kündigung noch nicht verstrichen war. Ohne Kündigungsfrist gibt es keinen Vorschlag.
+- Das Kündigungsschreiben nennt dieses Datum und hilfsweise den nächstmöglichen Zeitpunkt. Alle Texte lassen sich vor dem Drucken ändern. SubsMan speichert davon nur den Absender.
+
 ## Zahlungen
 
 ```mermaid
@@ -187,7 +213,7 @@ Anbieter, Kategorie, Zahlungsart und Profil sind Texte am Vertrag oder an den Ko
 | Anbieter, Kategorie, Profil, Zahlungsart | 80 Zeichen |
 | Tarif | 160 Zeichen |
 | Beschreibung, Notiz am Vertrag | je 4.000 Zeichen |
-| Notiz an einer Zahlung | 500 Zeichen |
+| Notiz an einer Zahlung, Absender für Schreiben | je 500 Zeichen |
 | Link | `http` oder `https`, 2.000 Bytes |
 | Betrag | 0 bis 999.999.999.999 in der kleinsten Einheit, bei Budgets mindestens 1 |
 | Währung | drei Großbuchstaben |

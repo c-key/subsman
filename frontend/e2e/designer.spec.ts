@@ -1,9 +1,10 @@
 import {expect, test} from '@playwright/test';
+import {ports} from './setup.js';
 
 test('the design editor previews colours and icons without signing in', async ({page}) => {
   const problems: string[] = [];
   page.on('pageerror', error => problems.push(error.message));
-  await page.goto('http://127.0.0.1:8098/designer/');
+  await page.goto(`http://127.0.0.1:${ports.designer}/designer/`);
   const light = page.frameLocator('iframe[title="Vorschau, Hell"]');
   const dark = page.frameLocator('iframe[title="Vorschau, Dunkel"]');
   const add = {name: 'Neuer Vertrag'};

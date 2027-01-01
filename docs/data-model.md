@@ -67,6 +67,8 @@ erDiagram
         TEXT tracking "manual oder auto"
         TEXT tracked_from
         TEXT suspended_on
+        TEXT cancelled_on "Tag der Kündigung"
+        TEXT cancel_confirmed_on "Tag der Bestätigung"
         TEXT category
         TEXT profile
         TEXT payment_method
@@ -102,7 +104,7 @@ Die übrigen Tabellen haben keinen Fremdschlüssel:
 | `icons` | `kind`, `name` | `icon`, der Dateiname |
 | `profiles` | `name` | `color`, `image` als Data-URL |
 | `budgets` | `category` (leer für alle Verträge), `currency` | `minor` pro Monat |
-| `preferences` | `name`: `layout`, `agenda`, `design`, `currency` | `value` |
+| `preferences` | `name`: `layout`, `agenda`, `design`, `currency`, `sender` | `value` |
 | `deliveries` | `event_key`, siehe [Erinnerungen](architecture.md#erinnerungen) | `sent_at` |
 
 Das Diagramm zeigt die Felder mit eigener Bedeutung. Dazu kommen die Paare `…_count` und `…_unit` für jeden Turnus sowie Farbe, Notiz, Link und Beschreibung.
@@ -142,6 +144,7 @@ flowchart LR
 | `user/004-icons` | Icons |
 | `user/005-labels` | Liste der Einträge, Einstellungen |
 | `user/006-budgets` | Budgets |
+| `user/007-cancellation` | Kündigung und Bestätigung am Vertrag |
 
 Regeln:
 

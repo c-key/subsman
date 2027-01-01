@@ -1,5 +1,6 @@
 import {writable, derived} from 'svelte/store';
 import type {Cycle, Unit} from './api/types';
+import {fill} from './fill';
 
 export type Locale = 'de' | 'en';
 const de = {
@@ -28,6 +29,7 @@ const de = {
     payment: 'Erster Zahlungstermin', paymentEvery: 'Zahlungsturnus', paymentMethod: 'Zahlungsart', tracking: 'Zahlungen erfassen', trackedFrom: 'Zahlungen erfassen ab',
     renewal: 'Nächste Verlängerung am', renewalEvery: 'Verlängert sich jeweils um', notice: 'Kündigungsfrist', cancelBy: 'Kündigen bis (abweichend)',
     leadDays: 'Tage vorher', reminders: 'Per E-Mail erinnern', category: 'Kategorie', profile: 'Profil', color: 'Farbe', image: 'Bild', notes: 'Notiz', link: 'Link',
+    sentOn: 'Gekündigt am', confirmedOn: 'Bestätigt am', recipient: 'Anschrift des Anbieters', reference: 'Kunden- oder Vertragsnummer', sender: 'Dein Name und deine Anschrift', subject: 'Betreff', letterText: 'Text',
     from: 'Gilt ab', decision: 'Entscheidung bis', billingFrom: 'Neuer erster Zahlungstermin', billingEvery: 'Neuer Zahlungsturnus',
     due: 'Fällig am', status: 'Status', paidOn: 'Bezahlt am', coveredUntil: 'Bezahlt bis', note: 'Notiz', role: 'Rolle', days: 'Gültig', login: 'Benutzername oder E-Mail', password: 'Passwort',
   } as Record<string, string>,
@@ -38,11 +40,17 @@ const de = {
   nextPayment: 'Nächste Zahlung', nextDeadline: 'Kündigen bis', nextRenewal: 'Verlängert sich am',
   period: 'Zeitraum', price: 'Preis', every: 'Turnus', actions: 'Aktionen', now: 'aktuell', planned: 'geplant', since: 'seit {date}', fromDate: 'ab {date}',
   change: 'Änderung erfassen', changeTitle: 'Anbieter-, Tarif- oder Preisänderung', correct: 'Korrigieren', correction: 'Konditionen korrigieren', withdraw: 'Zurückziehen',
+  cancellation: 'Kündigung', cancellations: {sent: 'gekündigt', confirmed: 'Kündigung bestätigt'}, recordCancellation: 'Kündigung eintragen', editCancellation: 'Kündigung bearbeiten',
+  cancellationHint: 'SubsMan verschickt nichts an den Anbieter. Trage hier ein, was du verschickt hast und was bestätigt wurde. Mit der Bestätigung endet der Vertrag am bestätigten Tag.',
+  withdrawCancellation: 'Eintrag entfernen', confirmWithdrawCancellation: 'Den Eintrag zur Kündigung entfernen? Ein eingetragenes Vertragsende bleibt stehen, du änderst es unter „Bearbeiten“.', notConfirmed: 'noch nicht bestätigt', confirmedEnd: 'Bestätigtes Vertragsende',
+  letter: 'Kündigungsschreiben', letterHint: 'Prüfe Datum und Frist vor dem Abschicken. Dein Absender wird für weitere Schreiben gespeichert, die anderen Angaben nicht.', print: 'Drucken oder als PDF speichern',
+  letterSubject: 'Kündigung: {name}', letterReference: 'Kunden- oder Vertragsnummer: {reference}', letterNextDate: 'zum nächstmöglichen Zeitpunkt', letterDate: 'zum {date}, hilfsweise zum nächstmöglichen Zeitpunkt',
+  letterBody: 'Sehr geehrte Damen und Herren,\n\nhiermit kündige ich den Vertrag „{name}“ {when}.\n\nBitte bestätigen Sie mir die Kündigung und den Tag, an dem der Vertrag endet, schriftlich.\n\nMit freundlichen Grüßen',
   open: 'Offene Zahlungen', history: 'Zahlungshistorie', noHistory: 'Noch keine Zahlungen erfasst.', openState: 'Offen', paid: 'Bezahlt', skipped: 'Ausgefallen',
   markPaid: 'Als bezahlt markieren', markSkipped: 'Als ausgefallen markieren', recordTitle: 'Zahlung vom {date}', adjust: 'Anpassen', reopen: 'Wieder öffnen', automatic: 'automatisch',
   states: {active: 'aktiv', upcoming: 'beginnt später', suspended: 'pausiert', ended: 'beendet'},
   search: 'Suchen', filter: 'Filtern', all: 'Alle', unassigned: 'Ohne Angabe', sortBy: 'Sortieren nach', reverse: 'Reihenfolge umkehren', resetFilters: 'Alle Filter entfernen', activeFilters: 'Aktive Filter', removeFilter: 'Filter entfernen: {name}', filterHint: 'Mehrere Werte eines Felds gelten als „oder“, verschiedene Felder als „und“.',
-  stateFilters: {current: 'Laufend', open: 'Offene Zahlungen', suspended: 'Pausiert', upcoming: 'Beginnt später', ended: 'Beendet', all: 'Alle'},
+  stateFilters: {current: 'Laufend', open: 'Offene Zahlungen', cancelled: 'Gekündigt', suspended: 'Pausiert', upcoming: 'Beginnt später', ended: 'Beendet', all: 'Alle'},
   sortings: {name: 'Name', nextPayment: 'Nächster Zahlungstermin', nextDeadline: 'Kündigungsfrist', price: 'Preis pro Jahr', category: 'Kategorie', profile: 'Profil', paymentMethod: 'Zahlungsart', provider: 'Anbieter'},
   groupBy: 'Gruppieren nach', empty: 'Noch keine Verträge.', noMatch: 'Kein Vertrag passt zu diesen Filtern.', noPrice: 'Kein aktueller Preis',
   perMonth: 'pro Monat', perYear: 'pro Jahr', openCount: '{count} offen', shown: '{count} Verträge',
@@ -105,6 +113,7 @@ const en: typeof de = {
     payment: 'First payment date', paymentEvery: 'Billing cycle', paymentMethod: 'Payment method', tracking: 'Payment tracking', trackedFrom: 'Track payments from',
     renewal: 'Next renewal on', renewalEvery: 'Renews for', notice: 'Notice period', cancelBy: 'Cancel by (override)',
     leadDays: 'Days in advance', reminders: 'Remind by email', category: 'Category', profile: 'Profile', color: 'Colour', image: 'Picture', notes: 'Notes', link: 'Link',
+    sentOn: 'Cancelled on', confirmedOn: 'Confirmed on', recipient: 'Address of the provider', reference: 'Customer or contract number', sender: 'Your name and address', subject: 'Subject', letterText: 'Text',
     from: 'Effective from', decision: 'Decide by', billingFrom: 'New first payment date', billingEvery: 'New billing cycle',
     due: 'Due on', status: 'Status', paidOn: 'Paid on', coveredUntil: 'Paid until', note: 'Note', role: 'Role', days: 'Valid for', login: 'Username or email', password: 'Password',
   },
@@ -115,11 +124,17 @@ const en: typeof de = {
   nextPayment: 'Next payment', nextDeadline: 'Cancel by', nextRenewal: 'Renews on',
   period: 'Period', price: 'Price', every: 'Cycle', actions: 'Actions', now: 'current', planned: 'scheduled', since: 'since {date}', fromDate: 'from {date}',
   change: 'Record a change', changeTitle: 'Change of provider, plan or price', correct: 'Correct', correction: 'Correct terms', withdraw: 'Withdraw',
+  cancellation: 'Cancellation', cancellations: {sent: 'cancelled', confirmed: 'cancellation confirmed'}, recordCancellation: 'Record cancellation', editCancellation: 'Edit cancellation',
+  cancellationHint: 'SubsMan sends nothing to the provider. Record what you have sent and what has been confirmed. With the confirmation the contract ends on the confirmed day.',
+  withdrawCancellation: 'Remove record', confirmWithdrawCancellation: 'Remove the record of the cancellation? An entered end date stays, you can change it with “Edit”.', notConfirmed: 'not confirmed yet', confirmedEnd: 'Confirmed end date',
+  letter: 'Cancellation letter', letterHint: 'Check date and notice period before sending it. Your address is stored for further letters, the other details are not.', print: 'Print or save as PDF',
+  letterSubject: 'Cancellation: {name}', letterReference: 'Customer or contract number: {reference}', letterNextDate: 'at the earliest possible date', letterDate: 'with effect from {date}, or otherwise at the earliest possible date',
+  letterBody: 'Dear Sir or Madam,\n\nI hereby cancel the contract “{name}” {when}.\n\nPlease confirm the cancellation and the day the contract ends in writing.\n\nYours faithfully',
   open: 'Open payments', history: 'Payment history', noHistory: 'No payments recorded yet.', openState: 'Open', paid: 'Paid', skipped: 'Skipped',
   markPaid: 'Mark as paid', markSkipped: 'Mark as skipped', recordTitle: 'Payment of {date}', adjust: 'Adjust', reopen: 'Reopen', automatic: 'automatic',
   states: {active: 'active', upcoming: 'starts later', suspended: 'paused', ended: 'ended'},
   search: 'Search', filter: 'Filter', all: 'All', unassigned: 'Not set', sortBy: 'Sort by', reverse: 'Reverse order', resetFilters: 'Remove all filters', activeFilters: 'Active filters', removeFilter: 'Remove filter: {name}', filterHint: 'Several values of a field mean “or”, different fields mean “and”.',
-  stateFilters: {current: 'Current', open: 'Open payments', suspended: 'Paused', upcoming: 'Starts later', ended: 'Ended', all: 'All'},
+  stateFilters: {current: 'Current', open: 'Open payments', cancelled: 'Cancelled', suspended: 'Paused', upcoming: 'Starts later', ended: 'Ended', all: 'All'},
   sortings: {name: 'Name', nextPayment: 'Next payment', nextDeadline: 'Cancellation deadline', price: 'Price per year', category: 'Category', profile: 'Profile', paymentMethod: 'Payment method', provider: 'Provider'},
   groupBy: 'Group by', empty: 'No contracts yet.', noMatch: 'No contract matches these filters.', noPrice: 'No current price',
   perMonth: 'per month', perYear: 'per year', openCount: '{count} open', shown: '{count} contracts',
@@ -201,9 +216,7 @@ export function usesLabel(count: number, lang: Locale) {
   const {unused, oneContract, shown} = lang === 'de' ? de : en;
   return count === 0 ? unused : count === 1 ? oneContract : fill(shown, {count});
 }
-export function fill(template: string, values: Record<string, string | number>) {
-  return template.replace(/\{(\w+)\}/g, (match, key: string) => String(values[key] ?? match));
-}
+export {fill};
 export function eventsLabel(count: number, lang: Locale) {
   if (lang === 'de') return count === 1 ? '1 Termin' : `${count} Termine`;
   return count === 1 ? '1 event' : `${count} events`;

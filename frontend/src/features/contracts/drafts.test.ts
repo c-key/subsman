@@ -6,7 +6,7 @@ const terms = (from: string, provider: string, minor: number): Terms => ({
   from, provider, minor, until: null, every: {count: 1, unit: 'month'}, currency: 'EUR', tier: '', description: '', decision: null, billingFrom: null, billingEvery: null,
 });
 const contract: Contract = {
-  ...emptyContract('2025-01-01'), id: 'a', revision: 3, name: 'Strom', state: 'active', suspendedOn: null, nextPayment: null, nextDeadline: null, nextRenewal: null,
+  ...emptyContract('2025-01-01'), id: 'a', revision: 3, name: 'Strom', state: 'active', suspendedOn: null, cancellation: null, earliestEnd: null, nextPayment: null, nextDeadline: null, nextRenewal: null,
   terms: [terms('2025-01-01', 'Alt', 1000), terms('2026-01-01', 'Neu', 1250), terms('2027-01-01', 'Später', 1500)], open: [], payments: [],
 };
 

@@ -22,6 +22,11 @@ final readonly class ContractDetails
         if ($leadDays < 0 || $leadDays > 365) { throw new InvalidValue('leadDays'); }
     }
 
+    public function endingOn(Day $ends): self
+    {
+        return new self($this->name, $this->billing, $this->renewal, $ends, $this->leadDays, $this->reminders, $this->tracking, $this->labels);
+    }
+
     public function assertFitsStart(Day $start): void
     {
         if ($this->ends?->isBefore($start)) { throw new InvalidValue('ends', 'Ende vor Beginn.'); }
