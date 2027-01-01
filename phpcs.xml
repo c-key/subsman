@@ -1,0 +1,12 @@
+<?xml version="1.0"?>
+<ruleset name="SubsMan">
+    <description>Complexity limit only. PHPStan and Psalm cover types and data flow.</description>
+    <file>src</file>
+    <file>public</file>
+    <file>bin</file>
+    <file>tools</file>
+    <arg name="extensions" value="php"/>
+    <rule ref="Generic.Metrics.CyclomaticComplexity">
+        <properties><property name="complexity" value="10"/><property name="absoluteComplexity" value="10"/></properties>
+    </rule>
+</ruleset>

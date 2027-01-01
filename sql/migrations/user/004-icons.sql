@@ -1,0 +1,1 @@
+CREATE TABLE icons (kind TEXT NOT NULL, name TEXT NOT NULL, icon TEXT NOT NULL, PRIMARY KEY (kind, name));

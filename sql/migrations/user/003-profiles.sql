@@ -1,0 +1,1 @@
+CREATE TABLE profiles (name TEXT PRIMARY KEY, color TEXT NOT NULL, image TEXT NOT NULL);

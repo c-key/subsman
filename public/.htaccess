@@ -1,0 +1,5 @@
+<IfModule mod_headers.c>
+    Header setifempty Content-Security-Policy "frame-ancestors 'none'"
+    Header set X-Content-Type-Options "nosniff"
+    Header set Referrer-Policy "same-origin"
+</IfModule>

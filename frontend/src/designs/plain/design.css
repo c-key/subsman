@@ -1,0 +1,12 @@
+:root:root[data-design=plain] {
+  --page: light-dark(#ffffff, #111111);
+  --surface: light-dark(#ffffff, #1a1a1a);
+  --field: light-dark(#ffffff, #222222);
+  --accent: light-dark(#2b2b2b, #e4e4e4);
+  --accent-hover: light-dark(#000000, #ffffff);
+  --accent-fill: light-dark(#2b2b2b, #dcdcdc);
+  --accent-fill-hover: light-dark(#000000, #ffffff);
+  --on-accent: light-dark(#ffffff, #141414);
+  --corner: 0;
+  --icon-filter: grayscale(1);
+}

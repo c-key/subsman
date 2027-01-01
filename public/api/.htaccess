@@ -1,0 +1,4 @@
+# Addresses such as api/contracts are no files, index.php answers them all.
+RewriteEngine On
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteRule ^ index.php [L]

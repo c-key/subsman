@@ -1,0 +1,52 @@
+# Attacks every request from requests.har. Only for the throwaway installation of frontend/e2e/server.js.
+env:
+  contexts:
+    - name: subsman
+      urls: ['http://127.0.0.1:8099']
+      includePaths: ['http://127\.0\.0\.1:8099/.*']
+  parameters:
+    failOnError: true
+    progressToStdout: true
+jobs:
+  - type: import
+    parameters:
+      type: har
+      fileName: /zap/wrk/requests.har
+  - type: alertFilter
+    alertFilters:
+      # The export is a SQLite file for download, no browser runs text from it.
+      - {ruleId: 40014, newRisk: False Positive, url: 'http://127\.0\.0\.1:8099/api/export.*', urlRegex: true}
+      # ZAP replaces one month by the other. Both are valid, the route only accepts months and opens no files with them.
+      - {ruleId: 6, newRisk: False Positive, url: 'http://127\.0\.0\.1:8099/api/statistics/[0-9]{4}-[0-9]{2}/[0-9]{4}-[0-9]{2}', urlRegex: true}
+  - type: passiveScan-wait
+    parameters:
+      maxDuration: 5
+  - type: activeScan-config
+    parameters:
+      maxRuleDurationInMins: 5
+      maxScanDurationInMins: 30
+    inputVectors:
+      urlQueryStringAndDataDrivenNodes: {enabled: true}
+      postData:
+        enabled: true
+        json: {enabled: true, scanNullValues: true}
+      urlPath: true
+    excludePaths: ['http://127\.0\.0\.1:8099/assets/.*']
+  - type: activeScan
+    parameters:
+      context: subsman
+      maxRuleDurationInMins: 5
+      maxScanDurationInMins: 30
+    policyDefinition:
+      defaultStrength: Medium
+      defaultThreshold: Medium
+      rules:
+        # Starts a browser without a session. The browser tests check the Content Security Policy instead.
+        - {id: 40026, name: Cross Site Scripting (DOM Based), threshold: 'Off'}
+  - type: passiveScan-wait
+    parameters:
+      maxDuration: 5
+  - type: report
+    parameters: {template: traditional-html-plus, reportDir: /zap/wrk, reportFile: report.html, reportTitle: SubsMan}
+  - type: report
+    parameters: {template: traditional-json, reportDir: /zap/wrk, reportFile: report.json, reportTitle: SubsMan}

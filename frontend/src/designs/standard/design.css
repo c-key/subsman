@@ -1,0 +1,29 @@
+/* The values every other design falls back to. First colour: light, second: dark. */
+:root:root {
+  --page: light-dark(#ffffff, #13171f);
+  --surface: light-dark(#ffffff, #181c25);
+  --field: light-dark(#fbfcfc, #1c212c);
+  /* Links, outlines and selected parts. */
+  --accent: light-dark(#0172ad, #ffa352);
+  --accent-hover: light-dark(#015887, #ffbe85);
+  /* Filled buttons and their text. */
+  --accent-fill: light-dark(#0172ad, #f28c33);
+  --accent-fill-hover: light-dark(#015887, #ffa352);
+  --on-accent: light-dark(#ffffff, #1f1206);
+  /* Confirming a payment. */
+  --positive: light-dark(#23773a, #5fc27a);
+  --positive-hover: light-dark(#1a5c2c, #82d498);
+  --on-positive: light-dark(#ffffff, #08210f);
+  /* Charts, in the order of the legend. */
+  --series-0: light-dark(#0b6ea8, #6cb8ea);
+  --series-1: light-dark(#d9731a, #ffa352);
+  --series-2: light-dark(#2f8f4e, #6fd08c);
+  --series-3: light-dark(#a8326f, #f08fc0);
+  --series-4: light-dark(#6a4bb5, #b39bf5);
+  --series-5: light-dark(#9a7b00, #e6cd4f);
+  --series-6: light-dark(#12857f, #5fd6cd);
+  --series-7: light-dark(#6b7480, #aab4c3);
+  --corner: .25rem;
+  /* A CSS filter for all icons, empty for none. */
+  --icon-filter: ;
+}
